@@ -7,8 +7,6 @@ const states: Record<DueState, { label: string; tone: 'danger' | 'warn' | 'ok' }
   ok: { label: 'OK', tone: 'ok' },
 }
 
-export const dueStateLabel = (state: DueState) => states[state].label
-
 export default function DueStateBadge({ state }: { state: DueState }) {
   const { label, tone } = states[state]
   return (

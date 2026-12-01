@@ -49,7 +49,7 @@ describe('locations in the lists', () => {
 
   it('shows where an item is in its row', async () => {
     renderAt(paths.dueList, 'use')
-    await screen.findByRole('region', { name: 'Überfällig' })
+    await screen.findByRole('region', { name: 'Fällige Geräte' })
     expect(ionItem('Maske 01')).toHaveTextContent('AS-Werkstatt')
     expect(ionItem('Maske 03')).toHaveTextContent('RLF')
     expect(ionItem('LA 01')).toHaveTextContent('RLF')
@@ -57,7 +57,7 @@ describe('locations in the lists', () => {
 
   it('has no location filter on the due list, only on the category pages', async () => {
     renderAt(paths.dueList, 'use')
-    await screen.findByRole('region', { name: 'Überfällig' })
+    await screen.findByRole('region', { name: 'Fällige Geräte' })
     expect(document.querySelector('[aria-label="Standort"]')).toBeNull()
     expect(ionChip('RLF')).toBeNull()
     // The category chips are still there.
@@ -107,7 +107,7 @@ describe('due list', () => {
 
     it('is offered on every due row to someone who may check', async () => {
       renderAt(paths.dueList, 'check')
-      await screen.findByRole('region', { name: 'Überfällig' })
+      await screen.findByRole('region', { name: 'Fällige Geräte' })
       expect(checkButton('Maske 01')).not.toBeNull()
       expect(checkButton('Maske 02')).not.toBeNull()
       expect(checkButton('LA 01')).not.toBeNull()
@@ -115,21 +115,21 @@ describe('due list', () => {
 
     it('is not offered to someone who may only record uses', async () => {
       renderAt(paths.dueList, 'use')
-      await screen.findByRole('region', { name: 'Überfällig' })
+      await screen.findByRole('region', { name: 'Fällige Geräte' })
       expect(checkButton('Maske 01')).toBeNull()
     })
 
     it('is only offered for the categories where the user may check', async () => {
       signInAs('use', { masken: 'check', lungenautomaten: 'use' })
       render(<App initialPath={paths.dueList} />)
-      await screen.findByRole('region', { name: 'Überfällig' })
+      await screen.findByRole('region', { name: 'Fällige Geräte' })
       expect(checkButton('Maske 01')).not.toBeNull()
       expect(checkButton('LA 01')).toBeNull()
     })
 
     it('opens the check form of that item without visiting the item page', async () => {
       renderAt(paths.dueList, 'check')
-      await screen.findByRole('region', { name: 'Überfällig' })
+      await screen.findByRole('region', { name: 'Fällige Geräte' })
       fireEvent.click(checkButton('Maske 02')!)
       expect(await screen.findByRole('heading', { name: 'Prüfung erfassen' })).toBeInTheDocument()
       expect(await findIon(() => ionSelect('Prüfart'))).toBeInTheDocument()
@@ -139,7 +139,7 @@ describe('due list', () => {
 
     it('goes back to the due list after saving', async () => {
       renderAt(paths.dueList, 'check')
-      await screen.findByRole('region', { name: 'Überfällig' })
+      await screen.findByRole('region', { name: 'Fällige Geräte' })
       fireEvent.click(checkButton('Maske 02')!)
       await findIon(() => ionSelect('Prüfart'))
       fireEvent.click(ionButton('Speichern')!)
@@ -150,7 +150,7 @@ describe('due list', () => {
 
     it('still opens the item page from the rest of the row', async () => {
       renderAt(paths.dueList, 'check')
-      await screen.findByRole('region', { name: 'Überfällig' })
+      await screen.findByRole('region', { name: 'Fällige Geräte' })
       fireEvent.click(ionItem('Maske 02')!)
       expect(await screen.findByText('Status: Aktiv')).toBeInTheDocument()
     })
@@ -158,26 +158,33 @@ describe('due list', () => {
 
   it('has no scan button above the filter; scanning is part of recording a use', async () => {
     renderAt(paths.dueList, 'manage')
-    await screen.findByRole('region', { name: 'Überfällig' })
+    await screen.findByRole('region', { name: 'Fällige Geräte' })
     expect(ionButton('Scannen')).toBeNull()
     expect(ionChip('Alle')).not.toBeNull()
   })
 
-  it('groups items by state', async () => {
+  it('lists everything due in one list: overdue first, then due today, then due soon', async () => {
     renderAt(paths.dueList, 'use')
-    const overdue = await screen.findByRole('region', { name: 'Überfällig' })
-    expect(within(overdue).getByText('Maske 01')).toBeInTheDocument()
-    expect(within(overdue).getByText('Maske 05')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Heute fällig' })).getByText('Maske 02')).toBeInTheDocument()
-    const soon = screen.getByRole('region', { name: 'Bald fällig' })
-    expect(within(soon).getByText('Maske 03')).toBeInTheDocument()
-    expect(within(soon).getByText('LA 01')).toBeInTheDocument()
-    expect(screen.queryByText('Maske 04')).not.toBeInTheDocument()
+    const list = await screen.findByRole('region', { name: 'Fällige Geräte' })
+    const rows = [...list.querySelectorAll('.item-row')]
+    expect(rows.map((r) => [r.querySelector('h2')!.textContent, r.getAttribute('data-state')])).toEqual([
+      ['Maske 01', 'overdue'],
+      ['Maske 05', 'overdue'],
+      ['Maske 02', 'dueToday'],
+      ['Maske 03', 'dueSoon'],
+      ['LA 01', 'dueSoon'],
+    ])
+    // One list without headers of its own; each row says its state in its pill.
+    expect(list.querySelector('[data-slot="list-header"]')).toBeNull()
+    for (const name of ['Überfällig', 'Heute fällig', 'Bald fällig']) {
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument()
+    }
+    expect(within(rows[2] as HTMLElement).getByText('Heute fällig')).toBeInTheDocument()
   })
 
   it('limits the list to the items of a notification', async () => {
     renderAt(paths.dueListOf(['m01', 'm02']), 'use')
-    const overdue = await screen.findByRole('region', { name: 'Überfällig' })
+    const overdue = await screen.findByRole('region', { name: 'Fällige Geräte' })
     expect(within(overdue).getByText('Maske 01')).toBeInTheDocument()
     expect(screen.getByText('Maske 02')).toBeInTheDocument()
     expect(screen.queryByText('Maske 03')).not.toBeInTheDocument()
@@ -199,7 +206,7 @@ describe('due list', () => {
     renderAt(paths.dueListOf(['m04']), 'use')
     expect(await screen.findByText('Alles aus dieser Benachrichtigung ist erledigt.')).toBeInTheDocument()
     expect(ionChip('Alle anzeigen')).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Überfällig' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Fällige Geräte' })).not.toBeInTheDocument()
   })
 
   it('shows notified items that are still weeks away under Demnächst', async () => {
@@ -208,7 +215,7 @@ describe('due list', () => {
     renderAt(paths.dueListOf(['m04', 'm01']), 'use')
     const upcoming = await screen.findByRole('region', { name: 'Demnächst' })
     expect(within(upcoming).getByText('Maske 04')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Überfällig' })).getByText('Maske 01')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Fällige Geräte' })).getByText('Maske 01')).toBeInTheDocument()
     expect(screen.queryByText('Alles aus dieser Benachrichtigung ist erledigt.')).not.toBeInTheDocument()
   })
 
@@ -231,7 +238,7 @@ describe('due list', () => {
     pinToday('2026-10-29')
     data.items.find((i) => i.id === 'm04')!.dues[0].date = '2026-12-20'
     renderAt(paths.dueList, 'use')
-    await screen.findByRole('region', { name: 'Überfällig' })
+    await screen.findByRole('region', { name: 'Fällige Geräte' })
     expect(screen.queryByRole('region', { name: 'Demnächst' })).not.toBeInTheDocument()
     expect(screen.queryByText('Maske 04')).not.toBeInTheDocument()
   })
@@ -249,7 +256,7 @@ describe('loading', () => {
     failing.reads = true
     renderAt(paths.dueList, 'use')
     expect(await screen.findByText(offlineNotice)).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Überfällig' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Fällige Geräte' })).not.toBeInTheDocument()
   })
 
   it('tells a user without categories why the list is empty', async () => {
@@ -1960,14 +1967,14 @@ describe('due list: nothing due', () => {
 
   it('shows no such card while something is due', async () => {
     renderAt(paths.dueList, 'use')
-    await screen.findByRole('region', { name: 'Überfällig' })
+    await screen.findByRole('region', { name: 'Fällige Geräte' })
     expect(screen.queryByText('Nichts fällig.')).not.toBeInTheDocument()
   })
 
   it('looks only at the chosen category', async () => {
     data.items = data.items.map((i) => (i.categoryId === 'lungenautomaten' ? { ...i, dueState: 'ok' as const } : i))
     renderAt(paths.dueList, 'use')
-    await screen.findByRole('region', { name: 'Überfällig' })
+    await screen.findByRole('region', { name: 'Fällige Geräte' })
     fireEvent.click(await findIon(() => ionChip('Lungenautomaten')))
     expect(await screen.findByText('Nichts fällig.')).toBeInTheDocument()
   })
@@ -2059,13 +2066,13 @@ describe('due list: timeline', () => {
     await openTimeline()
     await month('Überfällig')
     fireEvent.click(await findIon(() => ionSegmentButton('Fällig')))
-    expect(await screen.findByRole('region', { name: 'Überfällig' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Fällige Geräte' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Zeitplan: Überfällig' })).not.toBeInTheDocument()
   })
 
   it('is not offered on a list filtered by a notification', async () => {
     renderAt(paths.dueListOf(['m01']), 'use')
-    await screen.findByRole('region', { name: 'Überfällig' })
+    await screen.findByRole('region', { name: 'Fällige Geräte' })
     expect(ionSegmentButton('Zeitplan')).toBeNull()
   })
 })

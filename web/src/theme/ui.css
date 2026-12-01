@@ -266,8 +266,8 @@
   margin: 0;
 }
 
-/* The group headers of the due list carry the colour of their state. */
-section[data-state] [data-slot='list-header']::before {
+/* The header of „Demnächst“, the one group of the due list with a title, has a grey dot. */
+section[data-state='upcoming'] [data-slot='list-header']::before {
   content: '';
   display: inline-block;
   width: 10px;
@@ -275,15 +275,6 @@ section[data-state] [data-slot='list-header']::before {
   margin-inline-end: 10px;
   border-radius: 50%;
   background: var(--ui-line);
-}
-
-section[data-state='overdue'] [data-slot='list-header']::before {
-  background: var(--app-danger);
-}
-
-section[data-state='dueToday'] [data-slot='list-header']::before,
-section[data-state='dueSoon'] [data-slot='list-header']::before {
-  background: var(--ui-warn);
 }
 
 /* A tile on the start page. */

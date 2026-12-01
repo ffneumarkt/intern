@@ -10,12 +10,15 @@ test.describe('signed in with the use level', () => {
     }
   })
 
-  test('groups the due list by state', async ({ page }) => {
+  test('lists what is due in one list, by urgency', async ({ page }) => {
     await page.goto('/material')
     await expect(page.getByRole('heading', { name: 'Fällig', exact: true })).toBeVisible()
-    for (const name of ['Überfällig', 'Heute fällig', 'Bald fällig']) {
-      await expect(page.getByRole('region', { name }), name).toBeVisible()
-    }
+    const rows = page.getByRole('region', { name: 'Fällige Geräte' }).locator('.item-row')
+    await expect(rows.first()).toHaveAttribute('data-state', 'overdue')
+    const states = await rows.evaluateAll((all) => all.map((r) => r.getAttribute('data-state')))
+    const order = ['overdue', 'dueToday', 'dueSoon']
+    expect(states).toEqual([...states].sort((a, b) => order.indexOf(a!) - order.indexOf(b!)))
+    expect(new Set(states)).toEqual(new Set(order))
   })
 })
 
