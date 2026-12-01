@@ -88,6 +88,36 @@ describe('BlockButton', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
+  // The red border and dark-mode fill belong to the red outline button only.
+  it.each([
+    ['danger' as const, 'border-destructive/50', 'bg-destructive/10'],
+    ['medium' as const, 'border-muted-foreground/40', 'bg-muted-foreground/10'],
+  ])('tints fill and border of a %s outline button alike', (color, border, background) => {
+    const { getByRole } = render(
+      <BlockButton fill="outline" color={color}>
+        Los
+      </BlockButton>,
+    )
+    const button = getByRole('button', { name: 'Los' })
+    expect(button).toHaveClass(background)
+    expect(button.className).not.toContain('outline-fill')
+    expect(button.className).not.toContain('outline-line')
+    // In light mode there is no border, as before.
+    expect(button).toHaveClass(`dark:${border}`, 'border-transparent')
+  })
+
+  it('tints a quiet check button green, not in the red of the app', () => {
+    const { getByRole } = render(
+      <BlockButton fill="outline" color="check">
+        Prüfen
+      </BlockButton>,
+    )
+    const button = getByRole('button', { name: 'Prüfen' })
+    expect(button).toHaveClass('bg-check-text/10', 'text-check-text', 'border-transparent', 'dark:border-check-text/55')
+    expect(button.className).not.toContain('outline-fill')
+    expect(button.className).not.toContain('text-primary')
+  })
+
   it.each([
     [{ color: 'check' as const }, 'check'],
     [{ color: 'danger' as const }, 'destructive'],

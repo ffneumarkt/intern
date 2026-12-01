@@ -18,6 +18,12 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Prüfung erfassen' })).toHaveClass('bg-check', 'h-[50px]')
   })
 
+  // In dark mode the tint alone disappears into the page, so the outline button has tokens for a fill and a border.
+  it('draws the outline variant with its own fill and border', () => {
+    render(<Button variant="outline">Anmelden</Button>)
+    expect(screen.getByRole('button', { name: 'Anmelden' })).toHaveClass('border', 'border-outline-line', 'bg-outline-fill', 'text-primary')
+  })
+
   it('takes a class that overrides the variant', () => {
     render(<Button className="bg-muted">Weiter</Button>)
     const button = screen.getByRole('button', { name: 'Weiter' })
@@ -38,6 +44,6 @@ describe('Button', () => {
     )
     const link = screen.getByRole('link', { name: 'Zur Liste' })
     expect(link).toHaveAttribute('href', '/material')
-    expect(link).toHaveClass('bg-primary/10')
+    expect(link).toHaveClass('bg-outline-fill')
   })
 })

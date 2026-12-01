@@ -13,8 +13,9 @@ export const buttonVariants = cva(
         // Prüfung erfassen: the green of the OK badges, next to the red use action.
         check: 'bg-check text-check-foreground disabled:bg-disabled disabled:text-disabled-foreground',
         destructive: 'bg-destructive text-primary-foreground disabled:bg-disabled disabled:text-disabled-foreground',
-        // iOS "tinted" button: the tint at low opacity behind the text.
-        outline: 'bg-primary/10 text-primary disabled:bg-fill disabled:text-disabled-foreground',
+        // iOS "tinted" button: the tint at low opacity behind the text. Dark mode makes the tint stronger and adds a
+        // border (see theme/variables.css), or the button disappears into the page.
+        outline: 'border border-outline-line bg-outline-fill text-primary disabled:border-transparent disabled:bg-fill disabled:text-disabled-foreground',
         ghost: 'bg-transparent text-primary disabled:text-disabled-foreground',
       },
       size: {

@@ -208,3 +208,21 @@ describe('field errors', () => {
     expect(screen.getByLabelText('Bezeichnung')).not.toHaveAttribute('aria-invalid')
   })
 })
+
+describe('Field with placeholderOnly', () => {
+  it('shows its label as the placeholder, keeps the label for screen readers and aligns left', () => {
+    render(<Field label="E-Mail" value="" onChange={() => {}} required placeholderOnly />)
+    const input = screen.getByLabelText('E-Mail')
+    expect(input).toHaveAttribute('placeholder', 'E-Mail')
+    expect(input).toBeRequired()
+    expect(input).not.toHaveClass('text-right')
+    expect(input).toHaveClass('placeholder:text-muted-foreground')
+    expect(screen.getByText('E-Mail')).toHaveClass('sr-only')
+    expect(screen.getByText('E-Mail').className).not.toContain('after:content')
+  })
+
+  it('still shows its error', () => {
+    render(<Field label="E-Mail" value="" onChange={() => {}} error="Bitte ausfüllen." placeholderOnly />)
+    expect(screen.getByLabelText('E-Mail')).toHaveAccessibleDescription('Bitte ausfüllen.')
+  })
+})

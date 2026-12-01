@@ -173,6 +173,12 @@ describe('login', () => {
     expect(screen.queryByText('Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.')).toBeNull()
   })
 
+  it('names the login fields by their placeholder', async () => {
+    renderAt(paths.login, null)
+    expect(await screen.findByLabelText('E-Mail')).toHaveAttribute('placeholder', 'E-Mail')
+    expect(screen.getByLabelText('Passwort')).toHaveAttribute('placeholder', 'Passwort')
+  })
+
   it('marks only the field that is missing', async () => {
     renderAt(paths.login, null)
     typeInto(await screen.findByLabelText('E-Mail'), 'test@example.com')

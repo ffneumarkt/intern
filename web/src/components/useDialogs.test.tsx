@@ -67,6 +67,8 @@ describe('useDialogs', () => {
     open('confirm')
     await findIon(() => alertButton('Löschen'))
     expect(alertButton('Löschen')).toHaveAttribute('data-variant', 'destructive')
+    // The dialog draws its own dividers: no border of the outline button here.
+    expect(alertButton('Abbrechen')).toHaveClass('border-0', 'bg-transparent')
     expect(alertButton('Abbrechen')).toHaveAttribute('data-variant', 'outline')
   })
 

@@ -61,7 +61,10 @@
     --color-border: #444444;
     --color-primary: #ff6a5c;
     --color-primary-fill: #d63f30;
+    --color-outline-fill: rgba(255, 106, 92, 0.18);
+    --color-outline-line: rgba(255, 106, 92, 0.55);
     --color-check: #248a53;
+    --color-check-text: #30d158;
     --color-destructive: #ff5a4f;
     --color-fill: rgba(255, 255, 255, 0.12);
     --color-fill-strong: rgba(255, 255, 255, 0.2);

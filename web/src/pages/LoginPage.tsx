@@ -83,6 +83,7 @@ export default function LoginPage() {
             value={email}
             onChange={setEmail}
             required
+            placeholderOnly
             error={tried && !email.trim() ? requiredMessage : undefined}
           />
           <Field
@@ -92,6 +93,7 @@ export default function LoginPage() {
             value={password}
             onChange={setPassword}
             required
+            placeholderOnly
             error={tried && !password ? requiredMessage : undefined}
           />
         </List>

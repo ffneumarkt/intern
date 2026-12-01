@@ -25,11 +25,14 @@ interface FieldProps {
   error?: string
   // A box of its own with the label above, for a field that is a search or entry on its own rather than a form row.
   boxed?: boolean
+  // The label is the hint inside the empty field and the value is left-aligned, as on a sign-in form. The label stays
+  // for screen readers, without the required star.
+  placeholderOnly?: boolean
 }
 
 // The label above, the control, and the error below. A required field gets a red star after its label; an invalid
 // control is marked with aria-invalid and described by its error.
-function FieldFrame({ label, required, error, stacked, children }: { label: string; required?: boolean; error?: string; stacked?: boolean; children(props: ControlProps): ReactNode }) {
+function FieldFrame({ label, required, error, stacked, hiddenLabel, children }: { label: string; required?: boolean; error?: string; stacked?: boolean; hiddenLabel?: boolean; children(props: ControlProps): ReactNode }) {
   const id = useId()
   const errorId = `${id}-error`
   return (
@@ -39,15 +42,19 @@ function FieldFrame({ label, required, error, stacked, children }: { label: stri
         <div className={stacked ? undefined : 'flex items-center gap-3'}>
           <label
             htmlFor={id}
-            className={cn(
-              stacked ? 'mb-1 block pt-2 text-[13px] text-muted-foreground' : 'w-[44%] shrink-0 py-2 text-[17px] leading-snug',
-              required && "after:ml-0.5 after:text-destructive after:content-['*']",
-            )}
+            className={
+              hiddenLabel
+                ? 'sr-only'
+                : cn(
+                    stacked ? 'mb-1 block pt-2 text-[13px] text-muted-foreground' : 'w-[44%] shrink-0 py-2 text-[17px] leading-snug',
+                    required && "after:ml-0.5 after:text-destructive after:content-['*']",
+                  )
+            }
           >
             {label}
           </label>
           <div className={stacked ? undefined : 'min-w-0 flex-1'}>
-            {children({ id, required, className: stacked ? undefined : inline, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? errorId : undefined })}
+            {children({ id, required, className: stacked ? undefined : hiddenLabel ? cn(inline, 'text-left placeholder:text-muted-foreground') : inline, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? errorId : undefined })}
           </div>
         </div>
         {error && (
@@ -71,15 +78,15 @@ interface ControlProps {
   'aria-describedby'?: string
 }
 
-export function Field({ label, value, onChange, type = 'text', autoComplete, required, max, autoCapitalize, inputMode, error, boxed }: FieldProps) {
+export function Field({ label, value, onChange, type = 'text', autoComplete, required, max, autoCapitalize, inputMode, error, boxed, placeholderOnly }: FieldProps) {
   const typingHelp = (autoCapitalize ?? (type === 'text' ? 'sentences' : 'off')) !== 'off'
   return (
-    <FieldFrame label={label} required={required} error={error} stacked={boxed}>
+    <FieldFrame label={label} required={required} error={error} stacked={boxed} hiddenLabel={placeholderOnly}>
       {(control) => (
         <Input
           {...control}
           type={type}
-          placeholder={type === 'date' ? undefined : boxed ? 'Eingeben' : required ? 'Erforderlich' : 'Optional'}
+          placeholder={type === 'date' ? undefined : placeholderOnly ? label : boxed ? 'Eingeben' : required ? 'Erforderlich' : 'Optional'}
           className={boxed ? 'border-border bg-muted' : control.className}
           value={value}
           autoComplete={autoComplete}
