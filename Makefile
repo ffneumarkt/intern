@@ -31,7 +31,7 @@ build:
 	cd backend && CGO_ENABLED=0 go build -o intern ./cmd/intern
 
 image:
-	docker build -t intern:local .
+	docker build --build-arg GIT_COMMIT=$$(git rev-parse HEAD) -t intern:local .
 
 run:
 	docker run --rm -p 8090:8090 -v $(CURDIR)/pb_data:/pb_data intern:local

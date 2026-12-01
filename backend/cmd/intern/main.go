@@ -57,6 +57,7 @@ func main() {
 			}
 		}
 		server.ShieldAdminAPI(se)
+		server.RegisterVersion(se)
 		admin.RegisterRoutes(se, logger)
 		material.RegisterRoutes(se, due.Today)
 		if err := passkey.Register(se, passkey.ConfigFromEnv(), logger); err != nil {

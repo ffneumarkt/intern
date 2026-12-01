@@ -40,7 +40,7 @@ export default defineConfig({
       workbox: {
         importScripts: ['push-sw.js'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/_\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/_\//, /^\/version$/],
         // The PDF template of the Beförderungspapier (pdf-lib is a JS chunk and is precached already) and the
         // barcode decoder's wasm, so scanning works offline.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest,pdf,woff2,wasm}'],
@@ -66,6 +66,7 @@ export default defineConfig({
     proxy: {
       '/api': 'http://127.0.0.1:8090',
       '/_': 'http://127.0.0.1:8090',
+      '/version': 'http://127.0.0.1:8090',
     },
   },
   test: {

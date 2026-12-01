@@ -80,6 +80,8 @@ locations RLF and LAST. The migrations already add the workshop location and the
    VPS (`curl http://127.0.0.1:8090` through an SSH tunnel to a published loopback port) needs no override.
 5. Updates: `cp intern-update.* /etc/systemd/system/ && systemctl enable --now intern-update.timer`.
    Rollback: pin the previous SHA tag in `compose.yaml` instead of `latest`.
+   What a server runs: `curl https://intern.ffneumarkt.at/version` prints the Git commit of its image
+   (`unknown` for a build without one).
 
 ## Backup
 

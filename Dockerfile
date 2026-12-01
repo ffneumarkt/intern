@@ -18,6 +18,9 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /intern ./cmd/intern
 FROM gcr.io/distroless/static
 LABEL org.opencontainers.image.source=https://github.com/ffneumarkt/intern
 COPY --from=backend /intern /intern
+# The commit the image was built from, served at /version.
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=$GIT_COMMIT
 VOLUME /pb_data
 EXPOSE 8090
 ENTRYPOINT ["/intern"]
