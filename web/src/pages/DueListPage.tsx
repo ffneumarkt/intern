@@ -5,7 +5,7 @@ import { Segment, SegmentButton } from '@/components/ui/segment'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { listCategories, listItems, listLocations, type Due, type Item } from '../api/material'
-import DueStateBadge, { dueStateLabel, type DueState } from '../components/DueStateBadge'
+import DueStateBadge, { type DueState } from '../components/DueStateBadge'
 import ItemRow from '../components/ItemRow'
 import Loaded from '../components/Loaded'
 import { maxLeadDays } from '../components/notificationText'
@@ -17,7 +17,8 @@ import { addDays, today } from '../today'
 import { useResource } from '../useResource'
 import { BlockButton, Card, Hint } from '../components/ui'
 
-const groups: DueState[] = ['overdue', 'dueToday', 'dueSoon']
+// The states of the due list, the most urgent first.
+const urgency: DueState[] = ['overdue', 'dueToday', 'dueSoon']
 
 // How many months the timeline shows at first, and how many each press of „Mehr anzeigen“ adds.
 const timelineMonths = 12
@@ -65,6 +66,7 @@ export default function DueListPage() {
         {({ categories, items, locations }) => {
           if (categories.length === 0) return <p className="ui-empty">Noch keine Kategorie freigegeben.</p>
           const visible = items.filter((i) => i.status !== 'retired' && (!category || i.categoryId === category) && (!only || only.has(i.id)))
+          const due = urgency.flatMap((state) => visible.filter((i) => i.dueState === state))
           const categoryName = (id: string) => categories.find((c) => c.id === id)?.name
           // A reminder can come weeks before an item is "bald fällig". Such items show up only when the list
           // is filtered by a notification; later due dates, such as after a check, count as done.
@@ -101,7 +103,7 @@ export default function DueListPage() {
                   <Chip onClick={() => navigate(paths.dueList, { replace: true })}>Alle anzeigen</Chip>
                 </div>
               )}
-              {only && upcoming.length === 0 && !visible.some((i) => groups.includes(i.dueState)) && (
+              {only && upcoming.length === 0 && due.length === 0 && (
                 <p className="ui-empty">Alles aus dieser Benachrichtigung ist erledigt.</p>
               )}
               {timeline && (
@@ -123,7 +125,7 @@ export default function DueListPage() {
                   />
                 </>
               )}
-              {!only && view === 'due' && !visible.some((i) => groups.includes(i.dueState)) && (
+              {!only && view === 'due' && due.length === 0 && (
                 <Card>
                   <Hint center>
                     <strong>Nichts fällig.</strong>
@@ -134,20 +136,15 @@ export default function DueListPage() {
                   </BlockButton>
                 </Card>
               )}
-              {view === 'due' && groups.map((state) => {
-                const inGroup = visible.filter((i) => i.dueState === state)
-                if (inGroup.length === 0) return null
-                return (
-                  <section key={state} aria-label={dueStateLabel(state)} data-state={state}>
-                    <List>
-                      <ListHeader>{dueStateLabel(state)}</ListHeader>
-                      {inGroup.map((i) => (
-                        <ItemRow key={i.id} item={i} categoryName={categoryName(i.categoryId)} locationName={locationName(locations, i.locationId)} checkAction />
-                      ))}
-                    </List>
-                  </section>
-                )
-              })}
+              {view === 'due' && due.length > 0 && (
+                <section aria-label="Fällige Geräte">
+                  <List>
+                    {due.map((i) => (
+                      <ItemRow key={i.id} item={i} categoryName={categoryName(i.categoryId)} locationName={locationName(locations, i.locationId)} checkAction />
+                    ))}
+                  </List>
+                </section>
+              )}
               {view === 'due' && upcoming.length > 0 && (
                 <section aria-label="Demnächst" data-state="upcoming">
                   <List>

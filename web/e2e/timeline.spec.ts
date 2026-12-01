@@ -6,7 +6,7 @@ test.use({ storageState: authState('verwendung') })
 
 test('shows the due dates by month and goes back to what is due now', async ({ page }) => {
   await page.goto('/material')
-  await expect(page.getByRole('region', { name: 'Überfällig', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Fällige Geräte' })).toBeVisible()
 
   await page.getByRole('tab', { name: 'Zeitplan' }).click()
   await expect(page.getByRole('region', { name: 'Zeitplan: Überfällig' })).toBeVisible()
@@ -14,5 +14,5 @@ test('shows the due dates by month and goes back to what is due now', async ({ p
   await expect(page.locator('section[aria-label^="Zeitplan: "]').nth(1)).toBeVisible()
 
   await page.getByRole('tab', { name: 'Fällig' }).click()
-  await expect(page.getByRole('region', { name: 'Überfällig', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Fällige Geräte' })).toBeVisible()
 })
