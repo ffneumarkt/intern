@@ -78,7 +78,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
+  padding: 3px 9px;
+  border: 1px solid transparent;
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
@@ -923,6 +924,11 @@ body {
 
 /* The same neutrals for dark mode; after the light values above so they win. */
 @media (prefers-color-scheme: dark) {
+  /* A border in the pill's own colour, as on the tinted buttons. */
+  .ui-pill {
+    border-color: color-mix(in srgb, currentColor 55%, transparent);
+  }
+
   :root {
     --ui-surface: #1e1e1e;
     --ui-muted: #b0b0b0;

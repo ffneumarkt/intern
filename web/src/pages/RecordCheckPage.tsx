@@ -143,7 +143,7 @@ export default function RecordCheckPage() {
               </List>
               {error && <ErrorText>{error}</ErrorText>}
               <ActionBar>
-                <BlockButton disabled={busy} onClick={() => once(save)}>
+                <BlockButton color="check" disabled={busy} onClick={() => once(save)}>
                   Speichern
                 </BlockButton>
               </ActionBar>

@@ -26,6 +26,7 @@ export default function ItemRow({ item, categoryName, locationName, checkAction 
         {canCheck && (
           <AppButton
             size="small"
+            color="check"
             fill="outline"
             className="item-row-check"
             onClick={(e) => {

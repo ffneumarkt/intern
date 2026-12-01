@@ -80,12 +80,14 @@ export function AppButton({ fill = 'solid', color, size, expand, routerLink, cla
             ? 'destructive'
             : 'default'
   const tone =
-    color === 'danger' && fill === 'clear'
+    color === 'check' && fill === 'outline'
+      ? 'border-transparent bg-check-text/10 text-check-text dark:border-check-text/55 dark:bg-check-text/20 dark:disabled:border-transparent dark:disabled:bg-fill'
+      : color === 'danger' && fill === 'clear'
       ? 'bg-transparent text-destructive'
       : color === 'danger' && fill !== 'solid'
-        ? 'bg-destructive/10 text-destructive'
+        ? 'border-transparent bg-destructive/10 text-destructive dark:border-destructive/50 dark:disabled:border-transparent'
       : color === 'medium' && fill !== 'solid'
-        ? 'bg-muted-foreground/10 text-muted-foreground'
+        ? 'border-transparent bg-muted-foreground/10 text-muted-foreground dark:border-muted-foreground/40 dark:disabled:border-transparent'
         : undefined
   const classes = cn(expand === 'block' && 'w-full', tone, className)
   const sized = size === 'small' ? 'sm' : size === 'large' ? 'lg' : 'default'

@@ -11,8 +11,13 @@
   /* Where red is a surface behind white text; in dark mode `primary` is lighter, for red text on dark. */
   --color-primary-fill: #af2b1e;
   --color-primary-foreground: #ffffff;
+  /* The outline button. */
+  --color-outline-fill: rgba(175, 43, 30, 0.1);
+  --color-outline-line: transparent;
   --color-check: #1f7a4a;
   --color-check-foreground: #ffffff;
+  /* Green as text on a quiet tint; in dark mode lighter than the green surface behind white text. */
+  --color-check-text: #1f7a4a;
   --color-destructive: #b42318;
   --color-background: #ffffff;
   --color-foreground: #1c1c1e;

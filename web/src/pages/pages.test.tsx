@@ -2082,3 +2082,16 @@ describe('due list: title', () => {
     expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
   })
 })
+
+// A check is green wherever it is started or saved; recording a use is red.
+describe('the check action', () => {
+  it('is green on the row of the due list and on the check form', async () => {
+    renderAt(paths.dueList, 'check')
+    await screen.findByText('Maske 02')
+    const button = ionItem('Maske 02')!.querySelector<HTMLElement>('.item-row-check')!
+    expect(button).toHaveClass('text-check-text')
+    fireEvent.click(button)
+    await findIon(() => ionSelect('Prüfart'))
+    expect(ionButton('Speichern')).toHaveAttribute('data-variant', 'check')
+  })
+})

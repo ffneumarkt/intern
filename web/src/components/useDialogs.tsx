@@ -124,7 +124,7 @@ function DialogView({ pending, onClosed }: { pending: Pending; onClosed(): void 
           )}
           <div className="flex border-t border-border">
             <AlertDialogCancel asChild>
-              <Button type="button" variant="outline" className="h-11 flex-1 rounded-none rounded-bl-[14px] bg-transparent font-normal">
+              <Button type="button" variant="outline" className="h-11 flex-1 rounded-none rounded-bl-[14px] border-0 bg-transparent font-normal">
                 Abbrechen
               </Button>
             </AlertDialogCancel>
