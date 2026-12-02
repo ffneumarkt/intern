@@ -16,6 +16,7 @@ type FiredItem struct {
 	ID       string
 	Category string // category name
 	State    due.State
+	Fired    []due.Due // the dues that trigger this message
 }
 
 // Message is what a user receives. URL is relative to the origin.
@@ -23,6 +24,34 @@ type Message struct {
 	Title string `json:"title"`
 	Body  string `json:"body"`
 	URL   string `json:"url"`
+}
+
+// title names what triggered the message, or stays general when different kinds did.
+func title(items []FiredItem) string {
+	var kinds []due.Kind
+	overdue := false
+	for _, it := range items {
+		for _, d := range it.Fired {
+			kinds = append(kinds, d.Kind)
+			overdue = overdue || d.State == due.StateOverdue
+		}
+	}
+	slices.Sort(kinds)
+	kinds = slices.Compact(kinds)
+	if len(kinds) == 1 {
+		switch kinds[0] {
+		case due.KindCheck:
+			if overdue {
+				return "Prüfung überfällig"
+			}
+			return "Prüfung fällig"
+		case due.KindEndOfLife:
+			return "Ausscheiden fällig"
+		case due.KindDefect:
+			return "Defekt offen"
+		}
+	}
+	return "Material fällig"
 }
 
 // BuildMessage groups items by category, with the states in a fixed order.
@@ -69,5 +98,5 @@ func BuildMessage(items []FiredItem) Message {
 		slices.Sort(ids)
 		url += "?geraete=" + strings.Join(ids, ",")
 	}
-	return Message{Title: "FF Intern", Body: strings.Join(lines, "\n"), URL: url}
+	return Message{Title: title(items), Body: strings.Join(lines, "\n"), URL: url}
 }

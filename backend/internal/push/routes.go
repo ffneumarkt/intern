@@ -83,7 +83,7 @@ func (r *routes) test(e *core.RequestEvent) error {
 		return e.NotFoundError("Push is not set up.", nil)
 	}
 	delivered, err := r.sender.Send(e.Auth.Id, notify.Message{
-		Title: "FF Intern",
+		Title: "Testnachricht",
 		Body:  "Benachrichtigungen funktionieren.",
 		URL:   "/",
 	})

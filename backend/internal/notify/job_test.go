@@ -626,4 +626,21 @@ func TestRunReportsMostUrgentStateOfItem(t *testing.T) {
 	if m[0].Body != "A: 1 überfällig" {
 		t.Errorf("body %q", m[0].Body)
 	}
+	// The title names what fired now, not the older end of life.
+	if m[0].Title != "Prüfung fällig" {
+		t.Errorf("title %q", m[0].Title)
+	}
+}
+
+func TestRunTitleCoversEveryFiredDueOfAnItem(t *testing.T) {
+	e := setup(t)
+	e.dueOn(e.w.ItemA, e.w.CheckTypeA, "2026-06-15")
+	e.check(e.w.ItemA, e.w.CheckTypeA, "2026-05-30", "defect")
+
+	e.job.Run(at("2026-06-01 07:00"))
+
+	m := e.wantMessages(e.w.Check, 1)
+	if m[0].Title != "Material fällig" {
+		t.Errorf("title %q", m[0].Title)
+	}
 }

@@ -19,11 +19,13 @@ import (
 
 type fakeSender struct {
 	users     []string
+	messages  []notify.Message
 	delivered int
 }
 
-func (f *fakeSender) Send(userID string, _ notify.Message) (int, error) {
+func (f *fakeSender) Send(userID string, message notify.Message) (int, error) {
 	f.users = append(f.users, userID)
+	f.messages = append(f.messages, message)
 	return f.delivered, nil
 }
 
@@ -193,6 +195,9 @@ func TestTestPushCountsDelivered(t *testing.T) {
 	}
 	if len(h.sender.users) != 1 || h.sender.users[0] != h.env.w.Use.Id {
 		t.Errorf("sent to %v", h.sender.users)
+	}
+	if len(h.sender.messages) != 1 || h.sender.messages[0].Title != "Testnachricht" {
+		t.Errorf("messages %+v", h.sender.messages)
 	}
 	logs, err := h.env.app.FindAllRecords("notification_log", dbx.NewExp("1=1"))
 	if err != nil || len(logs) != 0 {
