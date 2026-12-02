@@ -16,8 +16,8 @@ gzip -dc "$1" > "$work/data.db"
 echo "items: $(sqlite3 "$work/data.db" 'SELECT count(*) FROM items;')"
 echo "users: $(sqlite3 "$work/data.db" 'SELECT count(*) FROM users;')"
 
-# The container runs as the caller, who owns the copy, so it may write next to it.
-docker run -d --name "$name" --network host --user "$(id -u):$(id -g)" -v "$work:/pb_data" "${IMAGE:-ghcr.io/ffneumarkt/intern:latest}" serve --http=127.0.0.1:8099 --dir=/pb_data >/dev/null
+# The container runs as root, so it may write next to the copy.
+docker run -d --name "$name" --network host -v "$work:/pb_data" "${IMAGE:-ghcr.io/ffneumarkt/intern:latest}" serve --http=127.0.0.1:8099 --dir=/pb_data >/dev/null
 for _ in $(seq 1 30); do
   if curl -fsS http://127.0.0.1:8099/api/health >/dev/null 2>&1; then echo "app started on the restored data"; exit 0; fi
   sleep 1

@@ -34,4 +34,4 @@ image:
 	docker build --build-arg GIT_COMMIT=$$(git rev-parse HEAD) -t intern:local .
 
 run:
-	docker run --rm -p 8090:8090 --user $$(id -u):$$(id -g) -v $(CURDIR)/pb_data:/pb_data intern:local
+	docker run --rm -p 8090:8090 -v $(CURDIR)/pb_data:/pb_data intern:local

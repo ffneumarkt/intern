@@ -28,8 +28,6 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 command -v docker >/dev/null || { echo "docker is needed" >&2; exit 1; }
 
 mkdir -p "$STAGING_DIR/data"
-# The image runs as its nonroot user (uid and gid 65532), which has to own the data.
-[ "$(stat -c %u "$STAGING_DIR/data")" = 65532 ] || chown --recursive 65532:65532 "$STAGING_DIR/data"
 cp "$HERE/../compose.yaml" "$STAGING_DIR/compose.yaml"
 cd "$STAGING_DIR"
 
