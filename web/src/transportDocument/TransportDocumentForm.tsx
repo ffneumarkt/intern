@@ -1,5 +1,5 @@
 import { BlockButton } from '../components/ui'
-import { CircleAlert, CircleCheck, FileText, Minus, Plus, Repeat } from 'lucide-react'
+import { CircleAlert, CircleCheck, FileText, Minus, Plus, Repeat, Share } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { List } from '@/components/ui/list'
@@ -42,6 +42,34 @@ const fileName = (date: Date) =>
 
 const documentTitle = (date: Date) =>
   `Beförderungspapier ${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+
+// Whether the OS can share a PDF file (the share sheet of iOS and Android). The installed iOS app cannot open
+// a PDF in a new tab, so there the PDF is shared instead.
+function canShareFiles(): boolean {
+  try {
+    return typeof navigator.share === 'function' && typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [new File([], 'probe.pdf', { type: 'application/pdf' })] })
+  } catch {
+    return false
+  }
+}
+
+// Saves the PDF through a download link: when no tab could be opened, or sharing failed.
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
+}
+
+// A PDF made for sharing, and the trips it was made for, so a changed form makes a new one.
+interface MadePdf {
+  trips: string
+  file: File
+  title: string
+}
 
 // How much of the points limit a trip uses. The bar turns amber near the limit and red above it.
 function Gauge({ count, config }: { count: number | null; config: TransportConfig }) {
@@ -126,40 +154,78 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
   const to = stop(recipient)
   const step = (by: number) => setOutboundCount(String(Math.max(0, (parseCount(outboundCount) ?? 0) + by)))
 
+  const [sharing] = useState(canShareFiles)
+  const [made, setMade] = useState<MadePdf | null>(null)
+  const trips = result.valid ? JSON.stringify(buildTrips(state, config)) : null
+  const ready = made && made.trips === trips ? made : null
+
+  const failed = (error: unknown) =>
+    setDownloadError(
+      error instanceof Error && error.name === 'AddressTooLongError'
+        ? 'Eine Adresse ist zu lang für das Formular. Bitte kürzen.'
+        : 'PDF konnte nicht erstellt werden. Bitte Verbindung prüfen und erneut versuchen.',
+    )
+
+  const makePdf = async () => {
+    // pdf-lib is loaded only when a PDF is actually requested.
+    const { fillForm } = await import('./fillForm')
+    const response = await fetch(FORM_URL)
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const now = new Date()
+    const bytes = await fillForm(await response.arrayBuffer(), buildTrips(state, config), documentTitle(now))
+    saveLastCount(parseCount(outboundCount) ?? 0)
+    return { blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }), now }
+  }
+
   const open = () =>
     once(async () => {
       // The tab must be opened synchronously in the click handler, otherwise popup blockers interfere.
       const tab = window.open('', '_blank')
       setDownloadError(null)
       try {
-        // pdf-lib is loaded only when a PDF is actually requested.
-        const { fillForm } = await import('./fillForm')
-        const response = await fetch(FORM_URL)
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        const now = new Date()
-        const bytes = await fillForm(await response.arrayBuffer(), buildTrips(state, config), documentTitle(now))
-        const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }))
-        if (tab) {
-          tab.location.href = url
-        } else {
+        const { blob, now } = await makePdf()
+        if (!tab) {
           // Popup blocked: fall back to a download.
-          const link = document.createElement('a')
-          link.href = url
-          link.download = fileName(now)
-          link.click()
+          download(blob, fileName(now))
+          return
         }
-        saveLastCount(parseCount(outboundCount) ?? 0)
+        const url = URL.createObjectURL(blob)
+        tab.location.href = url
         // Kept alive long enough for the tab to load and print the PDF.
         setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000)
       } catch (error) {
         tab?.close()
-        setDownloadError(
-          error instanceof Error && error.name === 'AddressTooLongError'
-            ? 'Eine Adresse ist zu lang für das Formular. Bitte kürzen.'
-            : 'PDF konnte nicht erstellt werden. Bitte Verbindung prüfen und erneut versuchen.',
-        )
+        failed(error)
       }
     })
+
+  // The share sheet opens only straight after a tap, and making the PDF takes longer, so the first tap makes
+  // it and the second shares it.
+  const prepare = () =>
+    once(async () => {
+      setDownloadError(null)
+      try {
+        const { blob, now } = await makePdf()
+        setMade({ trips: trips ?? '', file: new File([blob], fileName(now), { type: 'application/pdf' }), title: documentTitle(now) })
+      } catch (error) {
+        failed(error)
+      }
+    })
+
+  const share = (pdf: MadePdf) => {
+    setDownloadError(null)
+    navigator.share({ files: [pdf.file], title: pdf.title }).catch((error: unknown) => {
+      // Closing the share sheet without choosing anything is not an error.
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      download(pdf.file, pdf.file.name)
+    })
+  }
+
+  const submit = () => {
+    if (ready) share(ready)
+    else if (sharing) void prepare()
+    else void open()
+  }
 
   const errors = [...result.formErrors, ...(Object.keys(result.fieldErrors).length > 0 ? ['Adressfelder prüfen.'] : [])]
 
@@ -168,7 +234,7 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
       className="td"
       onSubmit={(event) => {
         event.preventDefault()
-        if (result.valid) void open()
+        if (result.valid) submit()
       }}
       noValidate
     >
@@ -265,8 +331,8 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
 
       <div className="ui-actions">
         <BlockButton type="submit" disabled={!result.valid || busy} aria-describedby={errors.length > 0 ? 'td-problems' : undefined}>
-          <FileText aria-hidden="true" />
-          {busy ? 'PDF wird erstellt …' : 'PDF öffnen'}
+          {ready ? <Share aria-hidden="true" /> : <FileText aria-hidden="true" />}
+          {busy ? 'PDF wird erstellt …' : ready ? 'PDF teilen' : sharing ? 'PDF erstellen' : 'PDF öffnen'}
         </BlockButton>
       </div>
     </form>

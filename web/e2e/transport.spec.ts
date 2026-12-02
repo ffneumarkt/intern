@@ -8,9 +8,11 @@ import { expect, test } from './fixtures.ts'
 const countField = (page: Page) => page.getByLabel('Anzahl Flaschen à 6,8 l', { exact: true }).filter({ visible: true })
 const openButton = (page: Page) => page.getByRole('button', { name: 'PDF öffnen' }).filter({ visible: true })
 
-// Keeps the Blob behind the PDF tab, so a test can check what was made (the tab itself is a PDF viewer).
+// Keeps the Blob behind the PDF tab, so a test can check what was made (the tab itself is a PDF viewer). It
+// also hides the share sheet, which some browsers have, so these tests take the tab path everywhere.
 async function captureBlobs(page: Page) {
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true })
     const blobs: Blob[] = []
     const create = URL.createObjectURL.bind(URL)
     URL.createObjectURL = (blob: Blob | MediaSource) => {
@@ -74,4 +76,32 @@ test('works offline after the first visit', async ({ page, context }) => {
   await openButton(page).click()
   await popup
   expect(await madePdf(page)).toBe('%PDF-')
+})
+
+// Where the OS can share files (the installed iOS app), the first tap makes the PDF and the second hands it to
+// the share sheet. The share sheet itself is replaced, so the test can see what it got.
+test('hands the PDF to the share sheet where the OS can share files', async ({ page }) => {
+  await page.addInitScript(() => {
+    const shared: File[] = []
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true })
+    Object.defineProperty(navigator, 'share', {
+      value: async (data: { files: File[] }) => {
+        shared.push(...data.files)
+      },
+      configurable: true,
+    })
+    ;(window as unknown as { __shared: File[] }).__shared = shared
+  })
+  await page.goto('/befoerderungspapier')
+  await countField(page).fill('3')
+  await page.getByRole('button', { name: 'PDF erstellen' }).filter({ visible: true }).click()
+  await page.getByRole('button', { name: 'PDF teilen' }).filter({ visible: true }).click()
+
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __shared: File[] }).__shared.length)).toBe(1)
+  const file = await page.evaluate(async () => {
+    const pdf = (window as unknown as { __shared: File[] }).__shared[0]
+    return { name: pdf.name, type: pdf.type, start: (await pdf.text()).slice(0, 5) }
+  })
+  expect(file.name).toMatch(/^Befoerderungspapier_.*\.pdf$/)
+  expect(file).toMatchObject({ type: 'application/pdf', start: '%PDF-' })
 })
