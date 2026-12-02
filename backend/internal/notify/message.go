@@ -11,12 +11,12 @@ import (
 // maxFilterIDs is the most items a link filters by; beyond it the link shows the whole list.
 const maxFilterIDs = 50
 
-// FiredItem is one item in a message, with its most urgent fired state.
-type FiredItem struct {
+// MessageItem is one item in a message, with its most urgent state.
+type MessageItem struct {
 	ID       string
 	Category string // category name
 	State    due.State
-	Fired    []due.Due // the dues that trigger this message
+	Fired    []due.Due // the dues that trigger this message; none for an item that is only summed up
 }
 
 // Message is what a user receives. URL is relative to the origin.
@@ -27,7 +27,7 @@ type Message struct {
 }
 
 // title names what triggered the message, or stays general when different kinds did.
-func title(items []FiredItem) string {
+func title(items []MessageItem) string {
 	var kinds []due.Kind
 	overdue := false
 	for _, it := range items {
@@ -55,7 +55,7 @@ func title(items []FiredItem) string {
 }
 
 // BuildMessage groups items by category, with the states in a fixed order.
-func BuildMessage(items []FiredItem) Message {
+func BuildMessage(items []MessageItem) Message {
 	counts := map[string]*[3]int{}
 	var ids []string
 	for _, it := range items {

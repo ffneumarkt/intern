@@ -126,7 +126,7 @@ func (j *Job) notifyUser(userID string, now time.Time) error {
 		return err
 	}
 
-	var items []FiredItem
+	var items []MessageItem
 	var all []fired
 	for _, it := range dues {
 		category := it.Record.GetString("category")
@@ -147,13 +147,14 @@ func (j *Job) notifyUser(userID string, now time.Time) error {
 				triggers = append(triggers, d)
 			}
 		}
-		// Each item counts once, under its most urgent state, which is that of its earliest due
-		// (not necessarily one that fires in this run).
-		if len(triggers) > 0 {
-			items = append(items, FiredItem{ID: it.Record.Id, Category: names[category], State: it.Result.State, Fired: triggers})
+		// The message sums up everything due, besides what triggers it, which may still lie further
+		// ahead. Each item counts once, under its most urgent state, which is that of its earliest due.
+		if len(triggers) > 0 || it.Result.State != due.StateOK {
+			items = append(items, MessageItem{ID: it.Record.Id, Category: names[category], State: it.Result.State, Fired: triggers})
 		}
 	}
-	if len(items) == 0 {
+	// Only a trigger sends a message; what is merely still due does not.
+	if len(all) == 0 {
 		return nil
 	}
 
