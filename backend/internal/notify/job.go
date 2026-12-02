@@ -131,22 +131,26 @@ func (j *Job) notifyUser(userID string, now time.Time) error {
 	for _, it := range dues {
 		category := it.Record.GetString("category")
 		setting := settings[category]
-		itemFired := false
+		var triggers []due.Due
 		for _, d := range it.Result.Dues {
 			reason := Reason(d)
 			zeroKey := logKey(it.Record.Id, reason, d.Date, "0", time.Time{})
+			triggered := false
 			for _, timing := range Timings(d, setting, today, reminders, zeroFired[zeroKey]) {
 				if sentToday[logKey(it.Record.Id, reason, d.Date, timing, today)] {
 					continue
 				}
 				all = append(all, fired{item: it.Record.Id, reason: reason, timing: timing, dueDate: d.Date})
-				// Each item counts once, under its most urgent state, which is that of its earliest due
-				// (not necessarily one that fires in this run).
-				if !itemFired {
-					itemFired = true
-					items = append(items, FiredItem{ID: it.Record.Id, Category: names[category], State: it.Result.State})
-				}
+				triggered = true
 			}
+			if triggered {
+				triggers = append(triggers, d)
+			}
+		}
+		// Each item counts once, under its most urgent state, which is that of its earliest due
+		// (not necessarily one that fires in this run).
+		if len(triggers) > 0 {
+			items = append(items, FiredItem{ID: it.Record.Id, Category: names[category], State: it.Result.State, Fired: triggers})
 		}
 	}
 	if len(items) == 0 {
