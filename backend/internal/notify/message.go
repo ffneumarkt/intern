@@ -69,5 +69,5 @@ func BuildMessage(items []FiredItem) Message {
 		slices.Sort(ids)
 		url += "?geraete=" + strings.Join(ids, ",")
 	}
-	return Message{Title: "FF Intern", Body: strings.Join(lines, "\n"), URL: url}
+	return Message{Title: "Material fällig", Body: strings.Join(lines, "\n"), URL: url}
 }

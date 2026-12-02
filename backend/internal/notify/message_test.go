@@ -14,7 +14,7 @@ func TestBuildMessage(t *testing.T) {
 		{ID: "a", Category: "Masken", State: due.StateOverdue},
 		{ID: "d", Category: "Leitern", State: due.StateDueSoon},
 	})
-	if m.Title != "FF Intern" {
+	if m.Title != "Material fällig" {
 		t.Errorf("title %q", m.Title)
 	}
 	if want := "Leitern: 1 bald fällig\nMasken: 2 überfällig, 1 heute fällig"; m.Body != want {

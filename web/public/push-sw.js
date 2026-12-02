@@ -3,9 +3,9 @@ const fallbackUrl = '/material'
 function parsePayload(data) {
   try {
     const { title, body, url } = data.json()
-    return { title: title || 'FF Intern', body: body || '', url }
+    return { title: title || 'Neue Benachrichtigung', body: body || '', url }
   } catch {
-    return { title: 'FF Intern', body: '', url: fallbackUrl }
+    return { title: 'Neue Benachrichtigung', body: '', url: fallbackUrl }
   }
 }
 

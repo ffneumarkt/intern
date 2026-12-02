@@ -46,7 +46,7 @@ describe('push', () => {
 
   it('still shows a notification without data', async () => {
     await push(null)
-    expect(shown[0].title).toBe('FF Intern')
+    expect(shown[0].title).toBe('Neue Benachrichtigung')
     expect(shown[0].options.data.url).toBe('/material')
   })
 
@@ -56,7 +56,7 @@ describe('push', () => {
         throw new SyntaxError('bad')
       },
     })
-    expect(shown[0].title).toBe('FF Intern')
+    expect(shown[0].title).toBe('Neue Benachrichtigung')
   })
 })
 
