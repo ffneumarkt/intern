@@ -1,6 +1,6 @@
 import { List, Row, RowLabel } from '@/components/ui/list'
 import { CircleX } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { listItems, recordUse, type Item, type UseInput } from '../api/material'
 import AssignCode from '../components/AssignCode'
@@ -60,10 +60,13 @@ export default function RecordUsePage() {
 
   const add = (item: Item) => setScanned((list) => (list.some((i) => i.id === item.id) ? list : [...list, item]))
 
-  // Opened from an item's detail page: that item is the one to record.
-  useEffect(() => {
-    if (preselected) add(preselected)
-  }, [preselected])
+  // Opened from an item's detail page: that item is the one to record. Added while rendering, once,
+  // so the form never shows without it.
+  const [seededId, setSeededId] = useState<string | null>(null)
+  if (preselected && seededId !== preselected.id) {
+    setSeededId(preselected.id)
+    add(preselected)
+  }
 
   const pick = (item: Item) => {
     add(item)

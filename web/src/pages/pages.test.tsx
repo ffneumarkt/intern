@@ -1510,6 +1510,18 @@ describe('record use from item detail', () => {
     expect(screen.queryByRole('list', { name: 'Gescannte Geräte' })).not.toBeInTheDocument()
   })
 
+  it('never shows the form without the preselected item', async () => {
+    let shownEmpty = false
+    const observer = new MutationObserver(() => {
+      shownEmpty ||= document.querySelector('.ui-hint strong')?.textContent === ''
+    })
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+    renderAt(paths.recordUseFor('m03'), 'use')
+    await screen.findByText('Maske 03')
+    observer.disconnect()
+    expect(shownEmpty).toBe(false)
+  })
+
   it('asks for the camera only once another device is to be added', async () => {
     renderAt(paths.recordUseFor('m03'), 'use')
     await screen.findByLabelText('Datum')
