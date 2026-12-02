@@ -203,6 +203,64 @@ describe('Beförderungspapier', () => {
     expect(enabled()).toBe(false)
   })
 
+  // The installed iOS app cannot open a PDF tab, so where the OS can share files the PDF goes to its share
+  // sheet (print, Files, AirDrop, mail). Sharing needs a fresh tap, so making and sharing are two taps.
+  describe('with the share sheet', () => {
+    let share: ReturnType<typeof vi.fn>
+
+    beforeEach(() => {
+      share = vi.fn(async () => {})
+      vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { canShare: () => true, share }))
+    })
+
+    const shareButton = () => ionButton('PDF teilen')
+
+    async function makePdf(count = '4') {
+      typeInto(await renderPage(), count)
+      await waitFor(() => expect(ionButton('PDF erstellen')).toBeTruthy())
+      fireEvent.click(ionButton('PDF erstellen')!)
+      return findIon(shareButton)
+    }
+
+    it('makes the PDF first and shares it with the second tap', async () => {
+      const button = await makePdf()
+      expect(window.open).not.toHaveBeenCalled()
+      expect(share).not.toHaveBeenCalled()
+      expect(localStorage.getItem('transportDocument.lastCount')).toBe('4')
+
+      fireEvent.click(button)
+      await waitFor(() => expect(share).toHaveBeenCalledTimes(1))
+      const [{ files, title }] = share.mock.calls[0] as [{ files: File[]; title: string }]
+      expect(files).toHaveLength(1)
+      expect(files[0].name).toMatch(/^Befoerderungspapier_\d{4}-\d\d-\d\d_\d{4}\.pdf$/)
+      expect(files[0].type).toBe('application/pdf')
+      expect(title).toMatch(/^Beförderungspapier /)
+    })
+
+    it('makes a new PDF after the trip changes', async () => {
+      await makePdf('4')
+      typeInto(screen.getByLabelText(countLabel), '5')
+      await waitFor(() => expect(shareButton()).toBeFalsy())
+      expect(ionButton('PDF erstellen')).toBeTruthy()
+    })
+
+    it('says nothing when the share sheet is closed without sharing', async () => {
+      share.mockRejectedValue(new DOMException('cancelled', 'AbortError'))
+      fireEvent.click(await makePdf())
+      await waitFor(() => expect(share).toHaveBeenCalled())
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(shareButton()).toBeTruthy()
+    })
+
+    it('falls back to a download when sharing fails', async () => {
+      share.mockRejectedValue(new DOMException('not allowed', 'NotAllowedError'))
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+      fireEvent.click(await makePdf())
+      await waitFor(() => expect(click).toHaveBeenCalled())
+      click.mockRestore()
+    })
+  })
+
   it('shows a hint instead of the form when the settings never loaded', async () => {
     transportState.failing = true
     render(<App initialPath={paths.transportDocument} />)
