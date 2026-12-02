@@ -64,16 +64,3 @@ updates:
       interval: weekly
       day: monday
       timezone: Europe/Vienna
-
-  # The cloudflared image in compose.yaml (the app's own image there follows main as :latest).
-  - package-ecosystem: docker-compose
-    directory: /
-    cooldown:
-      default-days: 5
-      semver-major-days: 14
-    schedule:
-      interval: weekly
-      day: monday
-      timezone: Europe/Vienna
-    ignore:
-      - dependency-name: ghcr.io/ffneumarkt/intern
