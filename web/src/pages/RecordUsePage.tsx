@@ -42,7 +42,8 @@ export default function RecordUsePage() {
   const [scanned, setScanned] = useState<Item[]>([])
   const [code, setCode] = useState('')
   const [unknown, setUnknown] = useState<string | null>(null)
-  const [step, setStep] = useState<'scan' | 'form'>('scan')
+  // Unset until the user moves between the steps.
+  const [chosenStep, setStep] = useState<'scan' | 'form' | null>(null)
   const [date, setDate] = useState(today)
   const [kind, setKind] = useState<UseInput['kind']>('operation')
   // What the user typed; until then the name remembered for this account, else the account's own name.
@@ -53,16 +54,16 @@ export default function RecordUsePage() {
   const { busy, once } = useBusy()
   const preselectedId = new URLSearchParams(useLocation().search).get('geraet')
   const items = resource.data
+  const preselected = items?.find((i) => i.id === preselectedId)
+  // Decided while rendering: a scan step shown even once would already ask for the camera.
+  const step = chosenStep ?? (preselected ? 'form' : 'scan')
 
   const add = (item: Item) => setScanned((list) => (list.some((i) => i.id === item.id) ? list : [...list, item]))
 
-  // Opened from an item's detail page: that item is the one to record, so skip the scan step.
+  // Opened from an item's detail page: that item is the one to record.
   useEffect(() => {
-    const item = items?.find((i) => i.id === preselectedId)
-    if (!item) return
-    add(item)
-    setStep('form')
-  }, [preselectedId, items])
+    if (preselected) add(preselected)
+  }, [preselected])
 
   const pick = (item: Item) => {
     add(item)
@@ -105,9 +106,6 @@ export default function RecordUsePage() {
       setError('Speichern fehlgeschlagen.')
       return
     }
-    setStep('scan')
-    setNote('')
-    setKind('operation')
     navigate(paths.dueList)
   }
 

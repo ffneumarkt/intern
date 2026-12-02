@@ -9,7 +9,7 @@ import { calls, data, failing } from '../test/fakeMaterial'
 import { alertButton, choose, findIon, ionButton, ionChip, ionItem, ionSegmentButton, ionSelect, ionTab, ionToggle, selectedText, typeInto } from '../test/ionic'
 import { notificationState } from '../test/fakeNotifications'
 import { pushState } from '../test/fakePush'
-import { scanCode, scannerActive } from '../test/fakeScanner'
+import { scanCode, scannerActive, scannerStarted } from '../test/fakeScanner'
 
 vi.mock('../api/admin', () => import('../test/fakeAdmin'))
 vi.mock('../api/auth', () => import('../test/fakeAuth'))
@@ -1510,17 +1510,34 @@ describe('record use from item detail', () => {
     expect(screen.queryByRole('list', { name: 'Gescannte Geräte' })).not.toBeInTheDocument()
   })
 
-  it('goes back to the scan step to add another device', async () => {
+  it('asks for the camera only once another device is to be added', async () => {
     renderAt(paths.recordUseFor('m03'), 'use')
     await screen.findByLabelText('Datum')
+    expect(scannerStarted()).toBe(false)
     fireEvent.click(await findIon(() => ionButton('Weiteres Gerät hinzufügen')))
     expect(await screen.findByLabelText('Code manuell eingeben')).toBeInTheDocument()
+    expect(scannerActive()).toBe(true)
     expect(within(screen.getByRole('list', { name: 'Gescannte Geräte' })).getByText('Maske 03')).toBeInTheDocument()
+  })
+
+  it('never asks for the camera when saving the preselected item', async () => {
+    renderAt(paths.recordUseFor('m03'), 'use')
+    await screen.findByLabelText('Datum')
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(screen.queryByLabelText('Datum')).not.toBeInTheDocument())
+    expect(scannerStarted()).toBe(false)
   })
 
   it('still starts with the scan step without a preselected item', async () => {
     renderAt(paths.recordUse, 'use')
     expect(await screen.findByLabelText('Code manuell eingeben')).toBeInTheDocument()
+    expect(scannerActive()).toBe(true)
+  })
+
+  it('falls back to the scan step for an unknown preselected item', async () => {
+    renderAt(paths.recordUseFor('gone'), 'use')
+    expect(await screen.findByLabelText('Code manuell eingeben')).toBeInTheDocument()
+    expect(scannerActive()).toBe(true)
   })
 })
 
