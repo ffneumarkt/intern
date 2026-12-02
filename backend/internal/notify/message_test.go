@@ -8,7 +8,7 @@ import (
 )
 
 func TestBuildMessage(t *testing.T) {
-	m := BuildMessage([]FiredItem{
+	m := BuildMessage([]MessageItem{
 		{ID: "c", Category: "Masken", State: due.StateDueToday},
 		{ID: "b", Category: "Masken", State: due.StateOverdue},
 		{ID: "a", Category: "Masken", State: due.StateOverdue},
@@ -29,20 +29,20 @@ func TestBuildMessageTitleFollowsWhatFired(t *testing.T) {
 	check := func(s due.State) due.Due { return due.Due{Kind: due.KindCheck, State: s} }
 	endOfLife := due.Due{Kind: due.KindEndOfLife, State: due.StateOverdue}
 	defect := due.Due{Kind: due.KindDefect, State: due.StateOverdue}
-	item := func(fired ...due.Due) FiredItem { return FiredItem{ID: "a", Category: "X", Fired: fired} }
+	item := func(fired ...due.Due) MessageItem { return MessageItem{ID: "a", Category: "X", Fired: fired} }
 
 	for _, tc := range []struct {
 		name  string
-		items []FiredItem
+		items []MessageItem
 		want  string
 	}{
-		{"check coming up", []FiredItem{item(check(due.StateDueSoon))}, "Prüfung fällig"},
-		{"check due today", []FiredItem{item(check(due.StateDueToday))}, "Prüfung fällig"},
-		{"one check overdue", []FiredItem{item(check(due.StateDueSoon)), item(check(due.StateOverdue))}, "Prüfung überfällig"},
-		{"end of life", []FiredItem{item(endOfLife)}, "Ausscheiden fällig"},
-		{"defect", []FiredItem{item(defect)}, "Defekt offen"},
-		{"kinds mixed across items", []FiredItem{item(check(due.StateOverdue)), item(defect)}, "Material fällig"},
-		{"kinds mixed in one item", []FiredItem{item(defect, check(due.StateDueSoon))}, "Material fällig"},
+		{"check coming up", []MessageItem{item(check(due.StateDueSoon))}, "Prüfung fällig"},
+		{"check due today", []MessageItem{item(check(due.StateDueToday))}, "Prüfung fällig"},
+		{"one check overdue", []MessageItem{item(check(due.StateDueSoon)), item(check(due.StateOverdue))}, "Prüfung überfällig"},
+		{"end of life", []MessageItem{item(endOfLife)}, "Ausscheiden fällig"},
+		{"defect", []MessageItem{item(defect)}, "Defekt offen"},
+		{"kinds mixed across items", []MessageItem{item(check(due.StateOverdue)), item(defect)}, "Material fällig"},
+		{"kinds mixed in one item", []MessageItem{item(defect, check(due.StateDueSoon))}, "Material fällig"},
 	} {
 		if got := BuildMessage(tc.items).Title; got != tc.want {
 			t.Errorf("%s: title %q, want %q", tc.name, got, tc.want)
@@ -51,17 +51,17 @@ func TestBuildMessageTitleFollowsWhatFired(t *testing.T) {
 }
 
 func TestBuildMessageOKCountsAsSoon(t *testing.T) {
-	m := BuildMessage([]FiredItem{{ID: "a", Category: "X", State: due.StateOK}})
+	m := BuildMessage([]MessageItem{{ID: "a", Category: "X", State: due.StateOK}})
 	if want := "X: 1 bald fällig"; m.Body != want {
 		t.Errorf("body %q, want %q", m.Body, want)
 	}
 }
 
 func TestBuildMessageURLLimit(t *testing.T) {
-	items := func(n int) []FiredItem {
-		var out []FiredItem
+	items := func(n int) []MessageItem {
+		var out []MessageItem
 		for i := range n {
-			out = append(out, FiredItem{ID: fmt.Sprintf("i%03d", i), Category: "X", State: due.StateOverdue})
+			out = append(out, MessageItem{ID: fmt.Sprintf("i%03d", i), Category: "X", State: due.StateOverdue})
 		}
 		return out
 	}

@@ -272,8 +272,11 @@ the logic exists only once.
   no fixed day.
 - A user who first subscribes, or adds 0 to `timings`, gets one push with everything rule 2 finds.
 - **One grouped push per user per run**, one line per category, e.g. „Masken: 2 überfällig, 1 heute
-  fällig“. Each item counts once, under its most urgent state: `überfällig`, `heute fällig`,
-  `bald fällig`. Tapping it opens the due list filtered to the affected items,
+  fällig“. It is sent only when something fires, and then sums up everything due in the user's
+  subscribed categories, together with what fired. Each item counts once, under its most urgent
+  state: `überfällig`, `heute fällig`, `bald fällig`. The title names what fired: „Prüfung fällig“,
+  „Prüfung überfällig“, „Ausscheiden fällig“, „Defekt offen“, or „Material fällig“ for different
+  kinds. Tapping it opens the due list filtered to the counted items,
   `/material?geraete=<id>,<id>`; with more than 50 items it opens the plain due list, to stay within
   the size limit of a push message. A run can split one use form into two pushes, which is accepted.
 - `notification_log` records every fired (user, item, reason, due date, timing, day), written only

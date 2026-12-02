@@ -406,9 +406,14 @@ func TestNullTimingsAreIgnored(t *testing.T) {
 
 			e.job.Run(at("2026-06-01 07:00"))
 
+			// Null is a subscription without timings, so A is still summed up; an unusable row is not.
+			want := "B: 1 bald fällig"
+			if value == nil {
+				want = "A: 1 bald fällig\n" + want
+			}
 			m := e.wantMessages(e.w.Check, 1)
-			if m[0].Body != "B: 1 bald fällig" {
-				t.Errorf("body %q", m[0].Body)
+			if m[0].Body != want {
+				t.Errorf("body %q, want %q", m[0].Body, want)
 			}
 		})
 	}
@@ -642,5 +647,51 @@ func TestRunTitleCoversEveryFiredDueOfAnItem(t *testing.T) {
 	m := e.wantMessages(e.w.Check, 1)
 	if m[0].Title != "Material fällig" {
 		t.Errorf("title %q", m[0].Title)
+	}
+}
+
+func TestRunSummarisesEverythingDueWhenSomethingFires(t *testing.T) {
+	e := setup(t)
+	testenv.Permit(t, e.app, e.w.Check, e.w.CategoryB, "check")
+	e.settings(e.w.Check, e.w.CategoryB, []int{14, 3, 0})
+	e.dueOn(e.w.ItemA, e.w.CheckTypeA, "2026-06-15") // 14 days ahead, fires
+	e.dueOn(e.w.ItemB, e.w.CheckTypeB, "2026-05-28") // overdue, no timing today
+
+	// Item B's own push for this due date went out on its day.
+	testenv.Create(t, e.app, "notification_log", map[string]any{
+		"user": e.w.Check.Id, "item": e.w.ItemB.Id, "reason": "check:" + e.w.CheckTypeB.Id,
+		"due_date": "2026-05-28", "timing": "0", "sent_on": "2026-05-28"})
+
+	e.job.Run(at("2026-06-01 07:00"))
+
+	m := e.wantMessages(e.w.Check, 1)
+	if m[0].Body != "A: 1 bald fällig\nB: 1 überfällig" {
+		t.Errorf("body %q", m[0].Body)
+	}
+	// The title still names what fired, not the older overdue item.
+	if m[0].Title != "Prüfung fällig" {
+		t.Errorf("title %q", m[0].Title)
+	}
+	ids := []string{e.w.ItemA.Id, e.w.ItemB.Id}
+	slices.Sort(ids)
+	if want := "/material?geraete=" + strings.Join(ids, ","); m[0].URL != want {
+		t.Errorf("url %q, want %q", m[0].URL, want)
+	}
+	if n := len(e.logRows(e.w.Check)); n != 2 {
+		t.Errorf("%d log rows, want the old one and one for item A", n)
+	}
+}
+
+func TestRunSummaryLeavesOutUnsubscribedCategories(t *testing.T) {
+	e := setup(t)
+	testenv.Permit(t, e.app, e.w.Check, e.w.CategoryB, "check")
+	e.dueOn(e.w.ItemA, e.w.CheckTypeA, "2026-06-15")
+	e.dueOn(e.w.ItemB, e.w.CheckTypeB, "2026-05-28")
+
+	e.job.Run(at("2026-06-01 07:00"))
+
+	m := e.wantMessages(e.w.Check, 1)
+	if m[0].Body != "A: 1 bald fällig" {
+		t.Errorf("body %q", m[0].Body)
 	}
 }
