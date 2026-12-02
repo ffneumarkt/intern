@@ -62,7 +62,8 @@ locations RLF and LAST. The migrations already add the workshop location and the
 
 ## First setup
 
-1. Docker and the compose plugin on the VPS; `mkdir -p /srv/intern/data`.
+1. Docker and the compose plugin on the VPS; `mkdir -p /srv/intern/data && chown 65532:65532 /srv/intern/data`
+   (the app runs as the image's nonroot user, uid and gid 65532, and has to own its data).
 2. Copy `compose.yaml` and fill `/srv/intern/.env`:
    - `TUNNEL_TOKEN`: in Cloudflare Zero Trust create a tunnel for this VPS, add the public hostname
      `intern.ffneumarkt.at` → `http://intern:8090`, copy the token.
@@ -75,13 +76,48 @@ locations RLF and LAST. The migrations already add the workshop location and the
    From then on members, permissions, categories, the transport settings and corrections are managed in the app
    (Einstellungen → Verwaltung); a new member gets a one-time setup link to pass on. The dashboard is not needed.
    The dashboard and PocketBase's admin API (superuser login, settings, backups, logs, schema) answer 404 to
-   requests that come through the tunnel or any non-loopback address. To use the dashboard, set
-   `ADMIN_API_ALLOW=true` in `.env`, `docker compose up -d`, and remove it again afterwards. Local access on the
-   VPS (`curl http://127.0.0.1:8090` through an SSH tunnel to a published loopback port) needs no override.
+   requests that come through the tunnel or any non-loopback address. To use the dashboard, prefer local access
+   on the VPS (`curl http://127.0.0.1:8090` through an SSH tunnel to a published loopback port), which needs no
+   override. `ADMIN_API_ALLOW=true` in `.env` (then `docker compose up -d`) opens the superuser login to the whole
+   internet, guarded only by the 5-per-minute password limit: if you use it, put a Cloudflare Access policy on
+   `intern.ffneumarkt.at/_/*` and `/api/collections/_superusers/*` for that time, and remove the variable again
+   afterwards.
 5. Updates: `cp intern-update.* /etc/systemd/system/ && systemctl enable --now intern-update.timer`.
    Rollback: pin the previous SHA tag in `compose.yaml` instead of `latest`.
    What a server runs: `curl https://intern.ffneumarkt.at/version` prints the Git commit of its image
    (`unknown` for a build without one).
+
+### Moving an existing server to the nonroot image
+
+Images before this change ran as root, so `/srv/intern/data` belongs to root. Before (or right after) the first
+nonroot image is pulled, hand the data to the app's user, or it cannot open its database:
+
+```sh
+cd /srv/intern && docker compose stop intern
+chown --recursive 65532:65532 data
+docker compose up -d
+```
+
+The same for a staging directory; `bootstrap-staging.sh` does it by itself.
+
+## Cloudflare settings
+
+All traffic comes through Cloudflare, which is where volume and brute-force protection belong. In the dashboard
+of the zone `ffneumarkt.at`:
+
+1. **Security → WAF → Rate limiting rules** (the free plan has one rule, so one expression for all paths):
+   `(http.host eq "intern.ffneumarkt.at" and (http.request.uri.path eq "/api/collections/users/auth-with-password"
+   or starts_with(http.request.uri.path, "/api/passkey/login/") or starts_with(http.request.uri.path, "/api/setup/")))`,
+   counted per IP, 10 requests per minute, action Block for 10 minutes. The app's own limits (5 password attempts,
+   30 passkey requests per minute per IP) stay behind it.
+2. **Security → WAF → Custom rules**: Managed Challenge (or Block) for
+   `(http.host eq "intern.ffneumarkt.at" and not ip.src.country in {"AT" "DE" "IT" "SI" "HU" "SK" "CZ" "CH" "LI"})`.
+   Members abroad or on a VPN exit elsewhere then have to pass a challenge; widen the list when that happens.
+3. **SSL/TLS → Edge Certificates**: Always Use HTTPS on, Minimum TLS Version 1.2, HSTS on (max-age 12 months,
+   without subdomains and preload unless every subdomain is HTTPS). The app sends the same HSTS header itself.
+4. Leave Bot Fight Mode off, or check the PWA, push and passkeys on a phone after switching it on: its challenges
+   break API requests. Cloudflare Access in front of the whole app is not needed (it gets in the way of the
+   installed PWA and passkeys); use it only for the dashboard as described above.
 
 ## Backup
 

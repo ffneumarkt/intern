@@ -377,13 +377,24 @@ func TestQuietTimeValidation(t *testing.T) {
 	}
 }
 
-func TestSubscriptionEndpointMustBeHTTPS(t *testing.T) {
+func TestSubscriptionEndpointMustBeAPushService(t *testing.T) {
 	tests := []struct {
 		endpoint string
 		ok       bool
 	}{
-		{"https://push.example.com/1", true},
-		{"http://push.example.com/1", false},
+		{"https://fcm.googleapis.com/fcm/send/1", true},
+		{"https://updates.push.services.mozilla.com/wpush/v2/1", true},
+		{"https://web.push.apple.com/QGx1", true},
+		{"https://wns2-par02p.notify.windows.com/w/?token=1", true},
+		{"http://fcm.googleapis.com/fcm/send/1", false},
+		{"https://fcm.googleapis.com:8443/fcm/send/1", false},
+		{"https://example.com/1", false},
+		{"https://169.254.169.254/latest/meta-data", false},
+		{"https://10.0.0.1/1", false},
+		{"https://intern:8090/api/health", false},
+		{"https://push.apple.com.evil.example/1", false},
+		{"https://evilnotify.windows.com/1", false},
+		{"https://user@fcm.googleapis.com/fcm/send/1", false},
 		{"ftp://x", false},
 		{"not a url", false},
 	}

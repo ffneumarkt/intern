@@ -1,10 +1,12 @@
 package push_test
 
 import (
+	"context"
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -57,10 +59,26 @@ func newEnv(t *testing.T) *env {
 	e.sender = &push.Sender{
 		App:    e.app,
 		Keys:   push.Keys{Public: public, Private: private, Subject: "mailto:intern@example.com"},
-		Client: e.server.Client(),
+		Client: toServer(e.server),
 		Logger: log.New(testWriter{t}),
 	}
 	return e
+}
+
+// pushHost is where the test subscriptions point: a real push service, which is the only kind of endpoint a
+// subscription may have. toServer sends its requests to the test server instead.
+const pushHost = "https://fcm.googleapis.com"
+
+func toServer(server *httptest.Server) *http.Client {
+	client := server.Client()
+	transport := client.Transport.(*http.Transport).Clone()
+	transport.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, server.Listener.Addr().String())
+	}
+	// The test certificate is issued for example.com.
+	transport.TLSClientConfig.ServerName = "example.com"
+	client.Transport = transport
+	return client
 }
 
 type testWriter struct{ t *testing.T }
@@ -83,7 +101,7 @@ func (e *env) subscribe(userID, path string) string {
 	enc := base64.RawURLEncoding
 	r := testenv.Create(e.t, e.app, "push_subscriptions", map[string]any{
 		"user":     userID,
-		"endpoint": e.server.URL + path,
+		"endpoint": pushHost + path,
 		"p256dh":   enc.EncodeToString(key.PublicKey().Bytes()),
 		"auth":     enc.EncodeToString(authSecret),
 	})
@@ -200,7 +218,16 @@ func TestKeysFromEnv(t *testing.T) {
 func TestSendWithNilClientDoesNotPanic(t *testing.T) {
 	e := newEnv(t)
 	id := e.subscribe(e.w.Use.Id, "/a")
-	e.sender.Client = nil // the default client does not trust the test certificate
+	// Straight at the test server, which the default client does not trust, so nothing leaves the machine.
+	r, err := e.app.FindRecordById("push_subscriptions", id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Set("endpoint", e.server.URL+"/a")
+	if err := e.app.SaveNoValidate(r); err != nil {
+		t.Fatal(err)
+	}
+	e.sender.Client = nil
 	n, err := e.sender.Send(e.w.Use.Id, msg)
 	if err != nil || n != 0 {
 		t.Fatalf("delivered %d, err %v", n, err)
@@ -217,7 +244,7 @@ func TestSendTimesOutOnHangingServer(t *testing.T) {
 	t.Cleanup(func() { close(release); hang.Close() })
 	e.server = hang
 	id := e.subscribe(e.w.Use.Id, "/slow")
-	e.sender.Client = hang.Client() // no client timeout of its own
+	e.sender.Client = toServer(hang) // no client timeout of its own
 	e.sender.Timeout = 200 * time.Millisecond
 
 	start := time.Now()

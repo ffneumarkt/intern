@@ -113,7 +113,7 @@ func TestKeyRouteWithoutKeys(t *testing.T) {
 
 func TestSubscribeNeedsAuth(t *testing.T) {
 	h := newRouteHarness(t, true)
-	if status, _ := h.request(http.MethodPost, "/api/push/subscribe", "", "", subscription("https://push.example.com/1", "k")); status != http.StatusUnauthorized {
+	if status, _ := h.request(http.MethodPost, "/api/push/subscribe", "", "", subscription("https://fcm.googleapis.com/fcm/send/1", "k")); status != http.StatusUnauthorized {
 		t.Errorf("status = %d", status)
 	}
 }
@@ -121,7 +121,7 @@ func TestSubscribeNeedsAuth(t *testing.T) {
 func TestSubscribeCreates(t *testing.T) {
 	h := newRouteHarness(t, true)
 	token := testenv.Token(t, h.env.w.Use)
-	if status, body := h.request(http.MethodPost, "/api/push/subscribe", token, "", subscription("https://push.example.com/1", "k1")); status != http.StatusNoContent {
+	if status, body := h.request(http.MethodPost, "/api/push/subscribe", token, "", subscription("https://fcm.googleapis.com/fcm/send/1", "k1")); status != http.StatusNoContent {
 		t.Fatalf("status = %d %s", status, body)
 	}
 	rows := h.rows()
@@ -136,7 +136,7 @@ func TestSubscribeCreates(t *testing.T) {
 
 func TestSubscribeTakesOverEndpoint(t *testing.T) {
 	h := newRouteHarness(t, true)
-	const endpoint = "https://push.example.com/1"
+	const endpoint = "https://fcm.googleapis.com/fcm/send/1"
 	h.request(http.MethodPost, "/api/push/subscribe", testenv.Token(t, h.env.w.Use), "", subscription(endpoint, "old"))
 	if status, body := h.request(http.MethodPost, "/api/push/subscribe", testenv.Token(t, h.env.w.Manage), "", subscription(endpoint, "new")); status != http.StatusNoContent {
 		t.Fatalf("status = %d %s", status, body)
@@ -154,7 +154,7 @@ func TestSubscribeRefreshesOwnRow(t *testing.T) {
 	h := newRouteHarness(t, true)
 	token := testenv.Token(t, h.env.w.Use)
 	for _, key := range []string{"a", "b"} {
-		if status, body := h.request(http.MethodPost, "/api/push/subscribe", token, "", subscription("https://push.example.com/1", key)); status != http.StatusNoContent {
+		if status, body := h.request(http.MethodPost, "/api/push/subscribe", token, "", subscription("https://fcm.googleapis.com/fcm/send/1", key)); status != http.StatusNoContent {
 			t.Fatalf("status = %d %s", status, body)
 		}
 	}
@@ -167,7 +167,7 @@ func TestSubscribeRefreshesOwnRow(t *testing.T) {
 func TestSubscribeRejectsHTTP(t *testing.T) {
 	h := newRouteHarness(t, true)
 	token := testenv.Token(t, h.env.w.Use)
-	if status, body := h.request(http.MethodPost, "/api/push/subscribe", token, "", subscription("http://push.example.com/1", "k")); status != http.StatusBadRequest {
+	if status, body := h.request(http.MethodPost, "/api/push/subscribe", token, "", subscription("http://fcm.googleapis.com/fcm/send/1", "k")); status != http.StatusBadRequest {
 		t.Errorf("status = %d %s", status, body)
 	}
 	if len(h.rows()) != 0 {
@@ -179,7 +179,7 @@ func TestSubscribeRejectsMissingFields(t *testing.T) {
 	h := newRouteHarness(t, true)
 	token := testenv.Token(t, h.env.w.Use)
 	for _, field := range []string{"endpoint", "p256dh", "auth"} {
-		body := subscription("https://push.example.com/1", "k")
+		body := subscription("https://fcm.googleapis.com/fcm/send/1", "k")
 		delete(body, field)
 		if status, _ := h.request(http.MethodPost, "/api/push/subscribe", token, "", body); status != http.StatusBadRequest {
 			t.Errorf("without %s: status = %d", field, status)

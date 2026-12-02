@@ -1,10 +1,17 @@
 # Dependabot opens pull requests against main; the usual CI (web, go, e2e, image, security) runs on them
 # because each one touches the paths those workflows watch. Minor and patch updates of an ecosystem come
 # as one PR a week; a major update gets its own PR so a breaking change is reviewed alone.
+#
+# These PRs merge themselves once CI is green (.github/workflows/automerge.yml) and main is live a few minutes
+# later, so every version update waits until the release is some days old (cooldown): a hijacked package is
+# usually found and pulled by then. Security updates do not wait.
 version: 2
 updates:
   - package-ecosystem: gomod
     directory: /backend
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
     schedule:
       interval: weekly
       day: monday
@@ -15,6 +22,9 @@ updates:
 
   - package-ecosystem: npm
     directory: /web
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
     schedule:
       interval: weekly
       day: monday
@@ -33,6 +43,9 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
     schedule:
       interval: weekly
       day: monday
@@ -44,7 +57,23 @@ updates:
   # The base images in the Dockerfile (node, golang, distroless).
   - package-ecosystem: docker
     directory: /
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
     schedule:
       interval: weekly
       day: monday
       timezone: Europe/Vienna
+
+  # The cloudflared image in compose.yaml (the app's own image there follows main as :latest).
+  - package-ecosystem: docker-compose
+    directory: /
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Vienna
+    ignore:
+      - dependency-name: ghcr.io/ffneumarkt/intern

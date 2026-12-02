@@ -3,6 +3,7 @@ package material
 import (
 	"encoding/json"
 	"net/url"
+	"strings"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
@@ -190,12 +191,26 @@ func validateQuietTime(e *core.RecordEvent) error {
 	return e.Next()
 }
 
-// validateEndpoint requires HTTPS, so a user cannot point the server's requests at plain internal
-// addresses.
+// pushServiceHost is the host of the browsers' push services: Chrome, Edge (Chromium), Samsung, Opera
+// and Brave use FCM, Firefox Mozilla's autopush, Safari Apple's and legacy Edge WNS.
+func pushServiceHost(host string) bool {
+	if host == "fcm.googleapis.com" {
+		return true
+	}
+	for _, suffix := range []string{".push.services.mozilla.com", ".push.apple.com", ".notify.windows.com"} {
+		if strings.HasSuffix(host, suffix) {
+			return true
+		}
+	}
+	return false
+}
+
+// validateEndpoint accepts only HTTPS URLs of a known push service on the default port, so a member cannot
+// make the server send requests to internal addresses or any other host.
 func validateEndpoint(e *core.RecordEvent) error {
 	u, err := url.Parse(e.Record.GetString("endpoint"))
-	if err != nil || u.Scheme != "https" || u.Host == "" {
-		return validation.Errors{"endpoint": validation.NewError("validation_endpoint", "must be an https URL")}
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" || !pushServiceHost(strings.ToLower(u.Hostname())) {
+		return validation.Errors{"endpoint": validation.NewError("validation_endpoint", "must be the https URL of a push service")}
 	}
 	return e.Next()
 }

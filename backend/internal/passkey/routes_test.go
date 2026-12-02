@@ -24,10 +24,10 @@ var relyingParty = virtualwebauthn.RelyingParty{Name: "FF Intern", ID: "intern.e
 
 // harness keeps one router, because sessions live between begin and finish.
 type harness struct {
-	t   *testing.T
-	app *tests.TestApp
-	w   *testenv.World
-	mux http.Handler
+	t    *testing.T
+	app  *tests.TestApp
+	w    *testenv.World
+	mux  http.Handler
 	logs *bytes.Buffer
 }
 
@@ -455,6 +455,53 @@ func TestRegistrationAsksForADiscoverableCredential(t *testing.T) {
 	b := h.beginRegistration(h.w.Use, h.grant(h.w.Use))
 	if !strings.Contains(string(b.Options), `"residentKey":"required"`) {
 		t.Errorf("options %s", b.Options)
+	}
+}
+
+// A passkey is the only factor of a login, so the device must check the person (PIN, fingerprint, face),
+// not only that someone touched it.
+func TestEveryCeremonyAsksForUserVerification(t *testing.T) {
+	h := newHarness(t)
+	d := newDevice(h.w.Use)
+	h.register(h.w.Use, d)
+	ceremonies := map[string]json.RawMessage{
+		"register": h.beginRegistration(h.w.Use, h.grantWithPasskey(h.w.Use, d)).Options,
+		"login":    h.begin("login/begin", "").Options,
+		"confirm":  h.begin("confirm/begin", testenv.Token(h.t, h.w.Use)).Options,
+	}
+	for name, options := range ceremonies {
+		if !strings.Contains(string(options), `"userVerification":"required"`) {
+			t.Errorf("%s options %s", name, options)
+		}
+	}
+}
+
+func TestLoginWithoutUserVerificationIsRefused(t *testing.T) {
+	h := newHarness(t)
+	d := newDevice(h.w.Use)
+	h.register(h.w.Use, d)
+	d.auth.Options.UserNotVerified = true
+	if status, body := h.login(d); status != http.StatusBadRequest {
+		t.Errorf("login: %d %s", status, body)
+	}
+}
+
+func TestConfirmWithoutUserVerificationIsRefused(t *testing.T) {
+	h := newHarness(t)
+	d := newDevice(h.w.Use)
+	h.register(h.w.Use, d)
+	d.auth.Options.UserNotVerified = true
+	if status, _ := h.post("confirm/finish", testenv.Token(h.t, h.w.Use), h.confirmBody(h.w.Use, d)); status != http.StatusForbidden {
+		t.Errorf("status = %d", status)
+	}
+}
+
+func TestRegistrationWithoutUserVerificationIsRefused(t *testing.T) {
+	h := newHarness(t)
+	d := newDevice(h.w.Use)
+	d.auth.Options.UserNotVerified = true
+	if status, body := h.post("register/finish", testenv.Token(h.t, h.w.Use), h.registerBody(h.w.Use, d, "Schlüssel")); status != http.StatusBadRequest {
+		t.Errorf("register: %d %s", status, body)
 	}
 }
 

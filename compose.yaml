@@ -11,7 +11,8 @@ services:
     env_file: .env
 
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    # A fixed version, which Dependabot raises after a cooldown (.github/dependabot.yml).
+    image: cloudflare/cloudflared:2026.11.2
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN}

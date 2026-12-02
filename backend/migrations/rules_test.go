@@ -255,9 +255,9 @@ func TestPushSubscriptionsAreOwnOnly(t *testing.T) {
 	e := newRulesEnv(t)
 	w := e.w
 	e.run(t, "creates own", request{as: w.Use, method: "POST", url: records("push_subscriptions"),
-		body: fmt.Sprintf(`{"user":%q,"endpoint":"https://push.example.com/a"}`, w.Use.Id), status: 200})
+		body: fmt.Sprintf(`{"user":%q,"endpoint":"https://fcm.googleapis.com/fcm/send/a"}`, w.Use.Id), status: 200})
 	e.run(t, "not for others", request{as: w.Manage, method: "POST", url: records("push_subscriptions"),
-		body: fmt.Sprintf(`{"user":%q,"endpoint":"https://push.example.com/b"}`, w.Use.Id), status: 400})
+		body: fmt.Sprintf(`{"user":%q,"endpoint":"https://fcm.googleapis.com/fcm/send/b"}`, w.Use.Id), status: 400})
 }
 
 func TestPasskeysCanOnlyBeRenamedOrRemoved(t *testing.T) {
