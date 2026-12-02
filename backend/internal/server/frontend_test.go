@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -77,4 +78,26 @@ func TestOtherPagesKeepTheDefaultReferrerPolicy(t *testing.T) {
 		}
 	}
 	s.Test(t)
+}
+
+func TestFrontendSendsSecurityHeaders(t *testing.T) {
+	for _, url := range []string{"/", "/assets/app.js", "/material/items/abc"} {
+		s := frontendScenario(url, url, 200)
+		s.ExpectedContent = []string{"app"}
+		s.AfterTestFunc = func(t testing.TB, app *tests.TestApp, res *http.Response) {
+			csp := res.Header.Get("Content-Security-Policy")
+			for _, directive := range []string{
+				"script-src 'self' 'wasm-unsafe-eval'", "connect-src 'self'", "worker-src 'self'",
+				"frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'",
+			} {
+				if !strings.Contains(csp, directive) {
+					t.Errorf("Content-Security-Policy %q lacks %q", csp, directive)
+				}
+			}
+			if got := res.Header.Get("Strict-Transport-Security"); got != "max-age=31536000" {
+				t.Errorf("Strict-Transport-Security = %q", got)
+			}
+		}
+		s.Test(t)
+	}
 }

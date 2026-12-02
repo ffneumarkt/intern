@@ -101,6 +101,10 @@ func toCredential(key *core.Record) (webauthn.Credential, error) {
 	}, nil
 }
 
+// verifyUser makes the device check the person (PIN, fingerprint, face) and not only that someone touched
+// it: a passkey is the only factor of a login. go-webauthn then refuses an answer without the flag.
+var verifyUser = webauthn.WithUserVerification(protocol.VerificationRequired)
+
 func (r *routes) begin(e *core.RequestEvent, options any, session *webauthn.SessionData, wanted purpose, userID string) error {
 	id, err := r.pending.put(pending{Purpose: wanted, Data: *session, UserID: userID})
 	if err != nil {
@@ -117,7 +121,7 @@ func (r *routes) confirmBegin(e *core.RequestEvent) error {
 	if len(user.credentials) == 0 {
 		return e.BadRequestError("No passkey to confirm with.", nil)
 	}
-	assertion, session, err := r.web.BeginLogin(user)
+	assertion, session, err := r.web.BeginLogin(user, verifyUser)
 	if err != nil {
 		return err
 	}
@@ -193,7 +197,11 @@ func (r *routes) registerBegin(e *core.RequestEvent) error {
 		exclusions = append(exclusions, credential.Descriptor())
 	}
 	creation, session, err := r.web.BeginRegistration(user,
-		webauthn.WithResidentKeyRequirement(protocol.ResidentKeyRequirementRequired),
+		webauthn.WithAuthenticatorSelection(protocol.AuthenticatorSelection{
+			RequireResidentKey: protocol.ResidentKeyRequired(),
+			ResidentKey:        protocol.ResidentKeyRequirementRequired,
+			UserVerification:   protocol.VerificationRequired,
+		}),
 		webauthn.WithConveyancePreference(protocol.PreferNoAttestation),
 		webauthn.WithExclusions(exclusions),
 	)
@@ -257,7 +265,7 @@ func (r *routes) registerFinish(e *core.RequestEvent) error {
 }
 
 func (r *routes) loginBegin(e *core.RequestEvent) error {
-	assertion, session, err := r.web.BeginDiscoverableLogin()
+	assertion, session, err := r.web.BeginDiscoverableLogin(verifyUser)
 	if err != nil {
 		return err
 	}

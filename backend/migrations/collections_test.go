@@ -38,7 +38,7 @@ func TestUniqueConstraints(t *testing.T) {
 	unique := map[string]map[string]any{
 		"permissions":              {"user": w.Use.Id, "category": w.CategoryA.Id, "level": "manage"},
 		"notification_settings":    {"user": w.Use.Id, "category": w.CategoryA.Id},
-		"push_subscriptions":       {"user": w.Use.Id, "endpoint": "https://push.example.com/1"},
+		"push_subscriptions":       {"user": w.Use.Id, "endpoint": "https://fcm.googleapis.com/fcm/send/1"},
 		"notification_preferences": {"user": w.Use.Id},
 		"passkeys":                 {"user": w.Use.Id, "credential_id": "cred", "public_key": "key", "name": "Telefon"},
 		"notification_log": {"user": w.Use.Id, "item": w.ItemA.Id, "reason": "end_of_life",

@@ -85,7 +85,7 @@ func setup(t *testing.T) *env {
 func (e *env) subscribe(user *core.Record) {
 	e.t.Helper()
 	testenv.Create(e.t, e.app, "push_subscriptions", map[string]any{
-		"user": user.Id, "endpoint": "https://push.example.com/" + user.Id, "p256dh": "k", "auth": "a"})
+		"user": user.Id, "endpoint": "https://fcm.googleapis.com/fcm/send/" + user.Id, "p256dh": "k", "auth": "a"})
 }
 
 func (e *env) settings(user, category *core.Record, timings []int) *core.Record {
