@@ -80,6 +80,7 @@ export default function LoginPage() {
             label="E-Mail"
             type="email"
             autoComplete="username"
+            enterKeyHint="next"
             value={email}
             onChange={setEmail}
             required
@@ -90,6 +91,7 @@ export default function LoginPage() {
             label="Passwort"
             type="password"
             autoComplete="current-password"
+            enterKeyHint="go"
             value={password}
             onChange={setPassword}
             required

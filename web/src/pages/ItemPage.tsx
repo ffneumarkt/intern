@@ -45,7 +45,7 @@ export default function ItemPage() {
 
   const title = !resource.data || item ? (item?.name ?? 'Gerät') : 'Gerät nicht gefunden'
   return (
-    <Page title={title} back={item ? paths.category(item.categoryId) : paths.dueList}>
+    <Page title={title} back={item ? paths.category(item.categoryId) : paths.dueList} onRefresh={resource.reload}>
       <Loaded resource={resource}>
         {({ item, history, locations, corrections }) => {
           if (!item) return null
@@ -69,12 +69,12 @@ export default function ItemPage() {
               {failed && <ErrorText>Speichern fehlgeschlagen.</ErrorText>}
               <div className="ui-actionrow">
                 {can(item.categoryId, 'manage') && (
-                  <AppButton fill="outline" routerLink={paths.itemEdit(item.id)}>
+                  <AppButton color="medium" fill="outline" routerLink={paths.itemEdit(item.id)}>
                     Bearbeiten
                   </AppButton>
                 )}
                 {active && can(item.categoryId, 'check') && (
-                  <AppButton color="medium" fill="outline" onClick={() => retire(item)}>
+                  <AppButton color="danger" fill="outline" onClick={() => retire(item)}>
                     Ausscheiden
                   </AppButton>
                 )}

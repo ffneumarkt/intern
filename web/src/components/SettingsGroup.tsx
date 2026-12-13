@@ -19,7 +19,7 @@ export function SettingsHeader({ children }: { children: ReactNode }) {
 // that is inserted together with its text.
 export function SettingsFooter({ text, message }: { text?: string; message?: Message | null }) {
   const note = (role: Message['role']) =>
-    message?.role === role && <Note className={role === 'alert' ? 'text-destructive' : 'text-check'}>{message.text}</Note>
+    message?.role === role && <Note className={role === 'alert' ? 'text-destructive' : 'text-check-text'}>{message.text}</Note>
   return (
     <div className="settings-footer">
       {text && <Note>{text}</Note>}

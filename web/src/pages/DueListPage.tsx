@@ -1,5 +1,5 @@
 import { List, ListHeader, Row, RowLabel } from '@/components/ui/list'
-import { ScanBarcode } from 'lucide-react'
+import { CircleCheck, ScanBarcode } from 'lucide-react'
 import { Chip } from '@/components/ui/chip'
 import { Segment, SegmentButton } from '@/components/ui/segment'
 import { useState } from 'react'
@@ -15,10 +15,14 @@ import Page from '../components/Page'
 import { paths } from '../routes'
 import { addDays, today } from '../today'
 import { useResource } from '../useResource'
-import { BlockButton, Card, Hint } from '../components/ui'
+import { BlockButton, Card } from '../components/ui'
 
-// The states of the due list, the most urgent first.
-const urgency: DueState[] = ['overdue', 'dueToday', 'dueSoon']
+// The urgency groups of the due list, most urgent first.
+const urgencyGroups: { state: DueState; label: string }[] = [
+  { state: 'overdue', label: 'Überfällig' },
+  { state: 'dueToday', label: 'Heute fällig' },
+  { state: 'dueSoon', label: 'Bald fällig' },
+]
 
 // How many months the timeline shows at first, and how many each press of „Mehr anzeigen“ adds.
 const timelineMonths = 12
@@ -52,28 +56,35 @@ export default function DueListPage() {
   // The filter lives in the URL, so a notification tap on the open list changes it too.
   const param = new URLSearchParams(useLocation().search).get('geraete')
   const only = param ? new Set(param.split(',').filter(Boolean)) : null
+  const timeline = !only && view === 'timeline'
+
   return (
     <Page
-      // The title names the view that is open (the Fällig/Zeitplan control sits below it).
-      title={view === 'timeline' && !only ? 'Zeitplan' : 'Fällig'}
-      fab={
-        <Link to={paths.recordUse} className="app-fab" title="Verwendung erfassen" aria-label="Verwendung erfassen">
-          <ScanBarcode aria-hidden="true" />
-        </Link>
+      title={timeline ? 'Zeitplan' : 'Fällig'}
+      onRefresh={resource.reload}
+      titleAction={
+        !only && (resource.data?.categories.length ?? 0) > 0 ? (
+          <Link to={paths.recordUse} className="scan-action" title="Verwendung erfassen" aria-label="Verwendung erfassen">
+            <ScanBarcode aria-hidden="true" />
+            <span aria-hidden="true">Scannen</span>
+          </Link>
+        ) : undefined
       }
     >
       <Loaded resource={resource}>
         {({ categories, items, locations }) => {
           if (categories.length === 0) return <p className="ui-empty">Noch keine Kategorie freigegeben.</p>
           const visible = items.filter((i) => i.status !== 'retired' && (!category || i.categoryId === category) && (!only || only.has(i.id)))
-          const due = urgency.flatMap((state) => visible.filter((i) => i.dueState === state))
+          const groups = urgencyGroups
+            .map((g) => ({ ...g, items: visible.filter((i) => i.dueState === g.state) }))
+            .filter((g) => g.items.length > 0)
+          const dueCount = groups.reduce((n, g) => n + g.items.length, 0)
           const categoryName = (id: string) => categories.find((c) => c.id === id)?.name
           // A reminder can come weeks before an item is "bald fällig". Such items show up only when the list
           // is filtered by a notification; later due dates, such as after a check, count as done.
           const horizon = addDays(today(), maxLeadDays)
           const upcoming = only ? visible.filter((i) => i.dueState === 'ok' && (i.dues[0]?.date ?? '9999') <= horizon) : []
-          // The timeline is of everything: the category chips and the category list belong to the due view.
-          const timeline = !only && view === 'timeline'
+
           return (
             <>
               {!only && (
@@ -103,7 +114,7 @@ export default function DueListPage() {
                   <Chip onClick={() => navigate(paths.dueList, { replace: true })}>Alle anzeigen</Chip>
                 </div>
               )}
-              {only && upcoming.length === 0 && due.length === 0 && (
+              {only && upcoming.length === 0 && dueCount === 0 && (
                 <p className="ui-empty">Alles aus dieser Benachrichtigung ist erledigt.</p>
               )}
               {timeline && (
@@ -125,24 +136,36 @@ export default function DueListPage() {
                   />
                 </>
               )}
-              {!only && view === 'due' && due.length === 0 && (
+              {!only && view === 'due' && dueCount === 0 && (
                 <Card>
-                  <Hint center>
-                    <strong>Nichts fällig.</strong>
-                  </Hint>
-                  <BlockButton size="large" routerLink={paths.recordUse}>
-                    <ScanBarcode aria-hidden="true" />
-                    Verwendung erfassen
-                  </BlockButton>
+                  <div className="due-all-ok">
+                    <CircleCheck aria-hidden="true" />
+                    <div>
+                      <strong>Nichts fällig.</strong>
+                      <p>Alle Prüfungen sind aktuell.</p>
+                    </div>
+                  </div>
                 </Card>
               )}
-              {view === 'due' && due.length > 0 && (
+              {view === 'due' && dueCount > 0 && (
                 <section aria-label="Fällige Geräte">
-                  <List>
-                    {due.map((i) => (
-                      <ItemRow key={i.id} item={i} categoryName={categoryName(i.categoryId)} locationName={locationName(locations, i.locationId)} checkAction />
-                    ))}
-                  </List>
+                  {groups.map((group) => (
+                    <List key={group.state}>
+                      <ListHeader data-state={group.state}>
+                        {group.label} · {group.items.length}
+                      </ListHeader>
+                      {group.items.map((i) => (
+                        <ItemRow
+                          key={i.id}
+                          item={i}
+                          categoryName={categoryName(i.categoryId)}
+                          locationName={locationName(locations, i.locationId)}
+                          checkAction
+                          grouped
+                        />
+                      ))}
+                    </List>
+                  ))}
                 </section>
               )}
               {view === 'due' && upcoming.length > 0 && (
@@ -150,7 +173,14 @@ export default function DueListPage() {
                   <List>
                     <ListHeader>Demnächst</ListHeader>
                     {upcoming.map((i) => (
-                      <ItemRow key={i.id} item={i} categoryName={categoryName(i.categoryId)} locationName={locationName(locations, i.locationId)} checkAction />
+                      <ItemRow
+                        key={i.id}
+                        item={i}
+                        categoryName={categoryName(i.categoryId)}
+                        locationName={locationName(locations, i.locationId)}
+                        checkAction
+                        grouped
+                      />
                     ))}
                   </List>
                 </section>
@@ -202,7 +232,7 @@ function Timeline({ items, months, onMore }: { items: Item[]; months: number; on
       {timeline.overdue.length > 0 && section('Überfällig', timeline.overdue)}
       {timeline.months.map((m) => section(m.label, m.entries))}
       {timeline.hasMore && (
-        <BlockButton fill="outline" onClick={() => onMore(items)}>
+        <BlockButton color="medium" fill="outline" onClick={() => onMore(items)}>
           Mehr anzeigen
         </BlockButton>
       )}

@@ -92,7 +92,7 @@ export default function Measurements({ onChange, showErrors }: { onChange(readin
       <List>
         <ListHeader>Öffnungsdruck Ausatemventil</ListHeader>
         <ListNote>4,2–6,0 mbar bei 10 l/min (EN 137)</ListNote>
-        <Field label="Öffnungsdruck (mbar)" value={openingText} autoComplete="off" autoCapitalize="off" onChange={setOpeningText} required error={problem(openingText, opening)} />
+        <Field label="Öffnungsdruck (mbar)" inputMode="decimal" value={openingText} autoComplete="off" autoCapitalize="off" onChange={setOpeningText} required error={problem(openingText, opening)} />
         {opening !== null && (
           <ListNote tone={openingMessage === null ? 'ok' : 'bad'}>
             {openingMessage === null

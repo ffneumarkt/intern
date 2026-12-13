@@ -25,7 +25,7 @@ export default function CategoryPage() {
   const resource = useResource(load)
   const category = resource.data?.categories.find((c) => c.id === categoryId)
   return (
-    <Page title={category?.name ?? 'Kategorie'} back={paths.dueList}>
+    <Page title={category?.name ?? 'Kategorie'} back={paths.dueList} onRefresh={resource.reload}>
       <Loaded resource={resource}>
         {({ items, locations }) => {
           const shown = inLocation(
@@ -35,11 +35,11 @@ export default function CategoryPage() {
           return (
             <>
               <div className="ui-actionrow">
-                <AppButton fill="outline" size="small" onClick={() => setShowRetired((v) => !v)}>
+                <AppButton color="medium" fill="outline" size="small" onClick={() => setShowRetired((v) => !v)}>
                   {showRetired ? 'Ausgeschiedene ausblenden' : 'Ausgeschiedene anzeigen'}
                 </AppButton>
                 {can(categoryId, 'manage') && (
-                  <AppButton fill="outline" size="small" routerLink={paths.manageCategory(categoryId)}>
+                  <AppButton color="medium" fill="outline" size="small" routerLink={paths.manageCategory(categoryId)}>
                     Verwalten
                   </AppButton>
                 )}

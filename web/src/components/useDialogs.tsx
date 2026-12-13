@@ -1,4 +1,3 @@
-import { cn } from '@/lib/utils'
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -105,6 +104,52 @@ function DialogView({ pending, onClosed }: { pending: Pending; onClosed(): void 
   const destructive = pending.kind === 'confirm' && pending.options.destructive
   const header = options.header
 
+  // On iOS, destructive confirmations appear as a bottom-anchored Action Sheet so the thumb can reach them
+  // comfortably and „Abbrechen“ sits safely separated at the bottom.
+  if (pending.kind === 'confirm' && destructive) {
+    return (
+      <AlertDialog open onOpenChange={(isOpen) => !isOpen && answer(false)}>
+        <AlertDialogContent sheet>
+          <form onSubmit={submit} className="grid gap-2">
+            <div className="overflow-hidden rounded-[14px] bg-background/92 shadow-2xl backdrop-blur-xl">
+              <div className="px-4 py-3.5 text-center">
+                <AlertDialogTitle className={header ? 'px-0 pb-1 text-[13px] font-semibold text-muted-foreground' : 'sr-only'}>
+                  {header ?? 'Bitte bestätigen'}
+                </AlertDialogTitle>
+                <AlertDialogDescription className="text-[13px] leading-snug text-muted-foreground">
+                  {pending.options.message}
+                </AlertDialogDescription>
+              </div>
+              <div className="border-t border-border/70">
+                <AlertDialogAction asChild>
+                  <Button
+                    type="submit"
+                    variant="destructive"
+                    className="h-14 w-full rounded-none bg-transparent text-[20px] font-normal text-destructive active:bg-press active:opacity-100"
+                    onClick={() => answer(true)}
+                  >
+                    {confirmText}
+                  </Button>
+                </AlertDialogAction>
+              </div>
+            </div>
+            <div className="overflow-hidden rounded-[14px] bg-background/95 shadow-xl backdrop-blur-xl">
+              <AlertDialogCancel asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-14 w-full rounded-none border-0 bg-transparent text-[20px] font-semibold text-foreground active:bg-press active:opacity-100"
+                >
+                  Abbrechen
+                </Button>
+              </AlertDialogCancel>
+            </div>
+          </form>
+        </AlertDialogContent>
+      </AlertDialog>
+    )
+  }
+
   return (
     <AlertDialog open onOpenChange={(isOpen) => !isOpen && answer(false)}>
       <AlertDialogContent>
@@ -124,15 +169,15 @@ function DialogView({ pending, onClosed }: { pending: Pending; onClosed(): void 
           )}
           <div className="flex border-t border-border">
             <AlertDialogCancel asChild>
-              <Button type="button" variant="outline" className="h-11 flex-1 rounded-none rounded-bl-[14px] border-0 bg-transparent font-normal">
+              <Button type="button" variant="outline" className="h-11 flex-1 rounded-none rounded-bl-[14px] border-0 bg-transparent font-normal text-foreground">
                 Abbrechen
               </Button>
             </AlertDialogCancel>
             <AlertDialogAction asChild>
               <Button
                 type="submit"
-                variant={destructive ? 'destructive' : 'default'}
-                className={cn('h-11 flex-1 rounded-none rounded-br-[14px] border-l border-border bg-transparent', destructive ? 'text-destructive' : 'text-primary')}
+                variant="default"
+                className="h-11 flex-1 rounded-none rounded-br-[14px] border-l border-border bg-transparent text-primary"
                 onClick={() => answer(true)}
               >
                 {confirmText}

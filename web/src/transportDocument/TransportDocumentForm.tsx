@@ -1,5 +1,5 @@
 import { BlockButton } from '../components/ui'
-import { CircleAlert, CircleCheck, FileText, Minus, Plus, Repeat, Share } from 'lucide-react'
+import { ChevronRight, CircleAlert, CircleCheck, FileText, Minus, Plus, Repeat, Share } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { List } from '@/components/ui/list'
@@ -283,7 +283,10 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
       </section>
 
       <details className="td-details">
-        <summary>Abweichende Route</summary>
+        <summary>
+          <span>Abweichende Route</span>
+          <ChevronRight className="td-details-chevron" aria-hidden="true" />
+        </summary>
         <div>
             <List>
               <PartyFields role="sender" label="Absender" suffix="Absender" party={sender} onChange={setSender} options={options} fieldErrors={result.fieldErrors} />

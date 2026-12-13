@@ -62,14 +62,26 @@ describe('useDialogs', () => {
     expect(results).toEqual([false])
   })
 
-  it('marks a destructive confirm button', async () => {
+  it('marks a destructive confirm button and opens as an action sheet', async () => {
     mount({ options: { destructive: true } })
     open('confirm')
     await findIon(() => alertButton('Löschen'))
+    expect(document.querySelector('[role="alertdialog"]')).toHaveAttribute('data-sheet', 'true')
     expect(alertButton('Löschen')).toHaveAttribute('data-variant', 'destructive')
     // The dialog draws its own dividers: no border of the outline button here.
     expect(alertButton('Abbrechen')).toHaveClass('border-0', 'bg-transparent')
     expect(alertButton('Abbrechen')).toHaveAttribute('data-variant', 'outline')
+  })
+
+  it('keeps non-destructive confirms and prompts as centred alerts', async () => {
+    mount({ options: { destructive: false } })
+    open('confirm')
+    await findIon(() => alertButton('Löschen'))
+    expect(document.querySelector('[role="alertdialog"]')).not.toHaveAttribute('data-sheet')
+    await press('Abbrechen')
+    open('prompt')
+    await findIon(() => alertButton('Speichern'))
+    expect(document.querySelector('[role="alertdialog"]')).not.toHaveAttribute('data-sheet')
   })
 
   it('shows a header when given', async () => {

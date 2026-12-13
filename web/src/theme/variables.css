@@ -1,4 +1,4 @@
-/* The identity of ffneumarkt.at: RAL 3000 as the primary colour, slate neutrals, Roboto. */
+/* The identity of ffneumarkt.at: RAL 3000 as the primary colour with iOS system neutrals and typography. */
 :root {
   --app-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Helvetica Neue', 'Segoe UI', Roboto, sans-serif;
 
@@ -37,41 +37,41 @@
   color-scheme: light dark;
 }
 
-/* Dark mode follows the device. Charcoal page (#121212), cards one step lighter, light grey text, red lifted where it is
-   text and kept deeper where it is a surface behind white text. */
+/* Dark mode follows the device using the iOS OLED grouped palette (#000000 page, #1c1c1e grouped cards, #2c2c2e fills),
+   with red lifted where it is text and kept deeper behind white text. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --app-light: #121212;
-    --app-light-rgb: 18, 18, 18;
-    --app-text: #e0e0e0;
-    --app-text-rgb: 224, 224, 224;
-    --app-medium-shade: #b0b0b0;
+    --app-light: #000000;
+    --app-light-rgb: 0, 0, 0;
+    --app-text: #f2f2f7;
+    --app-text-rgb: 242, 242, 247;
+    --app-medium-shade: #a1a1a8;
 
-    --app-primary: #ff6a5c;
-    --app-primary-rgb: 255, 106, 92;
-    --app-danger: #ff5a4f;
-    --app-danger-rgb: 255, 90, 79;
-    --app-danger-shade: #ff8a80;
-    --app-check: #30d158;
+    --app-primary: #f06052;
+    --app-primary-rgb: 214, 63, 48;
+    --app-danger: #f06052;
+    --app-danger-rgb: 214, 63, 48;
+    --app-danger-shade: #f06052;
+    --app-check: #34b870;
 
-    --color-background: #1e1e1e;
-    --color-foreground: #e0e0e0;
-    --color-muted: #2a2a2a;
-    --color-muted-foreground: #b0b0b0;
-    --color-border: #444444;
-    --color-primary: #ff6a5c;
+    --color-background: #1c1c1e;
+    --color-foreground: #f2f2f7;
+    --color-muted: #2c2c2e;
+    --color-muted-foreground: #a1a1a8;
+    --color-border: rgba(84, 84, 88, 0.65);
+    --color-primary: #f06052;
     --color-primary-fill: #d63f30;
-    --color-outline-fill: rgba(255, 106, 92, 0.18);
-    --color-outline-line: rgba(255, 106, 92, 0.55);
-    --color-check: #248a53;
-    --color-check-text: #30d158;
-    --color-destructive: #ff5a4f;
-    --color-fill: rgba(255, 255, 255, 0.12);
-    --color-fill-strong: rgba(255, 255, 255, 0.2);
-    --color-disabled: #333333;
-    --color-disabled-foreground: #777777;
-    --color-placeholder: #6b6b6b;
-    --color-press: rgba(255, 255, 255, 0.1);
+    --color-outline-fill: rgba(214, 63, 48, 0.22);
+    --color-outline-line: transparent;
+    --color-check: #1f7a4a;
+    --color-check-text: #34b870;
+    --color-destructive: #f06052;
+    --color-fill: rgba(120, 120, 128, 0.28);
+    --color-fill-strong: rgba(120, 120, 128, 0.36);
+    --color-disabled: #2c2c2e;
+    --color-disabled-foreground: #6e6e73;
+    --color-placeholder: #8e8e93;
+    --color-press: rgba(255, 255, 255, 0.12);
   }
 }
 
@@ -83,18 +83,20 @@
   border-radius: 6px;
 }
 
-/* Einstellungen: small headers above and notes below the inset groups, as in the iOS settings. */
+/* Einstellungen: uppercase secondary headers above and notes below the inset groups, matching iOS insetGrouped. */
 .settings-header {
   min-height: 0;
   margin-top: 16px;
-  padding-inline-start: 32px;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--app-text);
+  padding: 6px 32px 6px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--app-medium-shade);
 }
 
 .settings-header + [data-slot='list'] {
-  margin-top: 6px;
+  margin-top: 0;
 }
 
 .settings-footer {

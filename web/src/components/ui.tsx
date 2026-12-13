@@ -46,6 +46,7 @@ export function NoAccess({ children = 'Keine Berechtigung.' }: { children?: Reac
 export function Card({ children, tone }: { children: ReactNode; tone?: 'warning' }) {
   return (
     <div
+      data-slot="card"
       className={cn(
         'mb-4 rounded-xl p-4',
         tone === 'warning' ? 'border border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-100' : 'bg-background text-foreground',
@@ -81,19 +82,20 @@ export function AppButton({ fill = 'solid', color, size, expand, routerLink, cla
             : 'default'
   const tone =
     color === 'check' && fill === 'outline'
-      ? 'border-transparent bg-check-text/10 text-check-text dark:border-check-text/55 dark:bg-check-text/20 dark:disabled:border-transparent dark:disabled:bg-fill'
+      ? 'border-transparent bg-check-text/12 text-check-text dark:bg-check-text/22 dark:disabled:bg-fill'
       : color === 'danger' && fill === 'clear'
       ? 'bg-transparent text-destructive'
       : color === 'danger' && fill !== 'solid'
-        ? 'border-transparent bg-destructive/10 text-destructive dark:border-destructive/50 dark:disabled:border-transparent'
+        ? 'border-transparent bg-destructive/12 text-destructive dark:bg-destructive/22 dark:disabled:bg-fill'
       : color === 'medium' && fill !== 'solid'
-        ? 'border-transparent bg-muted-foreground/10 text-muted-foreground dark:border-muted-foreground/40 dark:disabled:border-transparent'
+        ? 'border-transparent bg-fill text-foreground dark:bg-fill-strong dark:disabled:bg-fill'
         : undefined
   const classes = cn(expand === 'block' && 'w-full', tone, className)
   const sized = size === 'small' ? 'sm' : size === 'large' ? 'lg' : 'default'
+  const block = expand === 'block' ? 'true' : undefined
   if (routerLink) {
     return (
-      <Button asChild variant={variant} size={sized} className={classes}>
+      <Button asChild variant={variant} size={sized} data-block={block} className={classes}>
         <Link to={routerLink} {...(props as ComponentProps<'a'>)}>
           {children}
         </Link>
@@ -101,7 +103,7 @@ export function AppButton({ fill = 'solid', color, size, expand, routerLink, cla
     )
   }
   return (
-    <Button type={type} variant={variant} size={sized} className={classes} {...props}>
+    <Button type={type} variant={variant} size={sized} data-block={block} className={classes} {...props}>
       {children}
     </Button>
   )

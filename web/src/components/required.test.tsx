@@ -47,9 +47,9 @@ describe('showFirstInvalid', () => {
     expect(late.el.scrollIntoView).toHaveBeenCalled()
   })
 
-  it('skips fields on a page Ionic keeps mounted but hidden', () => {
+  it('skips fields inside a hidden container', () => {
     const hidden = document.body.appendChild(document.createElement('div'))
-    hidden.className = 'ion-page-hidden'
+    hidden.hidden = true
     const old = field(hidden, 'old', true)
     const shown = document.body.appendChild(document.createElement('div'))
     const current = field(shown, 'current', true)

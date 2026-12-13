@@ -121,6 +121,13 @@ export default function RecordCheckPage() {
                 <SelectField
                   label="Ergebnis"
                   value={shownResult}
+                  valueClassName={
+                    shownResult === 'passed'
+                      ? 'font-semibold text-check-text'
+                      : shownResult === 'defect'
+                        ? 'font-semibold text-destructive'
+                        : 'font-semibold text-foreground'
+                  }
                   onChange={(value) => {
                     setResult(value as CheckInput['result'])
                     setResultPicked(true)

@@ -1,22 +1,46 @@
 import { ChevronRight } from 'lucide-react'
-import type { ComponentProps, MouseEventHandler } from 'react'
+import { Children, isValidElement, type ComponentProps, type MouseEventHandler } from 'react'
 import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 
-// A group of rows. `inset` makes it a rounded card on the page, as in the iOS settings.
-export function List({ inset, className, ...props }: ComponentProps<'div'> & { inset?: boolean }) {
+// A group of rows. When it starts with a ListHeader, the header sits on the grouped page background directly above
+// the rounded white card (as in iOS insetGrouped lists). `inset` adds horizontal margins on flat pages (Einstellungen).
+export function List({ inset, className, children, ...props }: ComponentProps<'div'> & { inset?: boolean }) {
+  const items = Children.toArray(children)
+  const hasHeader = items.length > 0 && isValidElement(items[0]) && items[0].type === ListHeader
+  if (hasHeader) {
+    const [header, ...rest] = items
+    return (
+      <div
+        data-slot="list"
+        data-headed="true"
+        className={cn(inset && 'mx-4 my-3', className)}
+        {...props}
+      >
+        {header}
+        <div
+          data-slot="list-body"
+          className="overflow-hidden rounded-xl bg-background [&>[data-slot=row]:last-child]:after:hidden"
+        >
+          {rest}
+        </div>
+      </div>
+    )
+  }
   return (
     <div
       data-slot="list"
       className={cn('bg-background [&>[data-slot=row]:last-child]:after:hidden', inset && 'mx-4 my-3 overflow-hidden rounded-xl', className)}
       {...props}
-    />
+    >
+      {children}
+    </div>
   )
 }
 
 // A small header above a list.
 export function ListHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="list-header" className={cn('px-4 pt-4 pb-1.5 text-[13px] font-normal text-muted-foreground uppercase', className)} {...props} />
+  return <div data-slot="list-header" className={cn('px-4 pt-4 pb-1.5 text-[13px] font-normal tracking-[0.01em] text-muted-foreground uppercase', className)} {...props} />
 }
 
 type RowProps = Omit<ComponentProps<'div'>, 'onClick'> & {

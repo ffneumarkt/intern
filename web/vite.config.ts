@@ -29,7 +29,7 @@ export default defineConfig({
         start_url: '/',
         display: 'standalone',
         theme_color: '#F2F2F7',
-        background_color: '#ffffff',
+        background_color: '#F2F2F7',
         icons: [
           { src: '/icons/intern-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/intern-512.png', sizes: '512x512', type: 'image/png' },

@@ -4,7 +4,7 @@ import { useSession } from './session'
 export interface Resource<T> {
   data?: T
   error?: unknown
-  reload(): void
+  reload(): Promise<void>
 }
 
 // Loads when the page is entered (it mounts then) and when the connection
@@ -16,23 +16,22 @@ export function useResource<T>(load: () => Promise<T>): Resource<T> {
   latestLoad.current = load
   const latestRequest = useRef(0)
 
-  const reload = useCallback(() => {
+  const reload = useCallback(async () => {
     const request = ++latestRequest.current
     void reloadLevels()
-    latestLoad.current().then(
-      (data) => {
-        if (request === latestRequest.current) setState({ data })
-      },
-      (error: unknown) => {
-        if (request === latestRequest.current) setState({ error })
-      },
-    )
+    try {
+      const data = await latestLoad.current()
+      if (request === latestRequest.current) setState({ data })
+    } catch (error: unknown) {
+      if (request === latestRequest.current) setState({ error })
+    }
   }, [reloadLevels])
 
   useEffect(() => {
-    reload()
-    window.addEventListener('online', reload)
-    return () => window.removeEventListener('online', reload)
+    void reload()
+    const onOnline = () => void reload()
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
   }, [reload])
 
   return { ...state, reload }

@@ -83,6 +83,7 @@ function SetupForm({ token, name }: { token: string; name: string }) {
           label="Passwort"
           type="password"
           autoComplete="new-password"
+          enterKeyHint="next"
           value={password}
           onChange={setPassword}
           required
@@ -92,6 +93,7 @@ function SetupForm({ token, name }: { token: string; name: string }) {
           label="Passwort wiederholen"
           type="password"
           autoComplete="new-password"
+          enterKeyHint="done"
           value={repeat}
           onChange={setRepeat}
           required

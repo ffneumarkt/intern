@@ -7,7 +7,7 @@ import { useResource } from '../useResource'
 export default function TransportDocumentPage() {
   const resource = useResource(loadTransportSettings)
   return (
-    <Page title="Beförderungspapier">
+    <Page title="Beförderungspapier" onRefresh={resource.reload}>
       {resource.error ? (
         <div className="td">
           <div className="ui-problems" role="alert">

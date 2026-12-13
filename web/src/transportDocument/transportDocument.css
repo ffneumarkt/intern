@@ -187,22 +187,58 @@
   }
 }
 
-/* The unusual route sits in a quiet card that opens. */
+/* The unusual route sits in a quiet grouped surface that opens with an iOS chevron. */
 .td-details {
   margin: 0 0 16px;
   overflow: hidden;
   background: var(--ui-surface);
-  border-radius: 18px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 20px -12px rgba(0, 0, 0, 0.18);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow);
 }
 
 .td-details > summary {
   display: flex;
   align-items: center;
-  min-height: 56px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
   padding: 0 16px;
   font-weight: 600;
+  list-style: none;
   cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+.td-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.td-details > summary:active {
+  background: var(--color-press);
+}
+
+.td-details-chevron {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--color-placeholder);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.td-details[open] > summary .td-details-chevron {
+  transform: rotate(90deg);
+}
+
+@media (hover: hover) {
+  .td-details > summary:hover {
+    background-color: var(--ui-surface-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .td-details-chevron {
+    transition: none;
+  }
 }
 
 .td-return-total {

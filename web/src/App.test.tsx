@@ -52,9 +52,20 @@ describe('App shell', () => {
     fireEvent.focusIn(email)
     expect(document.querySelector('.app-shell')).toHaveAttribute('data-typing', 'true')
     fireEvent.focusOut(email)
-    // Not at once: a tap on a button blurs the field before it ends, and the layout must not move under it.
+    // Focusing a button mid-tap must not cancel the delay and shift layout before mouseup.
+    fireEvent.focusIn(ionButton('Anmelden')!)
     expect(document.querySelector('.app-shell')).toHaveAttribute('data-typing', 'true')
     await waitFor(() => expect(document.querySelector('.app-shell')).not.toHaveAttribute('data-typing', 'true'))
+  })
+
+  it('scrolls back to top when tapping the already active root tab', async () => {
+    renderAt(paths.start, 'use')
+    const view = document.querySelector<HTMLElement>('.app-view')!
+    const scrollTo = vi.fn()
+    view.scrollTo = scrollTo
+    view.scrollTop = 240
+    fireEvent.click(await findTab('Start'))
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
 
   it('redirects material to login when logged out', async () => {
