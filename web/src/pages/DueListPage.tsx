@@ -151,7 +151,7 @@ export default function DueListPage() {
                 <section aria-label="Fällige Geräte">
                   {groups.map((group) => (
                     <List key={group.state}>
-                      <ListHeader>
+                      <ListHeader data-state={group.state}>
                         {group.label} · {group.items.length}
                       </ListHeader>
                       {group.items.map((i) => (

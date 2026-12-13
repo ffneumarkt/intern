@@ -140,13 +140,26 @@ export function CheckboxField({ label, checked, onChange }: { label: string; che
 }
 
 // Children are <option>s. A value that is not among them shows no selection (a blank option).
-export function SelectField({ label, value, onChange, required, error, children }: Pick<FieldProps, 'label' | 'value' | 'onChange' | 'required' | 'error'> & { children: ReactNode }) {
+export function SelectField({
+  label,
+  value,
+  onChange,
+  required,
+  error,
+  valueClassName,
+  children,
+}: Pick<FieldProps, 'label' | 'value' | 'onChange' | 'required' | 'error'> & { valueClassName?: string; children: ReactNode }) {
   const known = Children.toArray(children).some((c) => isValidElement(c) && String((c.props as { value?: unknown }).value) === value)
   return (
     <FieldFrame label={label} required={required} error={error}>
       {(control) => (
         <div className="relative">
-          <NativeSelect {...control} className={cn(control.className, 'appearance-none pr-6 text-right text-muted-foreground [text-align-last:right]')} value={known ? value : ''} onChange={(e) => onChange(e.target.value)}>
+          <NativeSelect
+            {...control}
+            className={cn(control.className, 'appearance-none pr-6 text-right font-medium text-foreground [text-align-last:right]', valueClassName)}
+            value={known ? value : ''}
+            onChange={(e) => onChange(e.target.value)}
+          >
             <option value="" disabled hidden />
             {children}
           </NativeSelect>

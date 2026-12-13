@@ -254,40 +254,9 @@
   }
 }
 
-/* An item in a list: a crisp Apple Mail–style status dot next to the title instead of a heavy side stripe. */
+/* Flush-left 2-line iOS rows; urgency dots sit once on the section headers above. */
 .item-row {
   padding-block: 11px;
-}
-
-.item-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.item-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ui-line);
-}
-
-.item-dot[data-state='overdue'] {
-  background: var(--app-danger);
-}
-
-.item-dot[data-state='dueToday'],
-.item-dot[data-state='dueSoon'] {
-  background: var(--ui-warn);
-}
-
-.item-dot[data-state='ok'] {
-  background: var(--ui-ok);
-}
-
-.item-dot[data-state='retired'] {
-  background: var(--ui-line);
 }
 
 .item-row [data-slot='row-label'] h2 {
@@ -298,9 +267,33 @@
 
 .item-row [data-slot='row-label'] p {
   margin-top: 3px;
-  padding-inline-start: 16px;
   font-size: 0.8125rem;
   line-height: 1.3;
+}
+
+/* Urgency section headers on the due overview carry a single coloured dot. */
+.ui-page [data-slot='list-header'][data-state] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ui-page [data-slot='list-header'][data-state]::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ui-line);
+}
+
+.ui-page [data-slot='list-header'][data-state='overdue']::before {
+  background: var(--app-danger);
+}
+
+.ui-page [data-slot='list-header'][data-state='dueToday']::before,
+.ui-page [data-slot='list-header'][data-state='dueSoon']::before {
+  background: var(--ui-warn);
 }
 
 /* Primary scan pill inline with the large title: solid brand red stands apart from neutral filter chips and green checks. */
@@ -378,13 +371,18 @@ a.scan-action svg {
   margin: 0;
 }
 
-/* The header of „Demnächst“, the one group of the due list with a title, has a grey dot. */
+/* The header of „Demnächst“ carries a muted grey dot matching the urgency headers. */
+section[data-state='upcoming'] [data-slot='list-header'] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
 section[data-state='upcoming'] [data-slot='list-header']::before {
   content: '';
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-inline-end: 10px;
+  flex: none;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--ui-line);
 }
@@ -924,8 +922,10 @@ body {
     animation: alert-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1);
   }
 
-  [data-slot='alert-content'][data-sheet='true'][data-state='open'] {
-    animation: sheet-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+  @media (max-width: 899px) {
+    [data-slot='alert-content'][data-sheet='true'][data-state='open'] {
+      animation: sheet-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
   }
 }
 
@@ -1201,9 +1201,9 @@ body {
     --ui-muted: #a1a1a8;
     --ui-line: rgba(84, 84, 88, 0.65);
     --ui-accent: #8e8e93;
-    --ui-ok: #5ce674;
-    --ui-ok-rgb: 48, 209, 88;
-    --ui-ok-text: #8ee0a8;
+    --ui-ok: #34b870;
+    --ui-ok-rgb: 31, 122, 74;
+    --ui-ok-text: #56c98a;
     --ui-warn: #ff9f0a;
     --ui-warn-text: #ffc15e;
     --ui-fill: rgba(120, 120, 128, 0.28);
@@ -1230,6 +1230,14 @@ body {
     [data-slot='chip'][data-outline='true']:not(:disabled):hover {
       background-color: rgba(120, 120, 128, 0.44);
     }
+  }
+}
+
+/* Crisp 0.5 px row hairlines on Retina phones while keeping a guaranteed 1 px separator on 1x displays. */
+@media (min-resolution: 2dppx) {
+  [data-slot='row']::after {
+    transform: scaleY(0.5);
+    transform-origin: bottom;
   }
 }
 

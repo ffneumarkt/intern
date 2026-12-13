@@ -28,13 +28,6 @@ export default function ItemRow({
   const canCheck = checkAction && !retired && can(item.categoryId, 'check')
   const state = retired ? 'retired' : item.dueState
 
-  const title = (
-    <span className="item-title">
-      <span className="item-dot" data-state={state} aria-hidden="true" />
-      <h2>{item.name}</h2>
-    </span>
-  )
-
   const subtitle = (
     <p>
       {categoryName ? `${categoryName} · ` : ''}
@@ -56,7 +49,7 @@ export default function ItemRow({
     return (
       <Row to={paths.item(item.id)} detail className="item-row" data-state={state}>
         <RowLabel>
-          {title}
+          <h2>{item.name}</h2>
           {subtitle}
         </RowLabel>
         {badge}
@@ -77,7 +70,7 @@ export default function ItemRow({
     >
       <RowLabel>
         <Link to={paths.item(item.id)} className="item-row-link">
-          {title}
+          <h2>{item.name}</h2>
           {subtitle}
         </Link>
       </RowLabel>

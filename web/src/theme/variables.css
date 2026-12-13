@@ -47,25 +47,25 @@
     --app-text-rgb: 242, 242, 247;
     --app-medium-shade: #a1a1a8;
 
-    --app-primary: #ff7b6e;
-    --app-primary-rgb: 255, 106, 92;
-    --app-danger: #ff453a;
-    --app-danger-rgb: 255, 69, 58;
-    --app-danger-shade: #ff8278;
-    --app-check: #5ce674;
+    --app-primary: #f06052;
+    --app-primary-rgb: 214, 63, 48;
+    --app-danger: #f06052;
+    --app-danger-rgb: 214, 63, 48;
+    --app-danger-shade: #f06052;
+    --app-check: #34b870;
 
     --color-background: #1c1c1e;
     --color-foreground: #f2f2f7;
     --color-muted: #2c2c2e;
     --color-muted-foreground: #a1a1a8;
     --color-border: rgba(84, 84, 88, 0.65);
-    --color-primary: #ff7b6e;
+    --color-primary: #f06052;
     --color-primary-fill: #d63f30;
-    --color-outline-fill: rgba(255, 106, 92, 0.22);
+    --color-outline-fill: rgba(214, 63, 48, 0.22);
     --color-outline-line: transparent;
-    --color-check: #248a53;
-    --color-check-text: #5ce674;
-    --color-destructive: #ff6961;
+    --color-check: #1f7a4a;
+    --color-check-text: #34b870;
+    --color-destructive: #f06052;
     --color-fill: rgba(120, 120, 128, 0.28);
     --color-fill-strong: rgba(120, 120, 128, 0.36);
     --color-disabled: #2c2c2e;
