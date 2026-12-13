@@ -226,3 +226,22 @@ describe('Field with placeholderOnly', () => {
     expect(screen.getByLabelText('E-Mail')).toHaveAccessibleDescription('Bitte ausfüllen.')
   })
 })
+
+describe('mobile keyboard hints and clearable', () => {
+  it('passes enterKeyHint and decimal inputMode to the input', () => {
+    render(<Field label="Öffnungsdruck" value="" onChange={() => {}} inputMode="decimal" enterKeyHint="next" />)
+    const input = screen.getByLabelText('Öffnungsdruck')
+    expect(input).toHaveAttribute('inputmode', 'decimal')
+    expect(input).toHaveAttribute('enterkeyhint', 'next')
+  })
+
+  it('shows an inline clear button only when clearable and non-empty', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<Field label="Code" value="" onChange={onChange} clearable />)
+    expect(screen.queryByRole('button', { name: 'Eingabe löschen' })).toBeNull()
+
+    rerender(<Field label="Code" value="M-001" onChange={onChange} clearable />)
+    fireEvent.click(screen.getByRole('button', { name: 'Eingabe löschen' }))
+    expect(onChange).toHaveBeenCalledWith('')
+  })
+})

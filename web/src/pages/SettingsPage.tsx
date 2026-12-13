@@ -132,12 +132,14 @@ export default function SettingsPage() {
                   <RowLabel>
                     {key.name}
                     <p>angelegt am {key.created}</p>
-                    <AppButton fill="clear" size="small" onClick={() => rename(key)}>
-                      Umbenennen
-                    </AppButton>
-                    <AppButton fill="clear" size="small" color="danger" onClick={() => remove(key)}>
-                      Entfernen
-                    </AppButton>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <AppButton color="medium" fill="outline" size="small" className="min-h-10" onClick={() => rename(key)}>
+                        Umbenennen
+                      </AppButton>
+                      <AppButton fill="outline" size="small" color="danger" className="min-h-10" onClick={() => remove(key)}>
+                        Entfernen
+                      </AppButton>
+                    </div>
                   </RowLabel>
                 </Row>
               ))

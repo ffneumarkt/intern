@@ -156,14 +156,17 @@ describe('due list', () => {
     })
   })
 
-  it('has no scan button above the filter; scanning is part of recording a use', async () => {
+  it('places the Scannen pill beside the heading and opens recording a use', async () => {
     renderAt(paths.dueList, 'manage')
     await screen.findByRole('region', { name: 'Fällige Geräte' })
-    expect(ionButton('Scannen')).toBeNull()
+    const scanAction = screen.getByRole('link', { name: 'Verwendung erfassen' })
+    expect(scanAction).toBeInTheDocument()
     expect(ionChip('Alle')).not.toBeNull()
+    fireEvent.click(scanAction)
+    expect(await screen.findByLabelText('Code manuell eingeben')).toBeInTheDocument()
   })
 
-  it('lists everything due in one list: overdue first, then due today, then due soon', async () => {
+  it('groups due items by urgency: overdue first, then due today, then due soon', async () => {
     renderAt(paths.dueList, 'use')
     const list = await screen.findByRole('region', { name: 'Fällige Geräte' })
     const rows = [...list.querySelectorAll('.item-row')]
@@ -174,12 +177,8 @@ describe('due list', () => {
       ['Maske 03', 'dueSoon'],
       ['LA 01', 'dueSoon'],
     ])
-    // One list without headers of its own; each row says its state in its pill.
-    expect(list.querySelector('[data-slot="list-header"]')).toBeNull()
-    for (const name of ['Überfällig', 'Heute fällig', 'Bald fällig']) {
-      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument()
-    }
-    expect(within(rows[2] as HTMLElement).getByText('Heute fällig')).toBeInTheDocument()
+    const headers = [...list.querySelectorAll('[data-slot="list-header"]')].map((h) => h.textContent)
+    expect(headers).toEqual(['Überfällig · 2', 'Heute fällig · 1', 'Bald fällig · 2'])
   })
 
   it('limits the list to the items of a notification', async () => {
@@ -1984,13 +1983,11 @@ describe('due list: nothing due', () => {
     data.items = data.items.map((i) => ({ ...i, dueState: 'ok' as const }))
   }
 
-  it('offers a big button to record a use when nothing is due', async () => {
+  it('keeps the Scannen action available when nothing is due', async () => {
     nothingDue()
     renderAt(paths.dueList, 'use')
     expect(await screen.findByText('Nichts fällig.')).toBeInTheDocument()
-    const button = await findIon(() => ionButton('Verwendung erfassen'))
-    expect(button).toHaveAttribute('data-size', 'lg')
-    fireEvent.click(button)
+    fireEvent.click(screen.getByRole('link', { name: 'Verwendung erfassen' }))
     expect(await screen.findByLabelText('Code manuell eingeben')).toBeInTheDocument()
   })
 

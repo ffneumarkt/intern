@@ -41,7 +41,7 @@ export default function ManagePage() {
   const tab = (Object.keys(manageTabParam) as ManageTab[]).find((t) => manageTabParam[t] === query.get('tab')) ?? 'items'
   const resource = useResource(load)
   return (
-    <Page title="Verwalten" back={paths.dueList}>
+    <Page title="Verwalten" back={paths.dueList} onRefresh={resource.reload}>
       <Loaded resource={resource}>
         {({ categories, items, checkTypes, locations }) => {
           const manageable = categories.filter((c) => can(c.id, 'manage'))

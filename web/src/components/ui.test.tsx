@@ -75,6 +75,7 @@ describe('BlockButton', () => {
     )
     const button = getByRole('button', { name: 'Fertig' })
     expect(button).toHaveClass('w-full')
+    expect(button).toHaveAttribute('data-block', 'true')
     expect(button).toHaveAttribute('data-variant', 'outline')
     expect(button).toBeDisabled()
   })
@@ -88,22 +89,20 @@ describe('BlockButton', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
-  // The red border and dark-mode fill belong to the red outline button only.
+  // Tinted (outline) buttons stay borderless in iOS style, using their own tint instead of the red default.
   it.each([
-    ['danger' as const, 'border-destructive/50', 'bg-destructive/10'],
-    ['medium' as const, 'border-muted-foreground/40', 'bg-muted-foreground/10'],
-  ])('tints fill and border of a %s outline button alike', (color, border, background) => {
+    ['danger' as const, 'bg-destructive/12', 'dark:bg-destructive/22', 'text-destructive'],
+    ['medium' as const, 'bg-fill', 'dark:bg-fill-strong', 'text-foreground'],
+  ])('tints a %s outline button cleanly without a border', (color, background, darkBackground, text) => {
     const { getByRole } = render(
       <BlockButton fill="outline" color={color}>
         Los
       </BlockButton>,
     )
     const button = getByRole('button', { name: 'Los' })
-    expect(button).toHaveClass(background)
+    expect(button).toHaveClass(background, darkBackground, text, 'border-transparent')
     expect(button.className).not.toContain('outline-fill')
     expect(button.className).not.toContain('outline-line')
-    // In light mode there is no border, as before.
-    expect(button).toHaveClass(`dark:${border}`, 'border-transparent')
   })
 
   it('tints a quiet check button green, not in the red of the app', () => {
@@ -113,7 +112,7 @@ describe('BlockButton', () => {
       </BlockButton>,
     )
     const button = getByRole('button', { name: 'Prüfen' })
-    expect(button).toHaveClass('bg-check-text/10', 'text-check-text', 'border-transparent', 'dark:border-check-text/55')
+    expect(button).toHaveClass('bg-check-text/12', 'dark:bg-check-text/22', 'text-check-text', 'border-transparent')
     expect(button.className).not.toContain('outline-fill')
     expect(button.className).not.toContain('text-primary')
   })

@@ -1,5 +1,5 @@
 import { FileText, GearSix, House, Info, Wrench, type Icon as PhosphorIcon } from '@phosphor-icons/react'
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { BrowserRouter, Link, MemoryRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import AdminPage from './pages/AdminPage'
 import CategoriesPage from './pages/CategoriesPage'
@@ -62,7 +62,7 @@ const infoTab: Tab = { name: 'Info', to: paths.info, icon: Info, covers: (p) => 
 const materialTab: Tab = { name: 'Material', to: paths.dueList, icon: Wrench, covers: (p) => p === paths.dueList || p.startsWith(`${paths.dueList}/`) }
 const settingsTab: Tab = { name: 'Einstellungen', to: paths.settings, icon: GearSix, covers: (p) => p === paths.settings || p === paths.admin || p.startsWith(`${paths.admin}/`) }
 
-function TabBar() {
+function TabBar({ onReselect }: { onReselect(): void }) {
   const { user } = useSession()
   const { pathname } = useLocation()
   const tabs = user ? [startTab, documentTab, materialTab, settingsTab] : [startTab, documentTab, infoTab]
@@ -71,7 +71,20 @@ function TabBar() {
       {tabs.map(({ name, label, to, icon: Icon, covers }) => {
         const active = covers(pathname)
         return (
-          <Link key={to} to={to} data-slot="tab" aria-label={label ?? name} aria-current={active ? 'page' : undefined}>
+          <Link
+            key={to}
+            to={to}
+            data-slot="tab"
+            aria-label={label ?? name}
+            aria-current={active ? 'page' : undefined}
+            onClick={(e) => {
+              // Tapping the active tab at its root scrolls back to top, as in iOS.
+              if (pathname === to) {
+                e.preventDefault()
+                onReselect()
+              }
+            }}
+          >
             {/* iOS shows the selected tab with the filled symbol. */}
             <Icon aria-hidden="true" weight={active ? 'fill' : 'regular'} />
             <span>{name}</span>
@@ -84,7 +97,12 @@ function TabBar() {
 
 function Shell() {
   const material = (path: string, element: ReactElement) => <Route path={path} element={<RequireLogin>{element}</RequireLogin>} />
+  const shell = useRef<HTMLDivElement>(null)
   const view = useRef<HTMLDivElement>(null)
+  // Saved scroll positions per history entry, so going back lands where the user left off.
+  const scrollPositions = useRef(new Map<string, number>())
+  // Set by a committed swipe-back so the incoming page does not also play the pop slide animation.
+  const swipedBack = useRef(false)
   // While a field has the focus the keyboard covers half the screen: the tab bar steps aside.
   const [typing, setTyping] = useState(false)
   useEffect(() => {
@@ -93,8 +111,10 @@ function Shell() {
     // once would move the button from under the finger before the tap ends.
     let timer: ReturnType<typeof setTimeout> | undefined
     const on = (e: FocusEvent) => {
-      clearTimeout(timer)
-      setTyping(isField(e.target))
+      if (isField(e.target)) {
+        clearTimeout(timer)
+        setTyping(true)
+      }
     }
     const off = () => {
       clearTimeout(timer)
@@ -108,19 +128,109 @@ function Shell() {
       document.removeEventListener('focusout', off)
     }
   }, [])
+  // On iOS Safari/PWA, 100dvh stays full height when the software keyboard opens; visualViewport reports the real
+  // visible height so the scroll container and sticky action bar stay above the keyboard.
+  useEffect(() => {
+    const vv = window.visualViewport
+    const el = shell.current
+    if (!vv || !el) return
+    const sync = () => {
+      // Only shrink when the viewport is actually narrower vertically than the layout viewport (software keyboard open).
+      const keyboardOpen = window.innerHeight - vv.height > 100
+      el.style.setProperty('--app-height', keyboardOpen ? `${Math.round(vv.height)}px` : '')
+      if (keyboardOpen) el.setAttribute('data-keyboard', 'true')
+      else el.removeAttribute('data-keyboard')
+    }
+    vv.addEventListener('resize', sync)
+    vv.addEventListener('scroll', sync)
+    sync()
+    return () => {
+      vv.removeEventListener('resize', sync)
+      vv.removeEventListener('scroll', sync)
+      el.style.removeProperty('--app-height')
+      el.removeAttribute('data-keyboard')
+    }
+  }, [])
   const { pathname, key } = useLocation()
   const navigate = useNavigate()
   const navigationType = useNavigationType()
   // Going deeper slides the page in from the right, going back from the left; the tab roots just appear.
   const roots: string[] = [paths.start, paths.transportDocument, paths.info, paths.dueList, paths.settings]
-  const motion = key === 'default' || roots.includes(pathname) ? '' : navigationType === 'PUSH' ? 'push' : navigationType === 'POP' ? 'pop' : ''
-  useSwipeBack(view, () => navigate(-1), key !== 'default')
-  // A page change starts at the top, as a new page does.
+  const skipPop = swipedBack.current && navigationType === 'POP'
+  const motion =
+    key === 'default' || roots.includes(pathname) || skipPop ? '' : navigationType === 'PUSH' ? 'push' : navigationType === 'POP' ? 'pop' : ''
   useEffect(() => {
-    if (view.current) view.current.scrollTop = 0
-  }, [pathname])
+    swipedBack.current = false
+  }, [key, pathname])
+  const handleSwipeCommit = useCallback(() => {
+    swipedBack.current = true
+  }, [])
+  const handleSwipeBack = useCallback(() => {
+    navigate(-1)
+  }, [navigate])
+  useSwipeBack(view, handleSwipeBack, key !== 'default', { onCommit: handleSwipeCommit })
+  // Record the current scroll position for this history entry as the user scrolls.
+  useEffect(() => {
+    const el = view.current
+    if (!el) return
+    const onScroll = () => {
+      scrollPositions.current.set(key, el.scrollTop)
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => el.removeEventListener('scroll', onScroll)
+  }, [key])
+  // New pages start at the top; going back (POP) restores the saved scroll offset, retrying while async list data loads.
+  useEffect(() => {
+    const el = view.current
+    if (!el) return
+    if (navigationType !== 'POP') {
+      el.scrollTop = 0
+      return
+    }
+    const saved = scrollPositions.current.get(key) ?? 0
+    if (saved <= 0) {
+      el.scrollTop = 0
+      return
+    }
+    let cancelled = false
+    const cancel = () => {
+      cancelled = true
+    }
+    const apply = () => {
+      if (cancelled) return
+      el.scrollTop = saved
+    }
+    apply()
+    el.addEventListener('touchstart', cancel, { passive: true, once: true })
+    el.addEventListener('wheel', cancel, { passive: true, once: true })
+    const page = el.querySelector('.app-page')
+    let observer: ResizeObserver | undefined
+    if (page && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        apply()
+        if (el.scrollTop >= saved - 2) {
+          observer?.disconnect()
+        }
+      })
+      observer.observe(page)
+    }
+    const timeout = setTimeout(() => observer?.disconnect(), 1500)
+    return () => {
+      cancelled = true
+      clearTimeout(timeout)
+      observer?.disconnect()
+      el.removeEventListener('touchstart', cancel)
+      el.removeEventListener('wheel', cancel)
+    }
+  }, [key, pathname, navigationType])
+  const scrollToTop = useCallback(() => {
+    const el = view.current
+    if (!el) return
+    if (typeof el.scrollTo === 'function') el.scrollTo({ top: 0, behavior: 'smooth' })
+    else el.scrollTop = 0
+  }, [])
   return (
-    <div className="app-shell" data-typing={typing}>
+    <div className="app-shell" ref={shell} data-typing={typing}>
       <div className="app-view" ref={view} data-motion={motion}>
         <Routes>
           <Route path={paths.start} element={<StartPage />} />
@@ -152,7 +262,7 @@ function Shell() {
           {material(paths.adminTransport, <TransportSettingsPage />)}
         </Routes>
       </div>
-      <TabBar />
+      <TabBar onReselect={scrollToTop} />
     </div>
   )
 }

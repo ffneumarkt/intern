@@ -1,5 +1,5 @@
-import { ChevronsUpDown } from 'lucide-react'
-import { Children, isValidElement, useId, type ReactNode } from 'react'
+import { ChevronsUpDown, CircleX } from 'lucide-react'
+import { Children, isValidElement, useId, type ComponentProps, type ReactNode } from 'react'
 import { Row } from '@/components/ui/list'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -20,7 +20,10 @@ interface FieldProps {
   max?: string
   // 'off' for code-like text (codes, serial numbers): no capitalisation, autocorrect or spellcheck.
   autoCapitalize?: 'sentences' | 'off'
-  inputMode?: 'numeric'
+  inputMode?: ComponentProps<'input'>['inputMode']
+  enterKeyHint?: ComponentProps<'input'>['enterKeyHint']
+  // Shows an iOS-style inline clear button while the field has text.
+  clearable?: boolean
   // Shown under the field in red.
   error?: string
   // A box of its own with the label above, for a field that is a search or entry on its own rather than a form row.
@@ -78,25 +81,39 @@ interface ControlProps {
   'aria-describedby'?: string
 }
 
-export function Field({ label, value, onChange, type = 'text', autoComplete, required, max, autoCapitalize, inputMode, error, boxed, placeholderOnly }: FieldProps) {
+export function Field({ label, value, onChange, type = 'text', autoComplete, required, max, autoCapitalize, inputMode, enterKeyHint, clearable, error, boxed, placeholderOnly }: FieldProps) {
   const typingHelp = (autoCapitalize ?? (type === 'text' ? 'sentences' : 'off')) !== 'off'
+  const showClear = clearable && value.length > 0
   return (
     <FieldFrame label={label} required={required} error={error} stacked={boxed} hiddenLabel={placeholderOnly}>
       {(control) => (
-        <Input
-          {...control}
-          type={type}
-          placeholder={type === 'date' ? undefined : placeholderOnly ? label : boxed ? 'Eingeben' : required ? 'Erforderlich' : 'Optional'}
-          className={boxed ? 'border-border bg-muted' : control.className}
-          value={value}
-          autoComplete={autoComplete}
-          autoCapitalize={typingHelp ? 'sentences' : 'off'}
-          autoCorrect={typingHelp ? 'on' : 'off'}
-          spellCheck={typingHelp}
-          max={max}
-          inputMode={inputMode}
-          onChange={(e) => onChange(e.target.value)}
-        />
+        <div className={clearable ? 'relative' : undefined}>
+          <Input
+            {...control}
+            type={type}
+            placeholder={type === 'date' ? undefined : placeholderOnly ? label : boxed ? 'Eingeben' : required ? 'Erforderlich' : 'Optional'}
+            className={cn(boxed ? 'border-border bg-muted' : control.className, showClear && 'pr-10')}
+            value={value}
+            autoComplete={autoComplete}
+            autoCapitalize={typingHelp ? 'sentences' : 'off'}
+            autoCorrect={typingHelp ? 'on' : 'off'}
+            spellCheck={typingHelp}
+            max={max}
+            inputMode={inputMode}
+            enterKeyHint={enterKeyHint}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          {showClear && (
+            <button
+              type="button"
+              className="absolute top-1/2 right-0 grid size-11 -translate-y-1/2 place-items-center text-muted-foreground active:opacity-50"
+              aria-label="Eingabe löschen"
+              onClick={() => onChange('')}
+            >
+              <CircleX className="size-[18px]" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       )}
     </FieldFrame>
   )

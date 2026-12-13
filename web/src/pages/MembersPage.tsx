@@ -12,7 +12,7 @@ export default function MembersPage() {
   const { holds } = useSession()
   const resource = useResource(listMembers)
   return (
-    <Page title="Mitglieder" back={paths.admin}>
+    <Page title="Mitglieder" back={paths.admin} onRefresh={resource.reload}>
       {!holds('members') ? (
         <NoAccess />
       ) : (

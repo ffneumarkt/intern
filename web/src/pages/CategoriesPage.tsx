@@ -12,7 +12,7 @@ export default function CategoriesPage() {
   const { holds } = useSession()
   const resource = useResource(listCategories)
   return (
-    <Page title="Kategorien" back={paths.admin}>
+    <Page title="Kategorien" back={paths.admin} onRefresh={resource.reload}>
       {!holds('categories') ? (
         <NoAccess />
       ) : (

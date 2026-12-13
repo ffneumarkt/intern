@@ -64,6 +64,22 @@ describe('List', () => {
     expect(list.querySelectorAll('[role="listitem"]')).toHaveLength(2)
     expect(list).toHaveClass('rounded-xl')
   })
+
+  it('places a leading ListHeader above the rounded row body for inset-grouped layout', () => {
+    const { container } = render(
+      <List>
+        <ListHeader>Verlauf</ListHeader>
+        <Row>Eintrag</Row>
+      </List>,
+    )
+    const list = container.querySelector('[data-slot="list"]')!
+    expect(list).toHaveAttribute('data-headed', 'true')
+    const header = list.querySelector('[data-slot="list-header"]')!
+    const body = list.querySelector('[data-slot="list-body"]')!
+    expect(body).toHaveClass('rounded-xl')
+    expect(body.contains(header)).toBe(false)
+    expect(body.querySelector('[data-slot="row"]')).toHaveTextContent('Eintrag')
+  })
 })
 
 describe('ListHeader and Note', () => {
