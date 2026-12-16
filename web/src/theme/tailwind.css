@@ -1,38 +1,47 @@
-/* Tailwind 4 with its preflight (the reset). The tokens are the identity of ffneumarkt.at, the same colours as theme/variables.css. */
+/* Tailwind 4 with its preflight (the reset). All design values come from theme/tokens.css. */
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
-@theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Helvetica Neue', 'Segoe UI', Roboto, sans-serif;
+@theme inline {
+  --font-sans: var(--token-font-sans);
 
-  --color-primary: #af2b1e;
+  --color-primary: var(--token-primary);
   /* Where red is a surface behind white text; in dark mode `primary` is lighter, for red text on dark. */
-  --color-primary-fill: #af2b1e;
-  --color-primary-foreground: #ffffff;
+  --color-primary-fill: var(--token-primary-fill);
+  --color-primary-foreground: var(--token-primary-foreground);
   /* The outline button. */
-  --color-outline-fill: rgba(175, 43, 30, 0.1);
-  --color-outline-line: transparent;
-  --color-check: #1f7a4a;
-  --color-check-foreground: #ffffff;
+  --color-outline-fill: var(--token-primary-tint-bg);
+  --color-outline-line: var(--token-outline-line);
+  --color-check: var(--token-ok-fill);
+  --color-check-foreground: var(--token-ok-foreground);
   /* Green as text on a quiet tint; in dark mode lighter than the green surface behind white text. */
-  --color-check-text: #1f7a4a;
-  --color-destructive: #b42318;
-  --color-background: #ffffff;
-  --color-foreground: #1c1c1e;
+  --color-check-text: var(--token-ok);
+  --color-destructive: var(--token-danger);
+  --color-background: var(--token-surface);
+  --color-foreground: var(--token-text);
   /* iOS system grouped background, secondary label and separator. */
-  --color-muted: #f2f2f7;
-  --color-muted-foreground: #636366;
-  --color-border: #d1d1d6;
+  --color-muted: var(--token-surface-muted);
+  --color-muted-foreground: var(--token-text-muted);
+  --color-border: var(--token-border);
+  --color-segment-thumb: var(--token-segment-thumb);
+  --color-switch-checked: var(--token-switch-checked);
+  --color-warn-surface: var(--token-warn-card-bg);
+  --color-warn-border: var(--token-warn-card-border);
+  --color-warn-foreground: var(--token-warn-card-text);
+  --color-overlay: var(--token-overlay);
 
   /* Quiet fills, as iOS draws them: segmented control, chips, switch track. */
-  --color-fill: rgba(118, 118, 128, 0.12);
-  --color-fill-strong: rgba(120, 120, 128, 0.16);
-  --color-disabled: #d1d1d6;
-  --color-disabled-foreground: #8e8e93;
-  --color-placeholder: #c4c4c7;
-  --color-press: rgba(60, 60, 67, 0.1);
+  --color-fill: var(--token-fill);
+  --color-fill-strong: var(--token-fill-strong);
+  --color-disabled: var(--token-disabled);
+  --color-disabled-foreground: var(--token-disabled-text);
+  --color-placeholder: var(--token-placeholder);
+  --color-press: var(--token-press);
 
-  --radius-md: 0.625rem;
+  --radius-md: var(--token-radius-md);
+
+  --shadow-segment-thumb: var(--token-shadow-segment-thumb);
+  --shadow-switch-thumb: var(--token-shadow-switch-thumb);
 }

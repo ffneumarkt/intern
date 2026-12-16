@@ -7,6 +7,7 @@ import { passkeysSupported } from '../api/passkeys'
 import { Field } from '../components/Field'
 import { showFirstInvalid, requiredMessage } from '../components/required'
 import Page from '../components/Page'
+import { content } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { useBusy } from '../useBusy'
@@ -56,18 +57,20 @@ export default function LoginPage() {
     }
   }
 
+  const copy = content.auth.login
+
   return (
-    <Page title="Anmelden">
+    <Page title={copy.title}>
       <img className="login-logo" src="/icons/intern-192.png" alt="" width="72" height="72" />
       {passkeysSupported() && (
         <>
           <BlockButton className="ui-button" disabled={busy} onClick={() => once(signInWithPasskey)}>
             <KeyRound aria-hidden="true" />
-            Mit Passkey anmelden
+            {copy.passkeyButton}
           </BlockButton>
-          {passkeyFailed && <ErrorText>Anmeldung mit Passkey fehlgeschlagen.</ErrorText>}
+          {passkeyFailed && <ErrorText>{copy.passkeyFailed}</ErrorText>}
           <Hint center>
-            oder mit E-Mail und Passwort
+            {copy.orPasswordHint}
           </Hint>
         </>
       )}
@@ -77,7 +80,7 @@ export default function LoginPage() {
       <form noValidate onSubmit={submit}>
         <List>
           <Field
-            label="E-Mail"
+            label={copy.emailLabel}
             type="email"
             autoComplete="username"
             enterKeyHint="next"
@@ -88,7 +91,7 @@ export default function LoginPage() {
             error={tried && !email.trim() ? requiredMessage : undefined}
           />
           <Field
-            label="Passwort"
+            label={copy.passwordLabel}
             type="password"
             autoComplete="current-password"
             enterKeyHint="go"
@@ -99,13 +102,13 @@ export default function LoginPage() {
             error={tried && !password ? requiredMessage : undefined}
           />
         </List>
-        {failed && <ErrorText>Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.</ErrorText>}
+        {failed && <ErrorText>{copy.failed}</ErrorText>}
         {tooMany && <ErrorText>{tooManyAttemptsMessage}</ErrorText>}
         {/* Enter submits through the form's default button. Ionic's button adds its own hidden one only after
             its lazy component has rendered; until then a form with two text fields would ignore Enter. */}
         <button type="submit" hidden data-testid="enter-submit" tabIndex={-1} aria-hidden="true" />
         <BlockButton className="ui-button" fill={passkeysSupported() ? 'outline' : 'solid'} type="submit">
-          Anmelden
+          {copy.submit}
         </BlockButton>
       </form>
     </Page>

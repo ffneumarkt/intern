@@ -1,0 +1,157 @@
+/*
+ * Single source of truth for all visual design tokens (light and dark mode).
+ *
+ * CMS takeover: override any `--token-*` variable on `:root` (and under `@media (prefers-color-scheme: dark)`
+ * or a theme class) to rebrand the entire application without editing component styles.
+ *
+ * Keep `web/index.html` (<meta name="theme-color">) and `web/vite.config.ts` (PWA manifest) aligned with
+ * `--token-page` — `src/theme/tokens.test.ts` verifies this automatically.
+ */
+:root {
+  /* Typography & geometry */
+  --token-font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Helvetica Neue', 'Segoe UI', Roboto, sans-serif;
+  --token-radius-md: 0.625rem;
+  --token-radius-card: 12px;
+
+  /* Page & surfaces */
+  --token-page: #f2f2f7;
+  --token-page-contrast: #0f172a;
+  --token-page-shade: #d4d8db;
+  --token-page-tint: #f2f6fa;
+  --token-surface: #ffffff;
+  --token-surface-muted: #f2f2f7;
+  --token-surface-hover: #efeff4;
+  --token-segment-thumb: #ffffff;
+  --token-scanner-bg: #0f172a;
+
+  /* Text & borders */
+  --token-text: #1c1c1e;
+  --token-text-muted: #636366;
+  /* Darker than typical note grey so secondary labels keep WCAG AA contrast on the grey page. */
+  --token-text-secondary: #5f6b7a;
+  --token-accent: #8e8e93;
+  --token-border: #d1d1d6;
+  --token-line: #d9d9de;
+  --token-placeholder: #c4c4c7;
+  --token-disabled: #d1d1d6;
+  --token-disabled-text: #8e8e93;
+
+  /* Brand primary (ffneumarkt.at RAL 3000) */
+  --token-primary: #af2b1e;
+  --token-primary-fill: #af2b1e;
+  --token-primary-foreground: #ffffff;
+  --token-primary-shade: #9a261a;
+  --token-primary-tint: #b74034;
+  --token-primary-tint-bg: color-mix(in srgb, var(--token-primary-fill) 10%, transparent);
+  --token-outline-line: transparent;
+
+  /* Danger / destructive */
+  --token-danger: #b42318;
+  --token-danger-fill: #b42318;
+  --token-danger-text: #9f1f15;
+  --token-danger-tint-bg: color-mix(in srgb, var(--token-danger-fill) 12%, transparent);
+  --token-danger-subtle-bg: color-mix(in srgb, var(--token-danger-fill) 10%, transparent);
+
+  /* Success / check action */
+  --token-ok: #1f7a4a;
+  --token-ok-fill: #1f7a4a;
+  --token-ok-foreground: #ffffff;
+  --token-ok-shade: #1b6c41;
+  --token-ok-tint: #358759;
+  --token-ok-text: #14532d;
+  --token-ok-tint-bg: color-mix(in srgb, var(--token-ok-fill) 14%, transparent);
+  --token-switch-checked: #34c759;
+
+  /* Warning */
+  --token-warn: #ff9500;
+  --token-warn-text: #a85a00;
+  --token-warn-tint-bg: color-mix(in srgb, var(--token-warn) 20%, transparent);
+  --token-warn-card-bg: #fef3c7;
+  --token-warn-card-border: #fcd34d;
+  --token-warn-card-text: #451a03;
+
+  /* Excess / surplus stock (distinct from ok green, danger red, and warn amber) */
+  --token-excess: #007aff;
+  --token-excess-text: #0055cc;
+  --token-excess-tint-bg: color-mix(in srgb, var(--token-excess) 14%, transparent);
+
+  /* Quiet interactive fills & bars */
+  --token-fill: rgba(118, 118, 128, 0.12);
+  --token-fill-strong: rgba(120, 120, 128, 0.16);
+  --token-chip-hover: rgba(118, 118, 128, 0.24);
+  --token-ui-fill: rgba(95, 107, 122, 0.12);
+  --token-bar-bg: rgba(249, 249, 249, 0.8);
+  --token-bar-bg-strong: rgba(249, 249, 249, 0.9);
+  --token-bar-line: rgba(60, 60, 67, 0.29);
+  --token-tint: rgba(60, 60, 67, 0.1);
+  --token-hover: rgba(60, 60, 67, 0.09);
+  --token-press: rgba(60, 60, 67, 0.1);
+
+  /* Shadows & overlays */
+  --token-shadow-card: none;
+  --token-shadow-tabs: 0 8px 30px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.08);
+  --token-shadow-swipe: -8px 0 24px rgba(0, 0, 0, 0.18);
+  --token-shadow-segment-thumb: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+  --token-shadow-switch-thumb: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
+  --token-overlay: rgba(0, 0, 0, 0.4);
+
+  color-scheme: light dark;
+}
+
+/* Dark mode follows the device using a near-black grouped palette (#080808 page, #1c1c1e grouped cards, #2c2c2e fills),
+   with red lifted where it is text and kept deeper behind white text. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --token-page: #080808;
+    --token-surface: #1c1c1e;
+    --token-surface-muted: #2c2c2e;
+    --token-surface-hover: #2c2c2e;
+    --token-segment-thumb: #48484a;
+
+    --token-text: #f2f2f7;
+    --token-text-muted: #a1a1a8;
+    --token-text-secondary: #a1a1a8;
+    --token-border: rgba(84, 84, 88, 0.65);
+    --token-line: rgba(84, 84, 88, 0.65);
+    --token-placeholder: #8e8e93;
+    --token-disabled: #2c2c2e;
+    --token-disabled-text: #6e6e73;
+
+    --token-primary: #f06052;
+    --token-primary-fill: #d63f30;
+    --token-primary-tint-bg: color-mix(in srgb, var(--token-primary-fill) 22%, transparent);
+
+    --token-danger: #f06052;
+    --token-danger-fill: #d63f30;
+    --token-danger-text: #f06052;
+    --token-danger-tint-bg: color-mix(in srgb, var(--token-danger-fill) 22%, transparent);
+    --token-danger-subtle-bg: color-mix(in srgb, var(--token-danger-fill) 10%, transparent);
+
+    --token-ok: #34b870;
+    --token-ok-fill: #1f7a4a;
+    --token-ok-text: #56c98a;
+    --token-ok-tint-bg: color-mix(in srgb, var(--token-ok-fill) 22%, transparent);
+
+    --token-warn: #ff9f0a;
+    --token-warn-text: #ffc15e;
+    --token-warn-tint-bg: color-mix(in srgb, var(--token-warn) 22%, transparent);
+    --token-warn-card-bg: rgba(245, 158, 11, 0.15);
+    --token-warn-card-border: rgba(245, 158, 11, 0.4);
+    --token-warn-card-text: #fef3c7;
+
+    --token-excess: #0a84ff;
+    --token-excess-text: #64b5ff;
+    --token-excess-tint-bg: color-mix(in srgb, var(--token-excess) 22%, transparent);
+
+    --token-fill: rgba(120, 120, 128, 0.28);
+    --token-fill-strong: rgba(120, 120, 128, 0.36);
+    --token-chip-hover: rgba(120, 120, 128, 0.44);
+    --token-ui-fill: rgba(120, 120, 128, 0.28);
+    --token-bar-bg: rgba(28, 28, 30, 0.82);
+    --token-bar-bg-strong: rgba(28, 28, 30, 0.92);
+    --token-bar-line: rgba(84, 84, 88, 0.65);
+    --token-tint: rgba(255, 255, 255, 0.12);
+    --token-hover: rgba(255, 255, 255, 0.12);
+    --token-press: rgba(255, 255, 255, 0.12);
+  }
+}

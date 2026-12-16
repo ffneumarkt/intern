@@ -1,3 +1,5 @@
+import { content, format } from '../content'
+
 // The two readings of the mask test, as printed on the paper Betriebsnachweis: the Dichtprüfung
 // ("-10 mbar -> 1 mbar/60 s trocken") and the Öffnungsdruck of the exhalation valve ("4,2-6,0 mbar bei
 // 10 l/min, EN 137"). The limits are fixed here, like on the sheet.
@@ -25,7 +27,7 @@ export const leakLoss = (start: number, end: number): number => round(Math.abs(s
 // What is wrong with a reading that no mask could give: on the other side of 0, or further from 0 than the
 // start. null when it is possible.
 export function leakReadingProblem(start: number, end: number): string | null {
-  if (start * end < 0 || leakLoss(start, end) < 0) return `Nach ${leakSeconds} s kann der Druck nicht weiter von 0 entfernt sein als am Start.`
+  if (start * end < 0 || leakLoss(start, end) < 0) return format(content.material.measurements.impossibleReading, { seconds: leakSeconds })
   return null
 }
 
@@ -34,8 +36,8 @@ export const leakOk = (loss: number): boolean => loss <= leakLimitMbar
 export const openingOk = (value: number): boolean => value >= openingMinMbar && value <= openingMaxMbar
 
 export function openingHint(value: number): string | null {
-  if (value < openingMinMbar) return `zu niedrig (mindestens ${formatMbar(openingMinMbar)} mbar)`
-  if (value > openingMaxMbar) return `zu hoch (höchstens ${openingMaxMbar.toFixed(1).replace('.', ',')} mbar)`
+  if (value < openingMinMbar) return format(content.material.measurements.openingTooLow, { min: formatMbar(openingMinMbar) })
+  if (value > openingMaxMbar) return format(content.material.measurements.openingTooHigh, { max: openingMaxMbar.toFixed(1).replace('.', ',') })
   return null
 }
 
@@ -51,5 +53,10 @@ export function measurementsPass(start: number | null, end: number | null, openi
 export function measurementDetail(start?: number, end?: number, opening?: number): string | null {
   if (!start && !end && !opening) return null
   const loss = leakLoss(start ?? 0, end ?? 0)
-  return `Dichtheit ${formatMbar(start ?? 0)} → ${formatMbar(end ?? 0)} mbar (Verlust ${formatMbar(loss)}), Öffnungsdruck ${formatMbar(opening ?? 0)} mbar`
+  return format(content.material.history.measurementDetail, {
+    start: formatMbar(start ?? 0),
+    end: formatMbar(end ?? 0),
+    loss: formatMbar(loss),
+    opening: formatMbar(opening ?? 0),
+  })
 }

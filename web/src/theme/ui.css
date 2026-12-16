@@ -1,25 +1,23 @@
-/* Shared look of all pages: iOS inset-grouped surfaces on a muted page, system typography, one red accent. */
+/* Shared look of all pages: iOS inset-grouped surfaces on a muted page, system typography, one red accent.
+   Semantic tokens come from theme/variables.css (--app-*) and theme/tailwind.css (--color-*). */
 :root {
-  --ui-surface: #fff;
-  /* The site's slate, a little darker than its muted grey so small text keeps AA contrast on the grey page. */
-  --ui-muted: #636366;
-  --ui-line: #d9d9de;
-  --ui-ok: #1f7a4a;
-  --ui-ok-rgb: 31, 122, 74;
-  --ui-ok-text: #14532d;
-  --ui-accent: #8e8e93;
-  --ui-warn-text: #a85a00;
-  --ui-fill: rgba(95, 107, 122, 0.12);
-  --ui-bar-bg: rgba(249, 249, 249, 0.8);
-  --ui-bar-bg-strong: rgba(249, 249, 249, 0.9);
-  --ui-bar-line: rgba(60, 60, 67, 0.29);
-  --ui-tint: rgba(60, 60, 67, 0.1);
-  --ui-hover: rgba(60, 60, 67, 0.09);
-  --ui-surface-hover: #efeff4;
-  /* iOS system orange: clearly a warning, stronger than the muted amber before. */
-  --ui-warn: #ff9500;
-  --ui-radius: 12px;
-  --ui-shadow: none;
+  --ui-surface: var(--app-surface);
+  --ui-muted: var(--app-text-muted);
+  --ui-line: var(--app-line);
+  --ui-ok: var(--app-check);
+  --ui-ok-text: var(--app-ok-text);
+  --ui-accent: var(--app-accent);
+  --ui-warn-text: var(--app-warn-text);
+  --ui-fill: var(--app-ui-fill);
+  --ui-bar-bg: var(--app-bar-bg);
+  --ui-bar-bg-strong: var(--app-bar-bg-strong);
+  --ui-bar-line: var(--app-bar-line);
+  --ui-tint: var(--app-tint);
+  --ui-hover: var(--app-hover);
+  --ui-surface-hover: var(--app-surface-hover);
+  --ui-warn: var(--app-warn);
+  --ui-radius: var(--app-radius-card);
+  --ui-shadow: var(--app-shadow-card);
 }
 
 /* The column every page sits in. `flat` pages (Einstellungen) bring their own inset lists and margins. */
@@ -97,7 +95,7 @@
   font-weight: 600;
   white-space: nowrap;
   color: var(--app-primary);
-  background: rgba(var(--app-primary-rgb), 0.1);
+  background: var(--app-primary-tint-bg);
   border-radius: 999px;
 }
 
@@ -108,17 +106,22 @@
 
 .ui-pill[data-tone='danger'] {
   color: var(--app-danger-shade);
-  background: rgba(var(--app-danger-rgb), 0.12);
+  background: var(--app-danger-tint-bg);
 }
 
 .ui-pill[data-tone='warn'] {
   color: var(--ui-warn-text);
-  background: rgba(255, 149, 0, 0.2);
+  background: var(--app-warn-tint-bg);
 }
 
 .ui-pill[data-tone='ok'] {
   color: var(--ui-ok);
-  background: rgba(var(--ui-ok-rgb), 0.14);
+  background: var(--app-ok-tint-bg);
+}
+
+.ui-pill[data-tone='excess'] {
+  color: var(--app-excess-text);
+  background: var(--app-excess-tint-bg);
 }
 
 .ui-pill[data-tone='muted'] {
@@ -138,8 +141,8 @@
 
 .ui-chips {
   /* A fade at the right edge says that the row scrolls on. */
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
 }
 
 .ui-chips::-webkit-scrollbar {
@@ -164,7 +167,7 @@
   font-size: 0.9375rem;
   line-height: 1.35;
   color: var(--app-danger-shade);
-  background: rgba(var(--app-danger-rgb), 0.1);
+  background: var(--app-danger-subtle-bg);
   border-radius: 14px;
 }
 
@@ -193,7 +196,8 @@
   z-index: 2;
   margin: 16px -16px 0;
   padding: 28px 16px 12px;
-  background: linear-gradient(to bottom, rgba(var(--app-light-rgb), 0), var(--app-light) 45%);
+  background: linear-gradient(to bottom, transparent, var(--app-light) 45%);
+  background: linear-gradient(to bottom, rgb(from var(--app-light) r g b / 0), var(--app-light) 45%);
 }
 
 .ui-actions [data-slot='button'],
@@ -359,6 +363,180 @@ a.scan-action svg {
   color: var(--ui-muted);
 }
 
+/* Per-vehicle stacked bar chart showing present, missing, and excess stock per mount type. */
+.stock-chart {
+  padding: 16px 18px 18px;
+}
+
+.stock-chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.stock-chart-link {
+  flex: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--app-primary);
+  text-decoration: none;
+}
+
+.stock-chart-link:active {
+  opacity: 0.6;
+}
+
+.stock-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--ui-muted);
+}
+
+.stock-chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stock-chart-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.stock-chart-dot[data-segment='filled'] {
+  background: var(--ui-ok);
+}
+
+.stock-chart-dot[data-segment='missing'] {
+  background: var(--app-danger);
+}
+
+.stock-chart-dot[data-segment='excess'] {
+  background: var(--app-excess);
+}
+
+.stock-chart-groups {
+  display: grid;
+  gap: 14px;
+}
+
+.stock-chart-group {
+  display: grid;
+  gap: 7px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-line);
+}
+
+.stock-chart-group:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.stock-chart-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stock-chart-group-head h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.stock-chart-group-total {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ui-muted);
+}
+
+.stock-chart-row {
+  display: grid;
+  grid-template-columns: minmax(64px, auto) minmax(0, 1fr) minmax(68px, auto);
+  align-items: center;
+  gap: 10px;
+}
+
+.stock-chart-label {
+  font-size: 0.8125rem;
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+
+.stock-chart-track {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--ui-fill);
+  overflow: hidden;
+}
+
+.stock-chart-seg {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: 2px;
+}
+
+.stock-chart-seg:first-child {
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+
+.stock-chart-seg:last-child {
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}
+
+.stock-chart-seg[data-segment='filled'] {
+  background: var(--ui-ok);
+}
+
+.stock-chart-seg[data-segment='missing'] {
+  background: var(--app-danger);
+}
+
+.stock-chart-seg[data-segment='excess'] {
+  background: var(--app-excess);
+}
+
+.stock-chart-value {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+  color: var(--ui-muted);
+}
+
+.stock-chart-value[data-tone='ok'] {
+  color: var(--ui-ok);
+}
+
+.stock-chart-value[data-tone='short'] {
+  color: var(--app-danger-shade);
+}
+
+.stock-chart-value[data-tone='excess'] {
+  color: var(--app-excess-text);
+}
+
+.stock-chart-hint {
+  margin: 12px 0 0;
+  font-size: 0.8125rem;
+  color: var(--ui-muted);
+}
+
 /* A row of actions under a title. */
 .ui-actionrow {
   display: flex;
@@ -419,7 +597,7 @@ a.tile:active {
   width: 52px;
   height: 52px;
   color: var(--app-primary);
-  background: rgba(var(--app-primary-rgb), 0.1);
+  background: var(--app-primary-tint-bg);
   border-radius: 16px;
 }
 
@@ -536,7 +714,7 @@ a.tile:active {
   padding: 14px 16px;
   line-height: 1.5;
   color: var(--ui-ok-text);
-  background: rgba(var(--ui-ok-rgb), 0.14);
+  background: var(--app-ok-tint-bg);
   border-radius: 14px;
 }
 
@@ -562,7 +740,7 @@ a.tile:active {
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: 12px;
-  background: #0f172a;
+  background: var(--app-scanner-bg);
 }
 
 /* The camera picker: a small pill under the preview instead of a full-width field. The border is the
@@ -859,7 +1037,7 @@ body {
   background: var(--ui-bar-bg);
   border: 0.5px solid var(--ui-bar-line);
   border-radius: 999px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--app-shadow-tabs);
   -webkit-backdrop-filter: saturate(180%) blur(24px);
   backdrop-filter: saturate(180%) blur(24px);
 }
@@ -932,7 +1110,7 @@ body {
 @keyframes page-push {
   from {
     transform: translateX(100%);
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--app-shadow-swipe);
   }
 }
 
@@ -1100,7 +1278,7 @@ body {
   }
 
   [data-slot='chip'][data-outline='true']:not(:disabled):hover {
-    background-color: rgba(118, 118, 128, 0.24);
+    background-color: var(--app-chip-hover);
   }
 
   [data-slot='segment-button'][aria-selected='false']:hover {
@@ -1112,7 +1290,8 @@ body {
     color: var(--app-text);
   }
 
-  .app-back:hover {
+  .app-back:hover,
+  .stock-chart-link:hover {
     opacity: 0.6;
   }
 }
@@ -1182,39 +1361,8 @@ body {
   }
 }
 
-/* The same neutrals for dark mode; after the light values above so they win. */
+/* Dark-mode hover luminance adjustments (palette tokens themselves live in theme/tokens.css). */
 @media (prefers-color-scheme: dark) {
-  .ui-pill[data-tone='danger'] {
-    background: rgba(var(--app-danger-rgb), 0.22);
-  }
-
-  .ui-pill[data-tone='warn'] {
-    background: rgba(255, 159, 10, 0.22);
-  }
-
-  .ui-pill[data-tone='ok'] {
-    background: rgba(var(--ui-ok-rgb), 0.22);
-  }
-
-  :root {
-    --ui-surface: #1c1c1e;
-    --ui-muted: #a1a1a8;
-    --ui-line: rgba(84, 84, 88, 0.65);
-    --ui-accent: #8e8e93;
-    --ui-ok: #34b870;
-    --ui-ok-rgb: 31, 122, 74;
-    --ui-ok-text: #56c98a;
-    --ui-warn: #ff9f0a;
-    --ui-warn-text: #ffc15e;
-    --ui-fill: rgba(120, 120, 128, 0.28);
-    --ui-bar-bg: rgba(28, 28, 30, 0.82);
-    --ui-bar-bg-strong: rgba(28, 28, 30, 0.92);
-    --ui-bar-line: rgba(84, 84, 88, 0.65);
-    --ui-tint: rgba(255, 255, 255, 0.12);
-    --ui-hover: rgba(255, 255, 255, 0.12);
-    --ui-surface-hover: #2c2c2e;
-  }
-
   @media (hover: hover) {
     [data-slot='button'][data-variant='default']:not(:disabled):hover,
     [data-slot='button'][data-variant='check']:not(:disabled):hover,
@@ -1225,10 +1373,6 @@ body {
 
     [data-slot='button'][data-variant='outline']:not(:disabled):hover {
       filter: brightness(1.22);
-    }
-
-    [data-slot='chip'][data-outline='true']:not(:disabled):hover {
-      background-color: rgba(120, 120, 128, 0.44);
     }
   }
 }
@@ -1251,4 +1395,96 @@ summary,
 select:not(:disabled),
 label[for] {
   cursor: pointer;
+}
+
+.suggestions {
+  margin-top: 4px;
+  border: 1px solid var(--app-light-shade);
+  border-radius: 6px;
+}
+
+/* Einstellungen: uppercase secondary headers above and notes below the inset groups, matching iOS insetGrouped. */
+.settings-header {
+  min-height: 0;
+  margin-top: 16px;
+  padding: 6px 32px 6px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--app-medium-shade);
+}
+
+.settings-header + [data-slot='list'] {
+  margin-top: 0;
+}
+
+.settings-footer {
+  margin: -8px 0 8px;
+  padding: 0 32px;
+}
+
+/* Footer text and messages as blocks; the live regions stay in place even when empty. */
+.settings-footer [data-slot='note'] {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+.settings-footer [role] [data-slot='note'] {
+  margin-top: 4px;
+}
+
+/* Darker than typical note grey so secondary labels keep WCAG AA contrast on the grey page. */
+.settings-footer > [data-slot='note'] {
+  color: var(--app-medium-shade);
+}
+
+/* The second line of a settings row („Aus“ or the summary) is the on/off cue: AA contrast. */
+p.settings-summary {
+  color: var(--app-medium-shade);
+}
+
+/* Rows that belong to the category above: indented, a little smaller. */
+[data-slot='row'].settings-detail {
+  padding-inline-start: 32px;
+  font-size: 0.9375rem;
+}
+
+/* A note in place of the group (no list in between): it would overlap the header otherwise. */
+.settings-header + .settings-footer {
+  margin-top: 4px;
+}
+
+.day-chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* One row, whatever the width: the number chips share it equally, „Am Tag“ gets a little more. */
+.day-chips [data-slot='chip'] {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+.day-chips [data-slot='chip']:last-child {
+  flex: 0 0 auto;
+  padding-inline: 14px;
+}
+
+.day-chips [data-slot='chip']:not([data-outline='true']) {
+  font-weight: 700;
+}
+
+.time-input {
+  min-height: 36px;
+  padding: 6px 10px;
+  font: inherit;
+  color: inherit;
+  background: var(--app-light);
+  border: none;
+  border-radius: 8px;
 }

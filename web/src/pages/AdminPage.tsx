@@ -2,14 +2,17 @@ import { FileText, FolderOpen, Users } from 'lucide-react'
 import { List, Row, RowLabel } from '@/components/ui/list'
 import Page from '../components/Page'
 import { Hint, NoAccess } from '../components/ui'
+import { content } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 
 // What an admin may do, one row per area the user holds.
 export default function AdminPage() {
   const { areas, holds } = useSession()
+  const copy = content.admin.hub
+  const areaNames = content.admin.areas
   return (
-    <Page title="Verwaltung" back={paths.settings}>
+    <Page title={copy.title} back={paths.settings}>
       {areas.length === 0 ? (
         <NoAccess />
       ) : (
@@ -18,8 +21,8 @@ export default function AdminPage() {
             <Row to={paths.adminMembers} detail>
               <Users aria-hidden="true" />
               <RowLabel>
-                Mitglieder
-                <p>Konten, Berechtigungen und Einrichtungslinks</p>
+                {areaNames.members}
+                <p>{copy.membersSubtitle}</p>
               </RowLabel>
             </Row>
           )}
@@ -27,8 +30,8 @@ export default function AdminPage() {
             <Row to={paths.adminCategories} detail>
               <FolderOpen aria-hidden="true" />
               <RowLabel>
-                Kategorien
-                <p>Anlegen, umbenennen, löschen</p>
+                {areaNames.categories}
+                <p>{copy.categoriesSubtitle}</p>
               </RowLabel>
             </Row>
           )}
@@ -36,14 +39,14 @@ export default function AdminPage() {
             <Row to={paths.adminTransport} detail>
               <FileText aria-hidden="true" />
               <RowLabel>
-                Beförderungspapier
-                <p>Station, Flasche, Abfüllstation, Checkliste</p>
+                {areaNames.transport}
+                <p>{copy.transportSubtitle}</p>
               </RowLabel>
             </Row>
           )}
         </List>
       )}
-      {holds('corrections') && <Hint>Korrekturen: im Verlauf eines Geräts auf einen Eintrag tippen.</Hint>}
+      {holds('corrections') && <Hint>{copy.correctionsHint}</Hint>}
     </Page>
   )
 }

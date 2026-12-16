@@ -1,17 +1,20 @@
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ItemHasHistoryError, ItemPartlySavedError } from '../api/errors'
-import { createItem, deleteItem, listCheckTypes, listHistory, listItems, listLocations, updateItem, type Item, type ItemInput } from '../api/material'
+import { createItem, deleteItem, listCategories, listCheckTypes, listHistory, listItems, listLocations, updateItem, type Item, type ItemInput } from '../api/material'
 import ItemForm from '../components/ItemForm'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { useDialogs } from '../components/useDialogs'
+import { content, format } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { useResource } from '../useResource'
 import { BlockButton, ErrorText, Hint, NoAccess } from '../components/ui'
 
-const historyNotice = 'Gerät hat einen Verlauf und kann nicht gelöscht, nur ausgeschieden werden.'
+const copy = content.material.itemForm
+const common = content.site.common
+const historyNotice = copy.hasHistoryNotice
 
 // One page for a new item (no id, the category in the address) and for an existing one.
 export default function ItemEditPage() {
@@ -20,13 +23,14 @@ export default function ItemEditPage() {
   const { can } = useSession()
   const navigate = useNavigate()
   const resource = useResource(async () => {
-    const [items, history, locations, checkTypes] = await Promise.all([
+    const [categories, items, history, locations, checkTypes] = await Promise.all([
+      listCategories(),
       listItems(),
       itemId ? listHistory(itemId) : Promise.resolve([]),
       listLocations(),
       listCheckTypes(),
     ])
-    return { items, locations, checkTypes, hasHistory: history.length > 0 }
+    return { categories, items, locations, checkTypes, hasHistory: history.length > 0 }
   })
   const [error, setError] = useState<string | null>(null)
   // A new item was saved but not all of its first checks; the form starts over so a retry cannot duplicate it.
@@ -35,27 +39,28 @@ export default function ItemEditPage() {
   const { confirm } = useDialogs()
 
   const remove = async (item: Item) => {
-    if (!(await confirm({ message: `${item.name} löschen?`, confirmText: 'Löschen', destructive: true }))) return
+    if (!(await confirm({ message: format(common.dialogs.deleteConfirm, { name: item.name }), confirmText: common.actions.delete, destructive: true }))) return
     setError(null)
     try {
       await deleteItem(item.id)
       navigate(paths.category(item.categoryId))
     } catch (err) {
-      setError(err instanceof ItemHasHistoryError ? historyNotice : 'Löschen fehlgeschlagen.')
+      setError(err instanceof ItemHasHistoryError ? historyNotice : common.errors.deleteFailed)
     }
   }
 
   return (
     <Page
-      title={itemId ? 'Gerät bearbeiten' : 'Neues Gerät'}
+      title={itemId ? copy.editTitle : copy.newTitle}
       back={itemId ? paths.item(itemId) : paths.manageCategory(presetCategory)}
     >
       <Loaded resource={resource}>
-        {({ items, locations, checkTypes, hasHistory }) => {
+        {({ categories, items, locations, checkTypes, hasHistory }) => {
           const item = items.find((i) => i.id === itemId)
           if (!itemId) {
-            if (!presetCategory) return <NoAccess>Keine Kategorie gewählt.</NoAccess>
+            if (!presetCategory) return <NoAccess>{copy.noCategory}</NoAccess>
             if (!can(presetCategory, 'manage')) return <NoAccess />
+            const category = categories.find((c) => c.id === presetCategory)
             const save = async (input: Omit<ItemInput, 'categoryId'>, lastChecked: Record<string, string>) => {
               setPartlySaved(false)
               try {
@@ -70,25 +75,28 @@ export default function ItemEditPage() {
             }
             return (
               <>
-                {partlySaved && <Hint>Gerät angelegt, aber nicht alle Prüfungen gespeichert.</Hint>}
+                {partlySaved && <Hint>{copy.partlySavedHint}</Hint>}
                 <ItemForm
                   key={formKey}
+                  variants={category?.variants}
                   locations={locations}
                   checkTypes={checkTypes.filter((t) => t.categoryId === presetCategory)}
-                  submitLabel="Gerät anlegen"
+                  submitLabel={copy.createSubmit}
                   onSave={save}
                 />
               </>
             )
           }
           if (!item || !can(item.categoryId, 'manage')) return <NoAccess />
+          const category = categories.find((c) => c.id === item.categoryId)
           return (
             <>
               <ItemForm
                 key={JSON.stringify(item)}
                 item={item}
+                variants={category?.variants}
                 locations={locations}
-                submitLabel="Speichern"
+                submitLabel={common.actions.save}
                 onSave={async (input) => {
                   await updateItem(item.id, input)
                   navigate(paths.item(item.id))
@@ -99,7 +107,7 @@ export default function ItemEditPage() {
                 !error && <p>{historyNotice}</p>
               ) : (
                 <BlockButton color="danger" fill="clear" onClick={() => remove(item)}>
-                  Gerät löschen
+                  {copy.deleteButton}
                 </BlockButton>
               )}
             </>

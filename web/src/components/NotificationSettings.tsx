@@ -17,6 +17,7 @@ import {
   type QuietTime,
 } from '../api/notifications'
 import { enablePush, disablePush, pushAvailable, pushEnabled, pushSupport, sendTestPush } from '../api/push'
+import { content, format } from '../content'
 import { useBusy } from '../useBusy'
 import { useResource } from '../useResource'
 import Loaded from './Loaded'
@@ -40,7 +41,8 @@ type Group = 'push' | 'reminders' | 'quiet'
 // A switch's state on screen: the user's pending choice, else the server's.
 type Shown = (key: string, server: boolean) => boolean
 
-const sameTimes = 'Von und Bis dürfen nicht gleich sein.'
+const copy = content.notifications
+const sameTimes = copy.sameTimesError
 
 export default function NotificationSettings() {
   const resource = useResource(loadAll)
@@ -80,7 +82,7 @@ function Content({ data, reload }: { data: LoadedAll; reload(): void }) {
     try {
       await action()
     } catch (err) {
-      say(group, err instanceof PushDeniedError ? 'Benachrichtigungen sind im Browser blockiert.' : 'Speichern fehlgeschlagen.', 'alert')
+      say(group, err instanceof PushDeniedError ? copy.pushDeniedError : content.site.common.errors.saveFailed, 'alert')
     }
   }
 
@@ -136,9 +138,15 @@ function Content({ data, reload }: { data: LoadedAll; reload(): void }) {
       setMessage(null)
       try {
         const n = await sendTestPush()
-        say('push', n === 0 ? 'Kein Gerät erreicht.' : `Testnachricht an ${n} ${n === 1 ? 'Gerät' : 'Geräte'} gesendet.`, 'status')
+        say(
+          'push',
+          n === 0
+            ? copy.testPushNone
+            : format(copy.testPushSent, { count: n, unit: n === 1 ? copy.deviceSingular : copy.devicePlural }),
+          'status',
+        )
       } catch (err) {
-        say('push', err instanceof TooManyAttemptsError ? tooManyAttemptsMessage : 'Testnachricht fehlgeschlagen.', 'alert')
+        say('push', err instanceof TooManyAttemptsError ? tooManyAttemptsMessage : copy.testPushFailed, 'alert')
       }
     })
 
@@ -155,8 +163,8 @@ function Content({ data, reload }: { data: LoadedAll; reload(): void }) {
         }}
         test={() => void test()}
       />
-      <SettingsHeader>Erinnerungen</SettingsHeader>
-      {data.categories.length === 0 && <SettingsFooter text="Noch keine Kategorie freigegeben, daher keine Erinnerungen." />}
+      <SettingsHeader>{copy.remindersHeader}</SettingsHeader>
+      {data.categories.length === 0 && <SettingsFooter text={copy.noCategories} />}
       {data.categories.length > 0 && (
         <>
           <List inset>
@@ -175,19 +183,19 @@ function Content({ data, reload }: { data: LoadedAll; reload(): void }) {
               />
             ))}
           </List>
-          <SettingsFooter text="Neue Fälligkeiten werden sofort gemeldet, wenn „Am Tag“ gewählt ist." message={messageFor('reminders')} />
+          <SettingsFooter text={copy.remindersFooter} message={messageFor('reminders')} />
         </>
       )}
-      <SettingsHeader>Ruhezeit</SettingsHeader>
+      <SettingsHeader>{copy.quietHeader}</SettingsHeader>
       <List inset>
         <Row>
           <RowLabel>
-            Nicht stören
+            {copy.doNotDisturb}
             <p className="settings-summary">{quietSummary(data.quiet)}</p>
           </RowLabel>
           <Switch
             slot="end"
-            aria-label="Nicht stören"
+            aria-label={copy.doNotDisturb}
             checked={shown('quiet', quietOn)}
             disabled={busy}
             onCheckedChange={switchQuiet}
@@ -195,12 +203,12 @@ function Content({ data, reload }: { data: LoadedAll; reload(): void }) {
         </Row>
         {quietOn && (
           <>
-            <TimeItem label="Von" value={from} onChange={(value) => changeTime({ from: value, until })} />
-            <TimeItem label="Bis" value={until} onChange={(value) => changeTime({ from, until: value })} />
+            <TimeItem label={copy.fromLabel} value={from} onChange={(value) => changeTime({ from: value, until })} />
+            <TimeItem label={copy.untilLabel} value={until} onChange={(value) => changeTime({ from, until: value })} />
           </>
         )}
       </List>
-      <SettingsFooter text="In dieser Zeit kommen keine Push-Nachrichten." message={messageFor('quiet')} />
+      <SettingsFooter text={copy.quietFooter} message={messageFor('quiet')} />
     </>
   )
 }
@@ -222,28 +230,28 @@ function Push({
 }) {
   const footer =
     push.support === 'needsInstall'
-      ? 'Für Push-Nachrichten die App zum Home-Bildschirm hinzufügen: Teilen-Symbol antippen, „Zum Home-Bildschirm hinzufügen“ wählen und die App von dort öffnen.'
+      ? copy.pushFooters.needsInstall
       : push.support === 'unsupported'
-        ? 'Dieser Browser unterstützt keine Push-Nachrichten.'
+        ? copy.pushFooters.unsupported
         : !push.available
-          ? 'Push ist auf diesem Server nicht eingerichtet.'
+          ? copy.pushFooters.unavailable
           : push.enabled
-            ? 'Dieses Gerät bekommt Erinnerungen, auch wenn die App geschlossen ist.'
-            : 'Ohne Push auf diesem Gerät kommen keine Nachrichten an.'
+            ? copy.pushFooters.enabled
+            : copy.pushFooters.disabled
   const on = push.available && push.enabled
   return (
     <>
-      <SettingsHeader>Dieses Gerät</SettingsHeader>
+      <SettingsHeader>{copy.deviceHeader}</SettingsHeader>
       <List inset>
         <Row>
           <Bell aria-hidden="true" />
           <RowLabel>
-            Push-Nachrichten
-            <p className="settings-summary">{on ? 'Aktiv auf diesem Gerät' : 'Aus'}</p>
+            {copy.pushTitle}
+            <p className="settings-summary">{on ? copy.pushActive : copy.off}</p>
           </RowLabel>
           <Switch
             slot="end"
-            aria-label="Push-Nachrichten"
+            aria-label={copy.pushTitle}
             checked={shown('push', on)}
             disabled={busy || !push.available}
             onCheckedChange={change}
@@ -251,7 +259,7 @@ function Push({
         </Row>
         {on && (
           <Row detail={false} disabled={busy} onClick={test}>
-            <RowLabel className="text-primary">Testnachricht senden</RowLabel>
+            <RowLabel className="text-primary">{copy.sendTest}</RowLabel>
           </Row>
         )}
       </List>
@@ -287,7 +295,7 @@ function Category({
       <Row lines={setting ? 'none' : undefined}>
         <RowLabel>
           {name}
-          <p className="settings-summary">{setting ? summarize(setting.timings, setting.weeklyOverdue) : 'Aus'}</p>
+          <p className="settings-summary">{setting ? summarize(setting.timings, setting.weeklyOverdue) : copy.off}</p>
         </RowLabel>
         <Switch
           slot="end"
@@ -305,7 +313,7 @@ function Category({
         <>
           <Row className="settings-detail">
             <RowLabel>
-              Erinnerung vor Fälligkeit
+              {copy.leadTimeLabel}
               <div className="day-chips">
                 {dayChips.map(({ days, label }) => {
                   const key = `day:${setting.id}:${days}`
@@ -325,10 +333,10 @@ function Category({
             </RowLabel>
           </Row>
           <Row className="settings-detail">
-            <RowLabel>Wöchentlich bei Überfälligem</RowLabel>
+            <RowLabel>{copy.weeklyOverdueLabel}</RowLabel>
             <Switch
               slot="end"
-              aria-label="Wöchentlich bei Überfälligem"
+              aria-label={copy.weeklyOverdueLabel}
               checked={shown(`weekly:${setting.id}`, setting.weeklyOverdue)}
               disabled={busy}
               onCheckedChange={(checked) => {

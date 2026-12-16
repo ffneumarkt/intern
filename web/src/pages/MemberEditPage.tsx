@@ -27,6 +27,7 @@ import { requiredMessage, showFirstInvalid } from '../components/required'
 import SetupLinkPanel from '../components/SetupLinkPanel'
 import { useDialogs } from '../components/useDialogs'
 import { ActionBar, BlockButton, ErrorText, Hint, NoAccess } from '../components/ui'
+import { content, format } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { useBusy } from '../useBusy'
@@ -37,7 +38,9 @@ const load = async () => {
   return { members, permissions, rights, categories }
 }
 
-const levelLabels: Record<Level | 'none', string> = { none: 'Keine', use: 'Verwendung', check: 'Prüfung', manage: 'Verwaltung' }
+const copy = content.admin.members
+const common = content.site.common
+const levelLabels: Record<Level | 'none', string> = copy.levels
 
 // One page for a new member (no id) and for an existing one.
 export default function MemberEditPage() {
@@ -47,14 +50,14 @@ export default function MemberEditPage() {
   const resource = useResource(load)
   const [issued, setIssued] = useState<{ token: string; name: string } | null>(null)
   return (
-    <Page title={memberId ? 'Mitglied' : 'Neues Mitglied'} back={paths.adminMembers}>
+    <Page title={memberId ? copy.editTitle : copy.newTitle} back={paths.adminMembers}>
       {!holds('members') ? (
         <NoAccess />
       ) : (
         <Loaded resource={resource}>
           {(data) => {
             const member = data.members.find((m) => m.id === memberId)
-            if (memberId && !member) return <p>Mitglied nicht gefunden.</p>
+            if (memberId && !member) return <p>{copy.notFound}</p>
             if (issued) return <SetupLinkPanel {...issued} onDone={() => (memberId ? setIssued(null) : navigate(paths.adminMembers))} />
             return member ? (
               <MemberDetails key={member.id} member={member} data={data} onChange={resource.reload} onIssued={(token) => setIssued({ token, name: member.name })} />
@@ -85,14 +88,14 @@ function useIdentity(member: Member | undefined, save: (name: string, email: str
       try {
         await save(name.trim(), email.trim())
       } catch (err) {
-        setError(err instanceof AdminRefusedError ? 'Nicht möglich. Ist die E-Mail-Adresse gültig und noch frei?' : 'Speichern fehlgeschlagen.')
+        setError(err instanceof AdminRefusedError ? copy.identityRefused : common.errors.saveFailed)
       }
     })
   const fields = (
     <>
       <List>
-        <Field label="Name" value={name} onChange={setName} required error={tried && !name.trim() ? requiredMessage : undefined} />
-        <Field label="E-Mail" type="email" autoComplete="off" autoCapitalize="off" value={email} onChange={setEmail} required error={tried && !email.trim() ? requiredMessage : undefined} />
+        <Field label={copy.nameLabel} value={name} onChange={setName} required error={tried && !name.trim() ? requiredMessage : undefined} />
+        <Field label={copy.emailLabel} type="email" autoComplete="off" autoCapitalize="off" value={email} onChange={setEmail} required error={tried && !email.trim() ? requiredMessage : undefined} />
       </List>
       <ErrorText>{error}</ErrorText>
     </>
@@ -110,7 +113,7 @@ function NewMember({ onIssued }: { onIssued(token: string, name: string): void }
       {fields}
       <ActionBar>
         <BlockButton disabled={busy} onClick={submit}>
-          Mitglied anlegen
+          {copy.createSubmit}
         </BlockButton>
       </ActionBar>
     </>
@@ -142,18 +145,18 @@ function MemberDetails({ member, data, onChange, onIssued }: DetailsProps) {
       await action()
       onChange()
     } catch (err) {
-      setError(err instanceof AdminRefusedError ? refusal : 'Speichern fehlgeschlagen.')
+      setError(err instanceof AdminRefusedError ? refusal : common.errors.saveFailed)
     }
   }
 
   const link = () =>
-    change(async () => onIssued((await issueSetupLink(member.id)).token), 'Mitglieder mit Rechten zuerst deaktivieren, dann gibt es einen Link.')
+    change(async () => onIssued((await issueSetupLink(member.id)).token), copy.setupLinkRefused)
 
   const toggleActive = async () => {
     const deactivate = !member.deactivated
-    const message = deactivate ? `${member.name} deaktivieren? Die Anmeldung wird sofort gesperrt.` : `${member.name} wieder aktivieren?`
-    if (!(await confirm({ message, confirmText: deactivate ? 'Deaktivieren' : 'Aktivieren', destructive: deactivate }))) return
-    await change(() => updateMember(member.id, { deactivated: deactivate }), 'Nicht möglich: Der letzte Verwalter der Mitglieder muss bleiben.')
+    const message = format(deactivate ? copy.deactivateConfirm : copy.reactivateConfirm, { name: member.name })
+    if (!(await confirm({ message, confirmText: deactivate ? copy.deactivate : copy.activateConfirmText, destructive: deactivate }))) return
+    await change(() => updateMember(member.id, { deactivated: deactivate }), copy.lastAdminRefused)
   }
 
   const levelOf = (categoryId: string) => data.permissions.find((p) => p.userId === member.id && p.categoryId === categoryId)
@@ -162,20 +165,20 @@ function MemberDetails({ member, data, onChange, onIssued }: DetailsProps) {
   return (
     <>
       {fields}
-      {saved && <Hint>Gespeichert.</Hint>}
+      {saved && <Hint>{common.status.saved}</Hint>}
       <BlockButton disabled={busy} onClick={submit}>
-        Speichern
+        {common.actions.save}
       </BlockButton>
       <ErrorText>{error}</ErrorText>
       <List>
-        <ListHeader>Berechtigungen</ListHeader>
+        <ListHeader>{copy.permissionsHeader}</ListHeader>
         {data.categories.map((c) => (
           <SelectField
             key={c.id}
             label={c.name}
             value={levelOf(c.id)?.level ?? 'none'}
             onChange={(value) =>
-              change(() => setPermission(member.id, c.id, levelOf(c.id), value === 'none' ? null : (value as Level)), 'Nicht möglich.')
+              change(() => setPermission(member.id, c.id, levelOf(c.id), value === 'none' ? null : (value as Level)), common.errors.notAllowed)
             }
           >
             {(Object.keys(levelLabels) as (Level | 'none')[]).map((level) => (
@@ -187,7 +190,7 @@ function MemberDetails({ member, data, onChange, onIssued }: DetailsProps) {
         ))}
       </List>
       <List>
-        <ListHeader>Verwaltung in der App</ListHeader>
+        <ListHeader>{copy.adminAreasHeader}</ListHeader>
         {allAreas.map((area) => (
           <CheckboxField
             key={area}
@@ -196,20 +199,17 @@ function MemberDetails({ member, data, onChange, onIssued }: DetailsProps) {
             onChange={(on) => {
               const right = rightOf(area)
               if (on === (right !== undefined)) return
-              void change(
-                () => (on ? grantArea(member.id, area) : revokeArea(right!.id)),
-                'Nicht möglich: Der letzte Verwalter der Mitglieder muss bleiben.',
-              )
+              void change(() => (on ? grantArea(member.id, area) : revokeArea(right!.id)), copy.lastAdminRefused)
             }}
           />
         ))}
       </List>
-      <Hint>Wer Mitglieder verwalten darf, kann sich selbst jedes Recht geben.</Hint>
+      <Hint>{copy.membersAdminHint}</Hint>
       <BlockButton fill="outline" onClick={link}>
-        Neuer Einrichtungslink
+        {copy.newSetupLink}
       </BlockButton>
       <BlockButton color={member.deactivated ? undefined : 'danger'} fill="clear" onClick={toggleActive}>
-        {member.deactivated ? 'Wieder aktivieren' : 'Deaktivieren'}
+        {member.deactivated ? copy.reactivate : copy.deactivate}
       </BlockButton>
     </>
   )

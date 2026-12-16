@@ -4,6 +4,7 @@ import { listCheckTypes } from '../api/material'
 import CheckTypeForm from '../components/CheckTypeForm'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
+import { content } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { useResource } from '../useResource'
@@ -15,8 +16,9 @@ export default function CheckTypeEditPage() {
   const { can } = useSession()
   const navigate = useNavigate()
   const resource = useResource(listCheckTypes)
+  const copy = content.material.manage.checkTypeForm
   return (
-    <Page title={checkTypeId ? 'Prüfart bearbeiten' : 'Neue Prüfart'} back={paths.manageCategory(presetCategory ?? '', 'checkTypes')}>
+    <Page title={checkTypeId ? copy.editTitle : copy.newTitle} back={paths.manageCategory(presetCategory ?? '', 'checkTypes')}>
       <Loaded resource={resource}>
         {(checkTypes) => {
           const checkType = checkTypes.find((t) => t.id === checkTypeId)

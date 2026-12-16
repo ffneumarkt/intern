@@ -6,6 +6,7 @@ import { List } from '@/components/ui/list'
 import { useState } from 'react'
 import { Field, SelectField } from '../components/Field'
 import type { TransportSettings } from '../api/transport'
+import { content, format } from '../content'
 import { useBusy } from '../useBusy'
 import {
   buildTrips,
@@ -28,20 +29,21 @@ import './transportDocument.css'
 
 const emptyAddress: Address = { name: '', street: '', postalCode: '', town: '' }
 
+const copy = content.transport
 const addressFieldLabels: Record<keyof Address, string> = {
-  name: 'Name',
-  street: 'Straße und Hausnummer',
-  postalCode: 'PLZ',
-  town: 'Ort',
+  name: copy.addressFields.name,
+  street: copy.addressFields.street,
+  postalCode: copy.addressFields.postalCode,
+  town: copy.addressFields.town,
 }
 
 const pad = (value: number) => `${value}`.padStart(2, '0')
 
 const fileName = (date: Date) =>
-  `Befoerderungspapier_${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}.pdf`
+  `${copy.pdf.filePrefix}_${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(date.getHours())}${pad(date.getMinutes())}.pdf`
 
 const documentTitle = (date: Date) =>
-  `Beförderungspapier ${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  `${copy.pdf.titlePrefix} ${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 
 // Whether the OS can share a PDF file (the share sheet of iOS and Android). The installed iOS app cannot open
 // a PDF in a new tab, so there the PDF is shared instead.
@@ -79,12 +81,16 @@ function Gauge({ count, config }: { count: number | null; config: TransportConfi
   return (
     <div className="td-gauge" aria-live="polite">
       <p className="td-gauge-text">
-        <span>{count ? `${count} Flaschen à ${config.cylinder.label} l = ${formatTenths(tenths)} l` : 'Keine Flaschen'}</span>
         <span>
-          <strong>{formatTenths(tenths)}</strong> von {config.pointsLimit} Punkten
+          {count
+            ? format(copy.count.gaugeSummary, { count, cylinder: config.cylinder.label, litres: formatTenths(tenths) })
+            : copy.count.gaugeEmpty}
+        </span>
+        <span>
+          <strong>{formatTenths(tenths)}</strong> {format(copy.count.pointsOf, { limit: config.pointsLimit })}
         </span>
       </p>
-      <div className="td-gauge-track" role="meter" aria-label="Punkte" aria-valuemin={0} aria-valuemax={config.pointsLimit} aria-valuenow={tenths / 10}>
+      <div className="td-gauge-track" role="meter" aria-label={copy.count.meterAria} aria-valuemin={0} aria-valuemax={config.pointsLimit} aria-valuenow={tenths / 10}>
         <div className="td-gauge-fill" data-level={level} style={{ width: `${Math.min(share, 1) * 100}%` }} />
       </div>
     </div>
@@ -117,7 +123,7 @@ function PartyFields({ role, label, suffix, party, onChange, options, fieldError
         (Object.keys(addressFieldLabels) as (keyof Address)[]).map((field) => (
           <Field
             key={field}
-            label={`${addressFieldLabels[field]} (${suffix})`}
+            label={format(copy.addressFields.withSuffix, { label: addressFieldLabels[field], suffix })}
             value={party.other[field]}
             error={party.other[field] ? fieldErrors[`${role}.${field}`] : undefined}
             onChange={(value) => onChange({ ...party, other: { ...party.other, [field]: value.slice(0, MAX_FIELD_LENGTH + 20) } })}
@@ -142,13 +148,16 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
   const options: { value: PartyChoice; label: string }[] = [
     { value: 'station', label: stationLabel },
     ...(config.fillingStation ? [{ value: 'fillingStation' as const, label: config.fillingStation.name }] : []),
-    { value: 'other', label: 'Andere Adresse' },
+    { value: 'other', label: copy.route.otherAddress },
   ]
 
   const stop = (party: Party) => {
     const address = resolveParty(party, config)
     const name = address?.name.trim()
-    return { name: name || '–', details: address ? [address.street.trim(), `${address.postalCode} ${address.town}`.trim()].filter(Boolean).join(', ') : '' }
+    return {
+      name: name || content.site.common.status.emptyDash,
+      details: address ? [address.street.trim(), `${address.postalCode} ${address.town}`.trim()].filter(Boolean).join(', ') : '',
+    }
   }
   const from = stop(sender)
   const to = stop(recipient)
@@ -161,9 +170,7 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
 
   const failed = (error: unknown) =>
     setDownloadError(
-      error instanceof Error && error.name === 'AddressTooLongError'
-        ? 'Eine Adresse ist zu lang für das Formular. Bitte kürzen.'
-        : 'PDF konnte nicht erstellt werden. Bitte Verbindung prüfen und erneut versuchen.',
+      error instanceof Error && error.name === 'AddressTooLongError' ? copy.pdf.addressTooLong : copy.pdf.createFailed,
     )
 
   const makePdf = async () => {
@@ -227,7 +234,7 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
     else void open()
   }
 
-  const errors = [...result.formErrors, ...(Object.keys(result.fieldErrors).length > 0 ? ['Adressfelder prüfen.'] : [])]
+  const errors = [...result.formErrors, ...(Object.keys(result.fieldErrors).length > 0 ? [copy.validation.checkAddressFields] : [])]
 
   return (
     <form
@@ -238,15 +245,15 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
       }}
       noValidate
     >
-      <section className="ui-card" aria-label="Fahrt">
+      <section className="ui-card" aria-label={copy.route.sectionAria}>
         <div className="td-route-head">
-          <h2>Fahrt</h2>
+          <h2>{copy.route.heading}</h2>
           <span className="ui-pill">
             <Repeat aria-hidden="true" />
-            Hin und zurück
+            {copy.route.roundTripPill}
           </span>
         </div>
-        <ol className="td-route" aria-label="Route">
+        <ol className="td-route" aria-label={copy.route.listAria}>
           {[from, to].map((place, index) => (
             <li className="td-stop" key={index}>
               <div>
@@ -259,11 +266,11 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
 
         <div className="td-count">
           <div className="td-stepper">
-            <Button type="button" variant="ghost" className="td-step" aria-label="Eine Flasche weniger" disabled={(parseCount(outboundCount) ?? 0) === 0} onClick={() => step(-1)}>
+            <Button type="button" variant="ghost" className="td-step" aria-label={copy.count.decreaseAria} disabled={(parseCount(outboundCount) ?? 0) === 0} onClick={() => step(-1)}>
               <Minus aria-hidden="true" />
             </Button>
             <label className="td-count-field">
-              <span className="td-count-label">{`Anzahl Flaschen à ${config.cylinder.label} l`}</span>
+              <span className="td-count-label">{format(copy.count.label, { cylinder: config.cylinder.label })}</span>
               <Input
                 className="td-count-input"
                 type="number"
@@ -274,7 +281,7 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
                 onChange={(e) => setOutboundCount(e.target.value)}
               />
             </label>
-            <Button type="button" variant="ghost" className="td-step" aria-label="Eine Flasche mehr" onClick={() => step(1)}>
+            <Button type="button" variant="ghost" className="td-step" aria-label={copy.count.increaseAria} onClick={() => step(1)}>
               <Plus aria-hidden="true" />
             </Button>
           </div>
@@ -284,17 +291,17 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
 
       <details className="td-details">
         <summary>
-          <span>Abweichende Route</span>
+          <span>{copy.route.detailsHeading}</span>
           <ChevronRight className="td-details-chevron" aria-hidden="true" />
         </summary>
         <div>
             <List>
-              <PartyFields role="sender" label="Absender" suffix="Absender" party={sender} onChange={setSender} options={options} fieldErrors={result.fieldErrors} />
-              <PartyFields role="recipient" label="Empfänger" suffix="Empfänger" party={recipient} onChange={setRecipient} options={options} fieldErrors={result.fieldErrors} />
-              <Field label="Anzahl Flaschen zurück" type="number" inputMode="numeric" autoComplete="off" value={state.returnCount} onChange={setReturnCountOverride} />
+              <PartyFields role="sender" label={copy.route.senderLabel} suffix={copy.route.senderLabel} party={sender} onChange={setSender} options={options} fieldErrors={result.fieldErrors} />
+              <PartyFields role="recipient" label={copy.route.recipientLabel} suffix={copy.route.recipientLabel} party={recipient} onChange={setRecipient} options={options} fieldErrors={result.fieldErrors} />
+              <Field label={copy.route.returnCountLabel} type="number" inputMode="numeric" autoComplete="off" value={state.returnCount} onChange={setReturnCountOverride} />
             </List>
             <p className="td-return-total">{returnSummary(parseCount(state.returnCount), config)}</p>
-            <p className="td-hint text-muted-foreground">Die Rückfahrt übernimmt die Anzahl der Hinfahrt, bis sie geändert wird. 0, wenn keine Flaschen zurückkommen.</p>
+            <p className="td-hint text-muted-foreground">{copy.route.returnHint}</p>
         </div>
       </details>
 
@@ -315,8 +322,8 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
         </div>
       )}
 
-      <section className="ui-card" aria-label="Vor der Fahrt">
-        <h2 className="td-checklist-title">Vor der Fahrt</h2>
+      <section className="ui-card" aria-label={copy.checklist.heading}>
+        <h2 className="td-checklist-title">{copy.checklist.heading}</h2>
         <ul className="td-checklist">
           {checklist.map((item) => (
             <li key={item}>
@@ -327,15 +334,12 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
         </ul>
       </section>
 
-      <p className="ui-hint">
-        Dieses Werkzeug ist ein Hilfsmittel. Die Verantwortung für die ordnungsgemäße Beförderung bleibt beim Feuerwehrkommandanten. Grundlage: OÖ LFV Formular 1.5.016 und ÖBFV-Richtlinie KS-19. Nicht für Einsatz- und
-        Übungsfahrten (ADR 1.1.3.1 d) und nicht für Flaschen in fixen Halterungen der Normbeladung.
-      </p>
+      <p className="ui-hint">{copy.disclaimer}</p>
 
       <div className="ui-actions">
         <BlockButton type="submit" disabled={!result.valid || busy} aria-describedby={errors.length > 0 ? 'td-problems' : undefined}>
           {ready ? <Share aria-hidden="true" /> : <FileText aria-hidden="true" />}
-          {busy ? 'PDF wird erstellt …' : ready ? 'PDF teilen' : sharing ? 'PDF erstellen' : 'PDF öffnen'}
+          {busy ? copy.actions.creating : ready ? copy.actions.share : sharing ? copy.actions.prepare : copy.actions.open}
         </BlockButton>
       </div>
     </form>
@@ -343,7 +347,12 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
 }
 
 function returnSummary(count: number | null, config: TransportConfig): string {
-  if (count === null) return 'Anzahl der Rückfahrt eingeben.'
-  if (count === 0) return 'Keine Flaschen auf der Rückfahrt.'
-  return `Rückfahrt: ${count} Flaschen à ${config.cylinder.label} l = ${formatTenths(totalTenths(count, config.cylinder))} Punkte (max. ${config.pointsLimit})`
+  if (count === null) return copy.returnSummary.missing
+  if (count === 0) return copy.returnSummary.none
+  return format(copy.returnSummary.summary, {
+    count,
+    cylinder: config.cylinder.label,
+    points: formatTenths(totalTenths(count, config.cylinder)),
+    limit: config.pointsLimit,
+  })
 }

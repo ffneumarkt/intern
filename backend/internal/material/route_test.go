@@ -3,6 +3,7 @@ package material_test
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -170,4 +171,92 @@ func TestDueRouteCarriesTheLocationOfAnItem(t *testing.T) {
 
 	runDue(t, app, dueCase{name: "location of the item", as: w.Use, status: 200,
 		contains: []string{`"locationId":"` + rlf.Id + `"`}})
+}
+
+func TestDueRouteCarriesTheVariantOfAnItem(t *testing.T) {
+	app := testenv.New(t)
+	w := testenv.Seed(t, app)
+	w.CategoryA.Set("variants", material.MaskVariants())
+	if err := app.Save(w.CategoryA); err != nil {
+		t.Fatal(err)
+	}
+	w.ItemA.Set("variant", material.Variant5Point)
+	if err := app.Save(w.ItemA); err != nil {
+		t.Fatal(err)
+	}
+
+	runDue(t, app, dueCase{name: "variant of the item", as: w.Use, status: 200,
+		contains: []string{`"variant":"5-Punkt"`}})
+}
+
+func TestPutCategoryGoalsReplacesAtomically(t *testing.T) {
+	app := testenv.New(t)
+	w := testenv.Seed(t, app)
+	w.CategoryA.Set("variants", material.MaskVariants())
+	if err := app.Save(w.CategoryA); err != nil {
+		t.Fatal(err)
+	}
+	rlf := newLocation(t, app, "RLF")
+	last := newLocation(t, app, "LAST")
+
+	put := func(name string, as *core.Record, categoryID, body string, status int) {
+		t.Helper()
+		headers := map[string]string{"Content-Type": "application/json"}
+		if as != nil {
+			headers["Authorization"] = testenv.Token(t, as)
+		}
+		s := tests.ApiScenario{
+			Name:                  name,
+			Method:                "PUT",
+			URL:                   "/api/material/categories/" + categoryID + "/goals",
+			Body:                  strings.NewReader(body),
+			Headers:               headers,
+			ExpectedStatus:        status,
+			ExpectedContent:       []string{""},
+			DisableTestAppCleanup: true,
+			TestAppFactory:        func(testing.TB) *tests.TestApp { return app },
+			BeforeTestFunc:        registerRoutes,
+		}
+		s.Test(t)
+	}
+
+	validBody := `{"goals":[{"locationId":"` + rlf.Id + `","variant":"5-Punkt","target":7},{"locationId":"` + rlf.Id + `","variant":"2-Punkt","target":7},{"locationId":"` + last.Id + `","variant":"5-Punkt","target":3}]}`
+
+	put("anonymous rejected", nil, w.CategoryA.Id, validBody, 401)
+	put("use forbidden", w.Use, w.CategoryA.Id, validBody, 403)
+	put("check forbidden", w.Check, w.CategoryA.Id, validBody, 403)
+	put("manage of other category forbidden", w.Mixed, w.CategoryA.Id, validBody, 403)
+	put("missing goals rejected", w.Manage, w.CategoryA.Id, `{}`, 400)
+	put("negative target rejected", w.Manage, w.CategoryA.Id, `{"goals":[{"locationId":"`+rlf.Id+`","variant":"5-Punkt","target":-1}]}`, 400)
+	put("duplicate entry rejected", w.Manage, w.CategoryA.Id,
+		`{"goals":[{"locationId":"`+rlf.Id+`","variant":"5-Punkt","target":5},{"locationId":"`+rlf.Id+`","variant":"5-Punkt","target":7}]}`, 400)
+
+	// Manage creates three goals in one request.
+	put("manage saves goals", w.Manage, w.CategoryA.Id, validBody, 204)
+	if n, err := app.CountRecords("stock_goals", dbx.HashExp{"category": w.CategoryA.Id}); err != nil || n != 3 {
+		t.Fatalf("saved goals = %d (err %v), want 3", n, err)
+	}
+
+	// A request with one valid change and one invalid goal rolls back completely.
+	badMixed := `{"goals":[{"locationId":"` + rlf.Id + `","variant":"5-Punkt","target":9},{"locationId":"missing-loc","variant":"2-Punkt","target":4}]}`
+	put("invalid goal rolls back transaction", w.Manage, w.CategoryA.Id, badMixed, 400)
+	rlf5, err := app.FindFirstRecordByFilter("stock_goals", "category = {:c} && location = {:l} && variant = {:v}",
+		dbx.Params{"c": w.CategoryA.Id, "l": rlf.Id, "v": "5-Punkt"})
+	if err != nil || rlf5.GetInt("target") != 7 {
+		t.Fatalf("rlf 5-Punkt after rollback = %v (err %v), want 7", rlf5, err)
+	}
+	if n, err := app.CountRecords("stock_goals", dbx.HashExp{"category": w.CategoryA.Id}); err != nil || n != 3 {
+		t.Fatalf("goals count after rollback = %d (err %v), want 3", n, err)
+	}
+
+	// Updating one goal and omitting/zeroing others updates and deletes atomically.
+	updateBody := `{"goals":[{"locationId":"` + rlf.Id + `","variant":"5-Punkt","target":8},{"locationId":"` + last.Id + `","variant":"5-Punkt","target":0}]}`
+	put("manage updates and removes goals", w.Manage, w.CategoryA.Id, updateBody, 204)
+	remaining, err := app.FindAllRecords("stock_goals", dbx.HashExp{"category": w.CategoryA.Id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(remaining) != 1 || remaining[0].GetString("location") != rlf.Id || remaining[0].GetString("variant") != "5-Punkt" || remaining[0].GetInt("target") != 8 {
+		t.Fatalf("remaining goals = %+v, want single RLF 5-Punkt=8", remaining)
+	}
 }

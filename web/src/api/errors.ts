@@ -1,4 +1,5 @@
 import { ClientResponseError } from 'pocketbase'
+import { content } from '../content'
 
 // Failures the screens explain to the user.
 export class BarcodeTakenError extends Error {}
@@ -24,7 +25,7 @@ export class WrongPasswordError extends Error {}
 // The server's rate limit answered, which says nothing about the password.
 export class TooManyAttemptsError extends Error {}
 
-export const tooManyAttemptsMessage = 'Zu viele Versuche. Bitte eine Minute warten.'
+export const tooManyAttemptsMessage = content.site.common.errors.tooManyAttempts
 
 export function explainRateLimit(err: unknown): unknown {
   return err instanceof ClientResponseError && err.status === 429 ? new TooManyAttemptsError() : err

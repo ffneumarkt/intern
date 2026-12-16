@@ -8,6 +8,7 @@ import Measurements, { type Readings } from '../components/Measurements'
 import { showFirstInvalid } from '../components/required'
 import Page from '../components/Page'
 import { useGoBack } from '../components/useGoBack'
+import { content } from '../content'
 import { leakReadingProblem, measurementsPass } from '../material/measurements'
 import { paths } from '../routes'
 import { futureDateMessage, isFuture, today } from '../today'
@@ -44,8 +45,12 @@ export default function RecordCheckPage() {
   const { busy, once } = useBusy()
 
 
+  const copy = content.material.recordCheck
+  const results = content.material.checkResults
+  const common = content.site.common
+
   return (
-    <Page title="Prüfung erfassen" back={fromList ? paths.dueList : paths.item(itemId)}>
+    <Page title={copy.title} back={fromList ? paths.dueList : paths.item(itemId)}>
       <Loaded resource={resource}>
         {({ items, checkTypes, locations }) => {
           const item = items.find((i) => i.id === itemId)
@@ -65,14 +70,14 @@ export default function RecordCheckPage() {
             }
             if (measured && (readings.start === null || readings.end === null || readings.opening === null)) {
               setTriedSave(true)
-              setError('Bitte alle Messwerte eintragen.')
+              setError(copy.missingReadings)
               showFirstInvalid()
               return
             }
             // A reading no mask could give (the pressure further from 0 after 60 s than at the start).
             if (measured && readings.start !== null && readings.end !== null && leakReadingProblem(readings.start, readings.end)) {
               setTriedSave(true)
-              setError('Bitte die Messwerte prüfen.')
+              setError(copy.invalidReadings)
               showFirstInvalid()
               return
             }
@@ -99,7 +104,7 @@ export default function RecordCheckPage() {
               if (!fromList) navigate(paths.item(itemId))
               else goBack()
             } catch {
-              setError('Speichern fehlgeschlagen.')
+              setError(common.errors.saveFailed)
             }
           }
 
@@ -107,19 +112,19 @@ export default function RecordCheckPage() {
             <>
               <Hint><strong>{item?.name}</strong></Hint>
               <List>
-                <SelectField label="Prüfart" value={checkTypeId} onChange={setSelectedType}>
+                <SelectField label={copy.checkTypeLabel} value={checkTypeId} onChange={setSelectedType}>
                   {types.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
                     </option>
                   ))}
                 </SelectField>
-                <Field label="Datum" type="date" max={today()} value={date} onChange={setDate} />
+                <Field label={copy.dateLabel} type="date" max={today()} value={date} onChange={setDate} />
               </List>
               {measured && <Measurements key={`${checkTypeId}:${readingsKey}`} onChange={setReadings} showErrors={triedSave} />}
               <List>
                 <SelectField
-                  label="Ergebnis"
+                  label={copy.resultLabel}
                   value={shownResult}
                   valueClassName={
                     shownResult === 'passed'
@@ -133,12 +138,12 @@ export default function RecordCheckPage() {
                     setResultPicked(true)
                   }}
                 >
-                  <option value="passed">Bestanden</option>
-                  <option value="defect">Mangel</option>
-                  <option value="retired">Ausgeschieden</option>
+                  <option value="passed">{results.passed}</option>
+                  <option value="defect">{results.defect}</option>
+                  <option value="retired">{results.retired}</option>
                 </SelectField>
                 {shownResult === 'passed' && (
-                  <SelectField label="Standort" value={chosenLocation} onChange={setLocationId}>
+                  <SelectField label={copy.locationLabel} value={chosenLocation} onChange={setLocationId}>
                     {locations.map((l) => (
                       <option key={l.id} value={l.id}>
                         {l.name}
@@ -146,12 +151,12 @@ export default function RecordCheckPage() {
                     ))}
                   </SelectField>
                 )}
-                <TextAreaField label="Notiz" value={note} onChange={setNote} />
+                <TextAreaField label={copy.noteLabel} value={note} onChange={setNote} />
               </List>
               {error && <ErrorText>{error}</ErrorText>}
               <ActionBar>
                 <BlockButton color="check" disabled={busy} onClick={() => once(save)}>
-                  Speichern
+                  {common.actions.save}
                 </BlockButton>
               </ActionBar>
             </>

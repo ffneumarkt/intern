@@ -4,6 +4,7 @@ import { listMembers } from '../api/admin'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { ActionBar, BlockButton, NoAccess } from '../components/ui'
+import { content } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { useResource } from '../useResource'
@@ -11,8 +12,9 @@ import { useResource } from '../useResource'
 export default function MembersPage() {
   const { holds } = useSession()
   const resource = useResource(listMembers)
+  const copy = content.admin.members
   return (
-    <Page title="Mitglieder" back={paths.admin} onRefresh={resource.reload}>
+    <Page title={copy.title} back={paths.admin} onRefresh={resource.reload}>
       {!holds('members') ? (
         <NoAccess />
       ) : (
@@ -28,7 +30,7 @@ export default function MembersPage() {
                     </RowLabel>
                     {m.deactivated && (
                       <span className="ui-pill" data-tone="muted" slot="end">
-                        Deaktiviert
+                        {copy.deactivatedPill}
                       </span>
                     )}
                   </Row>
@@ -37,7 +39,7 @@ export default function MembersPage() {
               <ActionBar>
                 <BlockButton routerLink={paths.adminMemberNew}>
                   <Plus aria-hidden="true" />
-                  Neues Mitglied
+                  {copy.newButton}
                 </BlockButton>
               </ActionBar>
             </>

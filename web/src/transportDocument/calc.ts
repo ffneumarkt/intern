@@ -1,3 +1,5 @@
+import { content, format } from "../content";
+
 // All quantities are integers in tenths of a litre (6,8 l = 68) so that sums stay exact.
 // For transport category 3 one litre equals one point (ADR 1.1.3.6), so points share that unit.
 
@@ -103,10 +105,14 @@ export const resolveParty = (party: Party, config: TransportConfig): Address | n
 };
 
 const normalise = (address: Address): string =>
-    formatAddressLine(address).toLocaleLowerCase("de-AT").replace(/\s+/g, " ");
+    formatAddressLine(address).toLocaleLowerCase(content.site.app.locale).replace(/\s+/g, " ");
 
 const limitMessage = (tripLabel: string, tenths: number, pointsLimit: number): string =>
-    `${tripLabel}: Mehr als ${pointsLimit} Punkte (${formatTenths(tenths)} Punkte). Ladung auf mehrere Fahrten aufteilen.`;
+    format(content.transport.validation.limitExceeded, {
+        trip: tripLabel,
+        limit: pointsLimit,
+        points: formatTenths(tenths),
+    });
 
 const validateFreeText = (
     role: "sender" | "recipient",
@@ -121,11 +127,11 @@ const validateFreeText = (
         const unprintable = findUnprintableChar(value);
         let message: string | null = null;
         if (value === "") {
-            message = "Feld ausfüllen.";
+            message = content.transport.validation.fieldRequired;
         } else if (value.length > MAX_FIELD_LENGTH) {
-            message = `Maximal ${MAX_FIELD_LENGTH} Zeichen.`;
+            message = format(content.transport.validation.maxLength, { max: MAX_FIELD_LENGTH });
         } else if (unprintable) {
-            message = `Zeichen „${unprintable}“ kann nicht gedruckt werden.`;
+            message = format(content.transport.validation.unprintableChar, { char: unprintable });
         }
         if (message) {
             fieldErrors[`${role}.${field}`] = message;
@@ -139,11 +145,11 @@ export const validate = (state: FormState, config: TransportConfig): ValidationR
 
     const outbound = parseCount(state.outboundCount);
     if (outbound === null || outbound === 0) {
-        formErrors.push("Anzahl der Flaschen eingeben.");
+        formErrors.push(content.transport.validation.countRequired);
     } else {
         const tenths = totalTenths(outbound, config.cylinder);
         if (exceedsLimit(tenths, config.pointsLimit)) {
-            formErrors.push(limitMessage("Hinfahrt", tenths, config.pointsLimit));
+            formErrors.push(limitMessage(content.transport.validation.outboundLabel, tenths, config.pointsLimit));
         }
     }
 
@@ -151,26 +157,26 @@ export const validate = (state: FormState, config: TransportConfig): ValidationR
     // An invalid outbound count already produced a message; the return count usually just mirrors it.
     if (inbound === null) {
         if (outbound !== null && outbound > 0) {
-            formErrors.push("Anzahl der Flaschen für die Rückfahrt eingeben (0, wenn keine Flaschen zurückkommen).");
+            formErrors.push(content.transport.validation.returnCountRequired);
         }
     } else {
         const tenths = totalTenths(inbound, config.cylinder);
         if (exceedsLimit(tenths, config.pointsLimit)) {
-            formErrors.push(limitMessage("Rückfahrt", tenths, config.pointsLimit));
+            formErrors.push(limitMessage(content.transport.validation.returnLabel, tenths, config.pointsLimit));
         }
     }
 
     const sender = resolveParty(state.sender, config);
     const recipient = resolveParty(state.recipient, config);
     if (!sender || !recipient) {
-        formErrors.push("Keine Füllstelle konfiguriert. Bitte „Andere Adresse“ wählen.");
+        formErrors.push(content.transport.validation.noFillingStation);
     }
 
     validateFreeText("sender", state.sender, fieldErrors);
     validateFreeText("recipient", state.recipient, fieldErrors);
 
     if (sender && recipient && normalise(sender) === normalise(recipient)) {
-        formErrors.push("Absender und Empfänger müssen verschieden sein.");
+        formErrors.push(content.transport.validation.sameParties);
     }
 
     return {

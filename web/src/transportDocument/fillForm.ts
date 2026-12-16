@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { content, format } from "../content";
 import { formatAddressLine, formatTenths, type Trip } from "./calc";
 import {
     FONT_SIZE,
@@ -12,7 +13,7 @@ const black = rgb(0, 0, 0);
 
 export class AddressTooLongError extends Error {
     constructor(address: string) {
-        super(`Adresse passt nicht in das Formular: ${address}`);
+        super(format(content.transport.pdf.addressTooLongError, { address }));
         this.name = "AddressTooLongError";
     }
 }

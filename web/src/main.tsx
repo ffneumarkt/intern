@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 
+import './theme/tokens.css'
 import './theme/tailwind.css'
 import './theme/variables.css'
 import './theme/ui.css'

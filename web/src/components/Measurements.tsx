@@ -1,6 +1,7 @@
 import { AppButton } from './ui'
 import { List, ListHeader } from '@/components/ui/list'
 import { useEffect, useRef, useState } from 'react'
+import { content, format } from '../content'
 import {
   formatMbar,
   leakLimitMbar,
@@ -44,9 +45,11 @@ export default function Measurements({ onChange, showErrors }: { onChange(readin
     report.current({ start, end, opening })
   }, [start, end, opening])
 
+  const copy = content.material.measurements
+
   // What is wrong with a reading, once the user has tried to save: empty, or not a number.
   const problem = (text: string, value: number | null) =>
-    !showErrors || value !== null ? undefined : text.trim() === '' ? requiredMessage : 'Bitte eine Zahl eintragen.'
+    !showErrors || value !== null ? undefined : text.trim() === '' ? requiredMessage : content.site.common.validation.numberRequired
 
   // A reading no mask could give is refused at once, not only after Speichern.
   const impossible = start !== null && end !== null ? leakReadingProblem(start, end) : null
@@ -56,48 +59,50 @@ export default function Measurements({ onChange, showErrors }: { onChange(readin
   return (
     <>
       <List>
-        <ListHeader>Dichtprüfung</ListHeader>
-        <ListNote>−10 mbar → höchstens {leakLimitMbar} mbar in {leakSeconds} s, trocken</ListNote>
-        <Field label="Startdruck (mbar)" value={startText} autoComplete="off" autoCapitalize="off" onChange={setStartText} required error={problem(startText, start)} />
+        <ListHeader>{copy.leakHeader}</ListHeader>
+        <ListNote>{format(copy.leakSpec, { limit: leakLimitMbar, seconds: leakSeconds })}</ListNote>
+        <Field label={copy.startPressureLabel} value={startText} autoComplete="off" autoCapitalize="off" onChange={setStartText} required error={problem(startText, start)} />
         <div className="ui-countdown">
           {(countdown.running || countdown.done) && (
             <div role="timer" className="ui-countdown-time" data-done={countdown.done}>
-              {countdown.remaining} s
+              {format(copy.remainingSeconds, { seconds: countdown.remaining })}
             </div>
           )}
-          {countdown.done && <ListNote>Zeit abgelaufen: Druck jetzt ablesen.</ListNote>}
+          {countdown.done && <ListNote>{copy.countdownDone}</ListNote>}
           {countdown.running || countdown.done ? (
             <div className="ui-countdown-buttons">
               <AppButton expand="block" fill="outline" onClick={countdown.start}>
-                Neu starten
+                {copy.restartCountdown}
               </AppButton>
               <AppButton expand="block" fill="outline" color="medium" onClick={countdown.reset}>
-                Beenden
+                {copy.stopCountdown}
               </AppButton>
             </div>
           ) : (
             <AppButton expand="block" disabled={start === null} onClick={countdown.start}>
-              {leakSeconds} s starten
+              {format(copy.startCountdown, { seconds: leakSeconds })}
             </AppButton>
           )}
         </div>
-        <Field label={`Druck nach ${leakSeconds} s (mbar)`} value={endText} autoComplete="off" autoCapitalize="off" onChange={setEndText} required error={problem(endText, end) ?? impossible ?? undefined} />
+        <Field label={format(copy.endPressureLabel, { seconds: leakSeconds })} value={endText} autoComplete="off" autoCapitalize="off" onChange={setEndText} required error={problem(endText, end) ?? impossible ?? undefined} />
         {loss !== null && (
           <ListNote tone={leakOk(loss) ? 'ok' : 'bad'}>
-            {leakOk(loss) ? `Verlust ${formatMbar(loss)} mbar ✓` : `Verlust ${formatMbar(loss)} mbar: mehr als ${leakLimitMbar} mbar`}
+            {leakOk(loss)
+              ? format(copy.leakOk, { loss: formatMbar(loss) })
+              : format(copy.leakTooHigh, { loss: formatMbar(loss), limit: leakLimitMbar })}
           </ListNote>
         )}
       </List>
 
       <List>
-        <ListHeader>Öffnungsdruck Ausatemventil</ListHeader>
-        <ListNote>4,2–6,0 mbar bei 10 l/min (EN 137)</ListNote>
-        <Field label="Öffnungsdruck (mbar)" inputMode="decimal" value={openingText} autoComplete="off" autoCapitalize="off" onChange={setOpeningText} required error={problem(openingText, opening)} />
+        <ListHeader>{copy.openingHeader}</ListHeader>
+        <ListNote>{copy.openingSpec}</ListNote>
+        <Field label={copy.openingPressureLabel} inputMode="decimal" value={openingText} autoComplete="off" autoCapitalize="off" onChange={setOpeningText} required error={problem(openingText, opening)} />
         {opening !== null && (
           <ListNote tone={openingMessage === null ? 'ok' : 'bad'}>
             {openingMessage === null
-              ? `Öffnungsdruck ${formatMbar(opening)} mbar ✓`
-              : `Öffnungsdruck ${formatMbar(opening)} mbar: ${openingMessage}`}
+              ? format(copy.openingOk, { value: formatMbar(opening) })
+              : format(copy.openingBad, { value: formatMbar(opening), reason: openingMessage })}
           </ListNote>
         )}
       </List>

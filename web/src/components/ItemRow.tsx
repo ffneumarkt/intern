@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Row, RowLabel } from '@/components/ui/list'
 import type { Item } from '../api/material'
+import { content } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import DueStateBadge from './DueStateBadge'
@@ -31,15 +32,16 @@ export default function ItemRow({
   const subtitle = (
     <p>
       {categoryName ? `${categoryName} · ` : ''}
-      {retired ? 'Ausgeschieden' : next ? `${next.label}: ${next.date}` : ''}
-      {item.status === 'defective' ? ' · Mangel' : ''}
+      {item.variant ? `${item.variant} · ` : ''}
+      {retired ? content.material.itemStatus.retired : next ? `${next.label}: ${next.date}` : ''}
+      {item.status === 'defective' ? ` · ${content.material.itemRow.defectSuffix}` : ''}
       {locationName ? ` · ${locationName}` : ''}
     </p>
   )
 
   const badge = grouped ? null : retired ? (
     <span className="ui-pill" data-tone="muted" slot="end">
-      Ausgeschieden
+      {content.material.itemStatus.retired}
     </span>
   ) : (
     <DueStateBadge state={item.dueState} />
@@ -83,7 +85,7 @@ export default function ItemRow({
         className="item-row-check"
         onClick={() => navigate(paths.recordCheckFromList(item.id))}
       >
-        Prüfen
+        {content.material.itemRow.checkAction}
       </AppButton>
     </Row>
   )

@@ -1,9 +1,9 @@
 // Test data, the former UI sketch: Maske 01–06 and LA 01–02 in two categories.
-import type { Category, CheckType, Due, HistoryEntry, Item, Location } from '../api/material'
+import type { Category, CheckType, Due, HistoryEntry, Item, Location, StockGoal } from '../api/material'
 import type { DueState } from '../components/DueStateBadge'
 
 const categories: Category[] = [
-  { id: 'masken', name: 'Atemschutzmasken', maxServiceLifeYears: 15 },
+  { id: 'masken', name: 'Atemschutzmasken', maxServiceLifeYears: 15, variants: ['5-Punkt', '2-Punkt'] },
   { id: 'lungenautomaten', name: 'Lungenautomaten' },
 ]
 
@@ -45,12 +45,12 @@ const mask = (n: string, dueState: DueState, dueDate: string, extra: Partial<Ite
 })
 
 const items = (): Item[] => [
-  mask('01', 'overdue', '2026-10-21', { locationId: 'werkstatt' }),
-  mask('02', 'dueToday', '2026-10-29', { locationId: 'last' }),
-  mask('03', 'dueSoon', '2026-11-08', { locationId: 'rlf' }),
-  mask('04', 'ok', '2027-06-14', { locationId: 'rlf' }),
-  mask('05', 'overdue', '2026-10-27', { status: 'defective', note: 'Ausatemventil undicht', locationId: 'werkstatt' }),
-  mask('06', 'ok', '-', { status: 'retired', dues: [], locationId: 'werkstatt' }),
+  mask('01', 'overdue', '2026-10-21', { locationId: 'werkstatt', variant: '5-Punkt' }),
+  mask('02', 'dueToday', '2026-10-29', { locationId: 'last', variant: '2-Punkt' }),
+  mask('03', 'dueSoon', '2026-11-08', { locationId: 'rlf', variant: '5-Punkt' }),
+  mask('04', 'ok', '2027-06-14', { locationId: 'rlf', variant: '2-Punkt' }),
+  mask('05', 'overdue', '2026-10-27', { status: 'defective', note: 'Ausatemventil undicht', locationId: 'werkstatt', variant: '5-Punkt' }),
+  mask('06', 'ok', '-', { status: 'retired', dues: [], locationId: 'werkstatt', variant: '2-Punkt' }),
   {
     id: 'l01',
     categoryId: 'lungenautomaten',
@@ -80,4 +80,11 @@ const history: HistoryEntry[] = [
 ]
 
 // Copies, so a test that changes a check type does not change the next test's data.
-export const freshData = () => ({ categories, locations: locations.map((l) => ({ ...l })), checkTypes: checkTypes.map((t) => ({ ...t })), items: items(), history: [...history] })
+export const freshData = () => ({
+  categories: categories.map((c) => ({ ...c, ...(c.variants && { variants: [...c.variants] }) })),
+  locations: locations.map((l) => ({ ...l })),
+  checkTypes: checkTypes.map((t) => ({ ...t })),
+  items: items(),
+  history: [...history],
+  stockGoals: [] as StockGoal[],
+})

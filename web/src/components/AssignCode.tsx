@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { List, Row, RowLabel } from '@/components/ui/list'
 import { assignBarcode, type Item } from '../api/material'
 import { BarcodeTakenError } from '../api/errors'
+import { content } from '../content'
 import { Field } from './Field'
 import { AppButton, ErrorText } from './ui'
 
@@ -26,7 +27,7 @@ export default function AssignCode({ code, items, onAssigned }: Props) {
     try {
       await assignBarcode(item.id, code)
     } catch (err) {
-      setError(err instanceof BarcodeTakenError ? 'Code ist bereits vergeben.' : 'Speichern fehlgeschlagen.')
+      setError(err instanceof BarcodeTakenError ? content.material.itemForm.barcodeTaken : content.site.common.errors.saveFailed)
       return
     }
     setOpen(false)
@@ -37,20 +38,20 @@ export default function AssignCode({ code, items, onAssigned }: Props) {
   if (!open) {
     return (
       <AppButton size="small" fill="outline" onClick={() => setOpen(true)}>
-        Gerät zuordnen
+        {content.material.recordUse.assign.openButton}
       </AppButton>
     )
   }
   return (
     <div>
-      <Field boxed label="Gerät suchen" value={text} autoComplete="off" onChange={setText} />
+      <Field boxed label={content.material.recordUse.assign.searchLabel} value={text} autoComplete="off" onChange={setText} />
       {error && <ErrorText>{error}</ErrorText>}
-      <List role="list" aria-label="Geräte" className="suggestions">
+      <List role="list" aria-label={content.material.recordUse.assign.listAria} className="suggestions">
         {candidates.map((i) => (
           <Row key={i.id} role="listitem" detail={false} onClick={() => assign(i)}>
             <RowLabel>
               {i.name}
-              <p>{i.barcode ?? 'ohne Code'}</p>
+              <p>{i.barcode ?? content.material.recordUse.assign.withoutCode}</p>
             </RowLabel>
           </Row>
         ))}

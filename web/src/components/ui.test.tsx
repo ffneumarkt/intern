@@ -62,7 +62,7 @@ describe('Card', () => {
 
   it('can be a warning card', () => {
     const { container } = render(<Card tone="warning">Nicht gefunden</Card>)
-    expect(container.firstElementChild).toHaveClass('bg-amber-100')
+    expect(container.firstElementChild).toHaveClass('bg-warn-surface')
   })
 })
 

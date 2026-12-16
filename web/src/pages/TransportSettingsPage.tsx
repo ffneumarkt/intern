@@ -6,16 +6,20 @@ import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { requiredMessage, showFirstInvalid } from '../components/required'
 import { ActionBar, BlockButton, ErrorText, Hint, NoAccess } from '../components/ui'
+import { content } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { useBusy } from '../useBusy'
 import { useResource } from '../useResource'
 
+const copy = content.admin.transportSettings
+const common = content.site.common
+
 export default function TransportSettingsPage() {
   const { holds } = useSession()
   const resource = useResource(loadTransportSettings)
   return (
-    <Page title="Beförderungspapier" back={paths.admin}>
+    <Page title={copy.title} back={paths.admin}>
       {!holds('transport') ? (
         <NoAccess />
       ) : (
@@ -63,42 +67,42 @@ function SettingsForm({ settings }: { settings: TransportSettings }) {
         })
         setSaved(true)
       } catch {
-        setError('Speichern fehlgeschlagen.')
+        setError(common.errors.saveFailed)
       }
     })
 
   return (
     <>
       <List>
-        <ListHeader>Station</ListHeader>
-        <Field label="Name der Station" value={station.name} onChange={(name) => setStation({ ...station, name })} required error={tried && !station.name.trim() ? requiredMessage : undefined} />
-        <Field label="Straße" value={station.street} onChange={(street) => setStation({ ...station, street })} />
-        <Field label="Postleitzahl" value={station.postalCode} inputMode="numeric" autoCapitalize="off" onChange={(postalCode) => setStation({ ...station, postalCode })} />
-        <Field label="Ort" value={station.town} onChange={(town) => setStation({ ...station, town })} />
+        <ListHeader>{copy.stationHeader}</ListHeader>
+        <Field label={copy.stationName} value={station.name} onChange={(name) => setStation({ ...station, name })} required error={tried && !station.name.trim() ? requiredMessage : undefined} />
+        <Field label={copy.stationStreet} value={station.street} onChange={(street) => setStation({ ...station, street })} />
+        <Field label={copy.stationPostalCode} value={station.postalCode} inputMode="numeric" autoCapitalize="off" onChange={(postalCode) => setStation({ ...station, postalCode })} />
+        <Field label={copy.stationTown} value={station.town} onChange={(town) => setStation({ ...station, town })} />
       </List>
       <List>
-        <ListHeader>Flasche</ListHeader>
-        <Field label="Bezeichnung der Flasche" value={label} onChange={setLabel} required error={tried && !label.trim() ? requiredMessage : undefined} />
-        <Field label="Volumen in Zehntelliter" type="number" inputMode="numeric" value={tenths} onChange={setTenths} required error={tried && !Number(tenths) ? requiredMessage : undefined} />
-        <Field label="Punktegrenze" type="number" inputMode="numeric" value={limit} onChange={setLimit} required error={tried && !Number(limit) ? requiredMessage : undefined} />
+        <ListHeader>{copy.cylinderHeader}</ListHeader>
+        <Field label={copy.cylinderLabel} value={label} onChange={setLabel} required error={tried && !label.trim() ? requiredMessage : undefined} />
+        <Field label={copy.cylinderTenths} type="number" inputMode="numeric" value={tenths} onChange={setTenths} required error={tried && !Number(tenths) ? requiredMessage : undefined} />
+        <Field label={copy.pointsLimit} type="number" inputMode="numeric" value={limit} onChange={setLimit} required error={tried && !Number(limit) ? requiredMessage : undefined} />
       </List>
       <List>
-        <ListHeader>Abfüllstation</ListHeader>
-        <Field label="Name der Abfüllstation" value={fill.name} onChange={(name) => setFill({ ...fill, name })} />
-        <Field label="Straße der Abfüllstation" value={fill.street} onChange={(street) => setFill({ ...fill, street })} />
-        <Field label="Postleitzahl der Abfüllstation" value={fill.postalCode} inputMode="numeric" autoCapitalize="off" onChange={(postalCode) => setFill({ ...fill, postalCode })} />
-        <Field label="Ort der Abfüllstation" value={fill.town} onChange={(town) => setFill({ ...fill, town })} />
+        <ListHeader>{copy.fillingHeader}</ListHeader>
+        <Field label={copy.fillingName} value={fill.name} onChange={(name) => setFill({ ...fill, name })} />
+        <Field label={copy.fillingStreet} value={fill.street} onChange={(street) => setFill({ ...fill, street })} />
+        <Field label={copy.fillingPostalCode} value={fill.postalCode} inputMode="numeric" autoCapitalize="off" onChange={(postalCode) => setFill({ ...fill, postalCode })} />
+        <Field label={copy.fillingTown} value={fill.town} onChange={(town) => setFill({ ...fill, town })} />
       </List>
-      <Hint>Ohne Namen ist keine Abfüllstation hinterlegt.</Hint>
+      <Hint>{copy.fillingHint}</Hint>
       <List>
-        <ListHeader>Checkliste</ListHeader>
-        <TextAreaField label="Eine Zeile pro Punkt" value={checklist} onChange={setChecklist} />
+        <ListHeader>{copy.checklistHeader}</ListHeader>
+        <TextAreaField label={copy.checklistLabel} value={checklist} onChange={setChecklist} />
       </List>
-      {saved && <Hint>Gespeichert.</Hint>}
+      {saved && <Hint>{common.status.saved}</Hint>}
       <ErrorText>{error}</ErrorText>
       <ActionBar>
         <BlockButton disabled={busy} onClick={save}>
-          Speichern
+          {common.actions.save}
         </BlockButton>
       </ActionBar>
     </>

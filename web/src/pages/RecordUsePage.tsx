@@ -8,6 +8,7 @@ import { Field, SelectField, TextAreaField } from '../components/Field'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import Scanner from '../components/Scanner'
+import { content, format } from '../content'
 import { findByBarcode, searchItems } from '../material/items'
 import { paths } from '../routes'
 import { useSession } from '../session'
@@ -90,6 +91,10 @@ export default function RecordUsePage() {
     setCode('')
   }
 
+  const copy = content.material.recordUse
+  const common = content.site.common
+  const useKinds = content.material.useKinds
+
   // Saved items leave the list one by one, so a retry after a failure writes only the rest.
   const save = async () => {
     if (isFuture(date)) {
@@ -106,14 +111,14 @@ export default function RecordUsePage() {
         setScanned(remaining)
       }
     } catch {
-      setError('Speichern fehlgeschlagen.')
+      setError(common.errors.saveFailed)
       return
     }
     navigate(paths.dueList)
   }
 
   return (
-    <Page title="Verwendung erfassen" back={paths.dueList}>
+    <Page title={copy.title} back={paths.dueList}>
       <Loaded resource={resource}>
         {(items) =>
           step === 'scan' ? (
@@ -122,27 +127,27 @@ export default function RecordUsePage() {
                 {/* The field stays above the camera preview: on iOS, Ionic's input shim swaps in a cloned input
                     for a field low on the page, which loses focus and stops Enter from submitting. */}
                 <form onSubmit={submitCode}>
-                  <Field boxed clearable enterKeyHint="search" label="Code manuell eingeben" value={code} autoComplete="off" autoCapitalize="off" onChange={setCode} />
+                  <Field boxed clearable enterKeyHint="search" label={copy.manualCodeLabel} value={code} autoComplete="off" autoCapitalize="off" onChange={setCode} />
                 </form>
                 <Suggestions suggestions={searchItems(items, code, scanned.map((i) => i.id))} onPick={pick} />
                 <Scanner onCode={handleCode} active={step === 'scan'} />
               </Card>
               {unknown && (
                 <Card tone="warning">
-                  <p>Nicht gefunden: {unknown}</p>
+                  <p>{format(copy.notFound, { code: unknown })}</p>
                   {canAnywhere('manage') && (
                     <AssignCode code={unknown} items={items} onAssigned={(item) => { add(item); setUnknown(null) }} />
                   )}
                 </Card>
               )}
-              <List role="list" aria-label="Gescannte Geräte">
+              <List role="list" aria-label={copy.scannedListAria}>
                 {scanned.map((i) => (
                   <Row key={i.id} role="listitem">
                     <RowLabel>{i.name}</RowLabel>
                     <AppButton
                       fill="clear"
                       slot="end"
-                      aria-label={`${i.name} entfernen`}
+                      aria-label={format(copy.removeItemAria, { name: i.name })}
                       onClick={() => setScanned((list) => list.filter((x) => x.id !== i.id))}
                     >
                       <CircleX aria-hidden="true" />
@@ -150,10 +155,10 @@ export default function RecordUsePage() {
                   </Row>
                 ))}
               </List>
-              {scanned.length > 0 && <Hint>Weiteres Gerät scannen?</Hint>}
+              {scanned.length > 0 && <Hint>{copy.scanAnotherHint}</Hint>}
               <ActionBar>
                 <BlockButton disabled={scanned.length === 0} onClick={() => setStep('form')}>
-                  Fertig
+                  {common.actions.done}
                 </BlockButton>
               </ActionBar>
             </>
@@ -161,22 +166,22 @@ export default function RecordUsePage() {
             <>
               <Hint><strong>{scanned.map((i) => i.name).join(', ')}</strong></Hint>
               <BlockButton color="medium" fill="outline" onClick={() => setStep('scan')}>
-                Weiteres Gerät hinzufügen
+                {copy.addAnother}
               </BlockButton>
               <List>
-                <Field label="Datum" type="date" max={today()} value={date} onChange={setDate} />
-                <SelectField label="Art" value={kind} onChange={(value) => setKind(value as UseInput['kind'])}>
-                  <option value="operation">Einsatz</option>
-                  <option value="exercise">Übung</option>
-                  <option value="other">Sonstiges</option>
+                <Field label={copy.dateLabel} type="date" max={today()} value={date} onChange={setDate} />
+                <SelectField label={copy.kindLabel} value={kind} onChange={(value) => setKind(value as UseInput['kind'])}>
+                  <option value="operation">{useKinds.operation}</option>
+                  <option value="exercise">{useKinds.exercise}</option>
+                  <option value="other">{useKinds.other}</option>
                 </SelectField>
-                <Field label="Erfasst von" value={recordedBy} onChange={setRecordedBy} />
-                <TextAreaField label="Notiz" value={note} onChange={setNote} />
+                <Field label={copy.recordedByLabel} value={recordedBy} onChange={setRecordedBy} />
+                <TextAreaField label={copy.noteLabel} value={note} onChange={setNote} />
               </List>
               {error && <ErrorText>{error}</ErrorText>}
               <ActionBar>
                 <BlockButton disabled={busy} onClick={() => once(save)}>
-                  Speichern
+                  {common.actions.save}
                 </BlockButton>
               </ActionBar>
             </>
@@ -190,7 +195,7 @@ export default function RecordUsePage() {
 function Suggestions({ suggestions, onPick }: { suggestions: Item[]; onPick(item: Item): void }) {
   if (suggestions.length === 0) return null
   return (
-    <List role="list" aria-label="Vorschläge" className="suggestions">
+    <List role="list" aria-label={content.material.recordUse.suggestionsAria} className="suggestions">
       {suggestions.map((i) => (
         <Row key={i.id} role="listitem" detail={false} onClick={() => onPick(i)}>
           <RowLabel>

@@ -26,6 +26,7 @@ import TransportSettingsPage from './pages/TransportSettingsPage'
 import TransportDocumentPage from './pages/TransportDocumentPage'
 import { DialogProvider } from './components/useDialogs'
 import { useSwipeBack } from './components/useSwipeBack'
+import { content } from './content'
 import { paths, requiresLogin } from './routes'
 import { SessionProvider, useSession } from './session'
 
@@ -56,18 +57,19 @@ interface Tab {
   covers(pathname: string): boolean
 }
 
-const startTab: Tab = { name: 'Start', to: paths.start, icon: House, covers: (p) => p === paths.start || p === paths.login || p === paths.setup }
-const documentTab: Tab = { name: 'ADR', label: 'ADR Beförderungspapier', to: paths.transportDocument, icon: FileText, covers: (p) => p === paths.transportDocument }
-const infoTab: Tab = { name: 'Info', to: paths.info, icon: Info, covers: (p) => p === paths.info || p.startsWith(`${paths.info}/`) }
-const materialTab: Tab = { name: 'Material', to: paths.dueList, icon: Wrench, covers: (p) => p === paths.dueList || p.startsWith(`${paths.dueList}/`) }
-const settingsTab: Tab = { name: 'Einstellungen', to: paths.settings, icon: GearSix, covers: (p) => p === paths.settings || p === paths.admin || p.startsWith(`${paths.admin}/`) }
+const { tabs: tabCopy, mainMenuAria } = content.site.nav
+const startTab: Tab = { name: tabCopy.start.name, to: paths.start, icon: House, covers: (p) => p === paths.start || p === paths.login || p === paths.setup }
+const documentTab: Tab = { name: tabCopy.document.name, label: tabCopy.document.label, to: paths.transportDocument, icon: FileText, covers: (p) => p === paths.transportDocument }
+const infoTab: Tab = { name: tabCopy.info.name, to: paths.info, icon: Info, covers: (p) => p === paths.info || p.startsWith(`${paths.info}/`) }
+const materialTab: Tab = { name: tabCopy.material.name, to: paths.dueList, icon: Wrench, covers: (p) => p === paths.dueList || p.startsWith(`${paths.dueList}/`) }
+const settingsTab: Tab = { name: tabCopy.settings.name, to: paths.settings, icon: GearSix, covers: (p) => p === paths.settings || p === paths.admin || p.startsWith(`${paths.admin}/`) }
 
 function TabBar({ onReselect }: { onReselect(): void }) {
   const { user } = useSession()
   const { pathname } = useLocation()
   const tabs = user ? [startTab, documentTab, materialTab, settingsTab] : [startTab, documentTab, infoTab]
   return (
-    <nav className="app-tabs" aria-label="Hauptmenü">
+    <nav className="app-tabs" aria-label={mainMenuAria}>
       {tabs.map(({ name, label, to, icon: Icon, covers }) => {
         const active = covers(pathname)
         return (

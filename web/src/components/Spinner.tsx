@@ -1,10 +1,12 @@
+import { content } from '../content'
+
 // Classic 12-tick iOS activity indicator (UIActivityIndicatorView).
 const ticks = Array.from({ length: 12 }, (_, i) => i)
 
 export function Spinner({
   spinning = true,
   progress = 1,
-  label = 'Wird geladen …',
+  label = content.site.common.status.loading,
   className,
 }: {
   spinning?: boolean

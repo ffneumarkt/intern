@@ -4,6 +4,7 @@ import { listCategories } from '../api/material'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { ActionBar, BlockButton, NoAccess } from '../components/ui'
+import { content, format } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { useResource } from '../useResource'
@@ -11,8 +12,9 @@ import { useResource } from '../useResource'
 export default function CategoriesPage() {
   const { holds } = useSession()
   const resource = useResource(listCategories)
+  const copy = content.admin.categories
   return (
-    <Page title="Kategorien" back={paths.admin} onRefresh={resource.reload}>
+    <Page title={copy.title} back={paths.admin} onRefresh={resource.reload}>
       {!holds('categories') ? (
         <NoAccess />
       ) : (
@@ -24,7 +26,7 @@ export default function CategoriesPage() {
                   <Row key={c.id} to={paths.adminCategory(c.id)} detail>
                     <RowLabel>
                       {c.name}
-                      {c.maxServiceLifeYears && <p>Lebensdauer {c.maxServiceLifeYears} Jahre</p>}
+                      {c.maxServiceLifeYears && <p>{format(copy.serviceLifeSubtitle, { years: c.maxServiceLifeYears })}</p>}
                     </RowLabel>
                   </Row>
                 ))}
@@ -32,7 +34,7 @@ export default function CategoriesPage() {
               <ActionBar>
                 <BlockButton routerLink={paths.adminCategoryNew}>
                   <Plus aria-hidden="true" />
-                  Neue Kategorie
+                  {copy.newButton}
                 </BlockButton>
               </ActionBar>
             </>

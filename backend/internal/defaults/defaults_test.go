@@ -1,10 +1,12 @@
 package defaults_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/ffneumarkt/intern/backend/internal/admin"
 	"github.com/ffneumarkt/intern/backend/internal/defaults"
+	"github.com/ffneumarkt/intern/backend/internal/material"
 	"github.com/ffneumarkt/intern/backend/internal/testenv"
 )
 
@@ -23,6 +25,9 @@ func TestApplyCreatesTheStationSetup(t *testing.T) {
 	}
 	if masks.GetInt("max_service_life_years") != 15 {
 		t.Fatalf("service life %d", masks.GetInt("max_service_life_years"))
+	}
+	if got := masks.GetStringSlice("variants"); !slices.Equal(got, material.MaskVariants()) {
+		t.Fatalf("mask variants = %v, want %v", got, material.MaskVariants())
 	}
 	five, err := app.FindFirstRecordByData("check_types", "name", "5-Jahres-Prüfung")
 	if err != nil {

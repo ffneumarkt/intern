@@ -1,0 +1,98 @@
+{
+  "areas": {
+    "members": "Mitglieder",
+    "categories": "Kategorien",
+    "transport": "Beförderungspapier",
+    "corrections": "Korrekturen"
+  },
+  "hub": {
+    "title": "Verwaltung",
+    "membersSubtitle": "Konten, Berechtigungen und Einrichtungslinks",
+    "categoriesSubtitle": "Anlegen, umbenennen, löschen",
+    "transportSubtitle": "Station, Flasche, Abfüllstation, Checkliste",
+    "correctionsHint": "Korrekturen: im Verlauf eines Geräts auf einen Eintrag tippen."
+  },
+  "members": {
+    "title": "Mitglieder",
+    "deactivatedPill": "Deaktiviert",
+    "newButton": "Neues Mitglied",
+    "editTitle": "Mitglied",
+    "newTitle": "Neues Mitglied",
+    "notFound": "Mitglied nicht gefunden.",
+    "nameLabel": "Name",
+    "emailLabel": "E-Mail",
+    "createSubmit": "Mitglied anlegen",
+    "identityRefused": "Nicht möglich. Ist die E-Mail-Adresse gültig und noch frei?",
+    "permissionsHeader": "Berechtigungen",
+    "levels": {
+      "none": "Keine",
+      "use": "Verwendung",
+      "check": "Prüfung",
+      "manage": "Verwaltung"
+    },
+    "adminAreasHeader": "Verwaltung in der App",
+    "membersAdminHint": "Wer Mitglieder verwalten darf, kann sich selbst jedes Recht geben.",
+    "lastAdminRefused": "Nicht möglich: Der letzte Verwalter der Mitglieder muss bleiben.",
+    "setupLinkRefused": "Mitglieder mit Rechten zuerst deaktivieren, dann gibt es einen Link.",
+    "newSetupLink": "Neuer Einrichtungslink",
+    "deactivate": "Deaktivieren",
+    "reactivate": "Wieder aktivieren",
+    "activateConfirmText": "Aktivieren",
+    "deactivateConfirm": "{name} deaktivieren? Die Anmeldung wird sofort gesperrt.",
+    "reactivateConfirm": "{name} wieder aktivieren?"
+  },
+  "setupLink": {
+    "shareText": "Einrichtungslink für {name}",
+    "hint": "Einrichtungslink für **{name}**. Er gilt 24 Stunden, nur einmal, und wird nur jetzt angezeigt.",
+    "copyButton": "Link kopieren"
+  },
+  "categories": {
+    "title": "Kategorien",
+    "serviceLifeSubtitle": "Lebensdauer {years} Jahre",
+    "newButton": "Neue Kategorie",
+    "editTitle": "Kategorie bearbeiten",
+    "newTitle": "Neue Kategorie",
+    "notFound": "Kategorie nicht gefunden.",
+    "nameLabel": "Name",
+    "serviceLifeLabel": "Höchste Lebensdauer in Jahren",
+    "variantsToggleLabel": "Ausführung unterscheiden",
+    "variantsHint": "Jedes Gerät dieser Kategorie ist entweder 5-Punkt oder 2-Punkt (z. B. Dräger FPS 7000).",
+    "disableVariantsConfirm": "Ausführung für {name} deaktivieren? Alle Sollbestände und die Ausführung jedes Geräts werden dabei entfernt.",
+    "disableVariantsConfirmText": "Entfernen",
+    "createSubmit": "Kategorie anlegen",
+    "deleteButton": "Kategorie löschen",
+    "notEmptyError": "Kategorie hat noch Geräte und kann nicht gelöscht werden."
+  },
+  "transportSettings": {
+    "title": "Beförderungspapier",
+    "stationHeader": "Station",
+    "stationName": "Name der Station",
+    "stationStreet": "Straße",
+    "stationPostalCode": "Postleitzahl",
+    "stationTown": "Ort",
+    "cylinderHeader": "Flasche",
+    "cylinderLabel": "Bezeichnung der Flasche",
+    "cylinderTenths": "Volumen in Zehntelliter",
+    "pointsLimit": "Punktegrenze",
+    "fillingHeader": "Abfüllstation",
+    "fillingName": "Name der Abfüllstation",
+    "fillingStreet": "Straße der Abfüllstation",
+    "fillingPostalCode": "Postleitzahl der Abfüllstation",
+    "fillingTown": "Ort der Abfüllstation",
+    "fillingHint": "Ohne Namen ist keine Abfüllstation hinterlegt.",
+    "checklistHeader": "Checkliste",
+    "checklistLabel": "Eine Zeile pro Punkt"
+  },
+  "corrections": {
+    "title": "Eintrag korrigieren",
+    "notFound": "Eintrag nicht gefunden.",
+    "dateLabel": "Datum",
+    "kindLabel": "Art",
+    "recordedByLabel": "Erfasst von",
+    "resultLabel": "Ergebnis",
+    "noteLabel": "Notiz",
+    "deleteButton": "Eintrag löschen",
+    "deleteConfirm": "{title} vom {date} löschen?",
+    "decidingResultRefused": "Dieses Ergebnis bestimmt den Status des Geräts. Bitte das Ergebnis ändern statt den Eintrag zu löschen."
+  }
+}

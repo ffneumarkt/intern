@@ -21,11 +21,15 @@ import { showFirstInvalid, requiredMessage } from '../components/required'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { useDialogs } from '../components/useDialogs'
+import { content, format } from '../content'
 import { manageTabParam, paths, type ManageTab } from '../routes'
 import { useSession } from '../session'
 import { useBusy } from '../useBusy'
 import { useResource } from '../useResource'
 import { ActionBar, BlockButton, ErrorText, NoAccess } from '../components/ui'
+
+const copy = content.material.manage
+const common = content.site.common
 
 const load = async () => {
   const [categories, items, checkTypes, locations] = await Promise.all([listCategories(), listItems(), listCheckTypes(), listLocations()])
@@ -41,7 +45,7 @@ export default function ManagePage() {
   const tab = (Object.keys(manageTabParam) as ManageTab[]).find((t) => manageTabParam[t] === query.get('tab')) ?? 'items'
   const resource = useResource(load)
   return (
-    <Page title="Verwalten" back={paths.dueList} onRefresh={resource.reload}>
+    <Page title={copy.title} back={paths.dueList} onRefresh={resource.reload}>
       <Loaded resource={resource}>
         {({ categories, items, checkTypes, locations }) => {
           const manageable = categories.filter((c) => can(c.id, 'manage'))
@@ -54,7 +58,7 @@ export default function ManagePage() {
               {/* The locations belong to no category. */}
               {tab !== 'locations' && (
                 <List>
-                  <SelectField label="Kategorie" value={categoryId} onChange={(id) => show(id, tab)}>
+                  <SelectField label={copy.categoryLabel} value={categoryId} onChange={(id) => show(id, tab)}>
                     {manageable.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -65,13 +69,13 @@ export default function ManagePage() {
               )}
               <Segment value={tab}>
                 <SegmentButton value="items" onClick={() => show(categoryId, 'items')}>
-                  Geräte
+                  {copy.tabs.items}
                 </SegmentButton>
                 <SegmentButton value="checkTypes" onClick={() => show(categoryId, 'checkTypes')}>
-                  Prüfarten
+                  {copy.tabs.checkTypes}
                 </SegmentButton>
                 <SegmentButton value="locations" onClick={() => show(categoryId, 'locations')}>
-                  Standorte
+                  {copy.tabs.locations}
                 </SegmentButton>
               </Segment>
               {tab === 'items' ? (
@@ -103,7 +107,7 @@ function ItemsTab({ categoryId, items }: { categoryId: string; items: Item[] }) 
       <ActionBar>
         <BlockButton routerLink={paths.itemNew(categoryId)}>
           <Plus aria-hidden="true" />
-          Neues Gerät
+          {copy.newItem}
         </BlockButton>
       </ActionBar>
     </>
@@ -113,11 +117,11 @@ function ItemsTab({ categoryId, items }: { categoryId: string; items: Item[] }) 
 function CheckTypesTab({ categoryId, checkTypes }: { categoryId: string; checkTypes: CheckType[] }) {
   const describe = (t: CheckType) =>
     [
-      t.isDefault && 'Standard',
-      t.intervalMonths && `alle ${t.intervalMonths} Monate`,
-      t.afterUse && 'nach Verwendung',
+      t.isDefault && copy.defaultBadge,
+      t.intervalMonths && format(copy.everyMonths, { months: t.intervalMonths }),
+      t.afterUse && copy.afterUse,
       t.alsoSatisfies.length > 0 &&
-        `gilt auch als ${t.alsoSatisfies.map((id) => checkTypes.find((c) => c.id === id)?.name).join(', ')}`,
+        format(copy.alsoSatisfies, { names: t.alsoSatisfies.map((id) => checkTypes.find((c) => c.id === id)?.name).join(', ') }),
     ]
       .filter(Boolean)
       .join(' · ')
@@ -137,7 +141,7 @@ function CheckTypesTab({ categoryId, checkTypes }: { categoryId: string; checkTy
       <ActionBar>
         <BlockButton routerLink={paths.checkTypeNew(categoryId)}>
           <Plus aria-hidden="true" />
-          Neue Prüfart
+          {copy.newCheckType}
         </BlockButton>
       </ActionBar>
     </>
@@ -160,7 +164,7 @@ function LocationsTab({ locations, onChange }: { locations: Location[]; onChange
           <Row key={l.id} detail={false} onClick={() => setEditingId(l.id)}>
             <RowLabel>
               {l.name}
-              {l.isDefault && <p>Standard</p>}
+              {l.isDefault && <p>{copy.defaultBadge}</p>}
             </RowLabel>
           </Row>
         ))}
@@ -176,6 +180,7 @@ function LocationForm({ location, onDone }: { location?: Location; onDone(): voi
   const [tried, setTried] = useState(false)
   const { busy, once } = useBusy()
   const { confirm } = useDialogs()
+  const locCopy = copy.locationForm
 
   const save = async () => {
     if (!name.trim()) {
@@ -189,40 +194,36 @@ function LocationForm({ location, onDone }: { location?: Location; onDone(): voi
       else await createLocation(name.trim())
       onDone()
     } catch (err) {
-      setError(err instanceof LocationNameTakenError ? 'Name ist bereits vergeben.' : 'Speichern fehlgeschlagen.')
+      setError(err instanceof LocationNameTakenError ? locCopy.nameTaken : common.errors.saveFailed)
     }
   }
 
   const remove = async (target: Location) => {
-    if (!(await confirm({ message: `${target.name} löschen?`, confirmText: 'Löschen', destructive: true }))) return
+    if (!(await confirm({ message: format(common.dialogs.deleteConfirm, { name: target.name }), confirmText: common.actions.delete, destructive: true }))) return
     setError(null)
     try {
       await deleteLocation(target.id)
       onDone()
     } catch (err) {
-      setError(
-        err instanceof LocationInUseError
-          ? 'Standort wird noch verwendet und kann nicht gelöscht werden.'
-          : 'Löschen fehlgeschlagen.',
-      )
+      setError(err instanceof LocationInUseError ? locCopy.inUseError : common.errors.deleteFailed)
     }
   }
 
   return (
     <>
       <List>
-        <ListHeader>{location ? 'Standort bearbeiten' : 'Neuer Standort'}</ListHeader>
-        <Field label="Name" value={name} onChange={setName} required error={tried && !name.trim() ? requiredMessage : undefined} />
+        <ListHeader>{location ? locCopy.editHeader : locCopy.newHeader}</ListHeader>
+        <Field label={locCopy.nameLabel} value={name} onChange={setName} required error={tried && !name.trim() ? requiredMessage : undefined} />
       </List>
       <ErrorText>{error}</ErrorText>
       <ActionBar>
         <BlockButton disabled={busy} onClick={() => once(save)}>
           {!location && <Plus aria-hidden="true" />}
-          {location ? 'Speichern' : 'Standort anlegen'}
+          {location ? common.actions.save : locCopy.createSubmit}
         </BlockButton>
         {location && !location.isDefault && (
           <BlockButton color="danger" fill="clear" onClick={() => remove(location)}>
-            Standort löschen
+            {locCopy.deleteButton}
           </BlockButton>
         )}
       </ActionBar>

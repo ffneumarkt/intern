@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/ffneumarkt/intern/backend/internal/admin"
+	"github.com/ffneumarkt/intern/backend/internal/material"
 	"time"
 
 	"github.com/pocketbase/pocketbase/core"
@@ -44,7 +45,9 @@ func Seed(app core.App, today time.Time) error {
 }
 
 func (s *seeder) run() {
-	masks := s.create("categories", map[string]any{"name": "Atemschutzmasken", "max_service_life_years": 15})
+	masks := s.create("categories", map[string]any{
+		"name": "Atemschutzmasken", "max_service_life_years": 15, "variants": material.MaskVariants(),
+	})
 	regulators := s.create("categories", map[string]any{"name": "Lungenautomaten"})
 
 	s.user("keine", "Keine Berechtigung", "")
@@ -73,22 +76,37 @@ func (s *seeder) run() {
 	last := s.create("locations", map[string]any{"name": "LAST"})
 
 	// Each mask is due dueIn days from today and is at place; the older five year check does not affect that.
-	mask := func(number string, dueIn int, place *core.Record) *core.Record {
+	mask := func(number, variant string, dueIn int, place *core.Record) *core.Record {
 		item := s.create("items", map[string]any{
-			"category": s.id(masks), "name": "Maske " + number, "serial": "DR-4711-" + number, "barcode": "M-0" + number,
+			"category": s.id(masks), "name": "Maske " + number, "variant": variant, "serial": "DR-4711-" + number, "barcode": "M-0" + number,
 			"manufactured_on": s.day(-5, 0), "status": "active", "location": s.id(place),
 		})
 		s.check(item, fiveYear, s.day(-2, 0), "passed", "")
 		s.check(item, maskCheck, s.day(-1, dueIn), "passed", "")
 		return item
 	}
-	overdue := mask("01", -9, workshop)
-	mask("02", 0, last)
-	mask("03", 10, rlf)
-	mask("04", 228, rlf)
-	defective := mask("05", -3, workshop)
+	overdue := mask("01", material.Variant5Point, -9, workshop)
+	mask("02", material.Variant2Point, 0, last)
+	mask("03", material.Variant5Point, 10, rlf)
+	mask("04", material.Variant2Point, 228, rlf)
+	defective := mask("05", material.Variant5Point, -3, workshop)
 	s.check(defective, maskCheck, s.day(0, -3), "defect", "Ausatemventil undicht")
-	s.check(mask("06", 30, workshop), maskCheck, s.day(0, -30), "retired", "Lebensdauer erreicht")
+	s.check(mask("06", material.Variant2Point, 30, workshop), maskCheck, s.day(0, -30), "retired", "Lebensdauer erreicht")
+
+	// Example per-location mask targets (RLF: 7 per mount type, LAST: 3 per mount type).
+	for _, g := range []struct {
+		loc    *core.Record
+		target int
+	}{
+		{rlf, 7},
+		{last, 3},
+	} {
+		for _, variant := range material.MaskVariants() {
+			s.create("stock_goals", map[string]any{
+				"category": s.id(masks), "location": s.id(g.loc), "variant": variant, "target": g.target,
+			})
+		}
+	}
 
 	s.create("uses", map[string]any{"item": s.id(overdue), "date": s.day(0, -9), "kind": "operation",
 		"recorded_by_name": "Stationsrechner", "note": "Brand Wohnhaus", "created_by": s.id(s.checker)})

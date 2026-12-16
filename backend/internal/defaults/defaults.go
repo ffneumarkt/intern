@@ -34,6 +34,7 @@ type checkType struct {
 type category struct {
 	Name                string      `json:"name"`
 	MaxServiceLifeYears int         `json:"maxServiceLifeYears"`
+	Variants            []string    `json:"variants"`
 	CheckTypes          []checkType `json:"checkTypes"`
 }
 
@@ -59,6 +60,9 @@ func Apply(app core.App) (Summary, error) {
 			record, created, err := ensure(tx, "categories", "name", c.Name, func(r *core.Record) {
 				if c.MaxServiceLifeYears > 0 {
 					r.Set("max_service_life_years", c.MaxServiceLifeYears)
+				}
+				if len(c.Variants) > 0 {
+					r.Set("variants", c.Variants)
 				}
 			})
 			if err != nil {

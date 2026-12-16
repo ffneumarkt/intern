@@ -10,11 +10,15 @@ import Page from '../components/Page'
 import { requiredMessage, showFirstInvalid } from '../components/required'
 import { useDialogs } from '../components/useDialogs'
 import { ActionBar, BlockButton, ErrorText, Hint, NoAccess } from '../components/ui'
+import { content, format } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { futureDateMessage, isFuture, today } from '../today'
 import { useBusy } from '../useBusy'
 import { useResource } from '../useResource'
+
+const copy = content.admin.corrections
+const common = content.site.common
 
 // Corrects or deletes one use or check of an item. The old values stay in the record of corrections.
 export default function CorrectionPage() {
@@ -22,14 +26,14 @@ export default function CorrectionPage() {
   const { holds } = useSession()
   const resource = useResource(() => listHistory(itemId))
   return (
-    <Page title="Eintrag korrigieren" back={paths.item(itemId)}>
+    <Page title={copy.title} back={paths.item(itemId)}>
       {!holds('corrections') ? (
         <NoAccess />
       ) : (
         <Loaded resource={resource}>
           {(history) => {
             const entry = history.find((h) => h.id === recordId)
-            if (!entry) return <p>Eintrag nicht gefunden.</p>
+            if (!entry) return <p>{copy.notFound}</p>
             return <CorrectionForm key={entry.id} entry={entry} />
           }}
         </Loaded>
@@ -38,8 +42,12 @@ export default function CorrectionPage() {
   )
 }
 
-const useKinds: Record<UseInput['kind'], string> = { operation: 'Einsatz', exercise: 'Übung', other: 'Sonstiges' }
-const results: Record<CheckInput['result'], string> = { passed: 'Bestanden', defect: 'Mangel', retired: 'Ausgeschieden' }
+const useKinds: Record<UseInput['kind'], string> = content.material.useKinds
+const results: Record<CheckInput['result'], string> = {
+  passed: content.material.checkResults.passed,
+  defect: content.material.checkResults.defect,
+  retired: content.material.checkResults.retired,
+}
 
 function CorrectionForm({ entry }: { entry: HistoryEntry }) {
   const navigate = useNavigate()
@@ -71,23 +79,19 @@ function CorrectionForm({ entry }: { entry: HistoryEntry }) {
         else await correctCheck(entry.id, { date, result, note })
         navigate(paths.item(entry.itemId))
       } catch {
-        setError('Speichern fehlgeschlagen.')
+        setError(common.errors.saveFailed)
       }
     })
 
   const remove = async () => {
-    if (!(await confirm({ message: `${entry.title} vom ${entry.date} löschen?`, confirmText: 'Löschen', destructive: true }))) return
+    if (!(await confirm({ message: format(copy.deleteConfirm, { title: entry.title, date: entry.date }), confirmText: common.actions.delete, destructive: true }))) return
     setError(null)
     try {
       if (isUse) await deleteUse(entry.id)
       else await deleteCheck(entry.id)
       navigate(paths.item(entry.itemId))
     } catch (err) {
-      setError(
-        err instanceof AdminRefusedError
-          ? 'Dieses Ergebnis bestimmt den Status des Geräts. Bitte das Ergebnis ändern statt den Eintrag zu löschen.'
-          : 'Löschen fehlgeschlagen.',
-      )
+      setError(err instanceof AdminRefusedError ? copy.decidingResultRefused : common.errors.deleteFailed)
     }
   }
 
@@ -97,20 +101,20 @@ function CorrectionForm({ entry }: { entry: HistoryEntry }) {
         <strong>{entry.title}</strong>
       </Hint>
       <List>
-        <Field label="Datum" type="date" max={today()} value={date} onChange={setDate} required error={tried && !date ? requiredMessage : undefined} />
+        <Field label={copy.dateLabel} type="date" max={today()} value={date} onChange={setDate} required error={tried && !date ? requiredMessage : undefined} />
         {isUse ? (
           <>
-            <SelectField label="Art" value={kind} onChange={(value) => setKind(value as UseInput['kind'])}>
+            <SelectField label={copy.kindLabel} value={kind} onChange={(value) => setKind(value as UseInput['kind'])}>
               {(Object.keys(useKinds) as UseInput['kind'][]).map((k) => (
                 <option key={k} value={k}>
                   {useKinds[k]}
                 </option>
               ))}
             </SelectField>
-            <Field label="Erfasst von" value={recordedBy} onChange={setRecordedBy} />
+            <Field label={copy.recordedByLabel} value={recordedBy} onChange={setRecordedBy} />
           </>
         ) : (
-          <SelectField label="Ergebnis" value={result} onChange={(value) => setResult(value as CheckInput['result'])}>
+          <SelectField label={copy.resultLabel} value={result} onChange={(value) => setResult(value as CheckInput['result'])}>
             {(Object.keys(results) as CheckInput['result'][]).map((r) => (
               <option key={r} value={r}>
                 {results[r]}
@@ -118,15 +122,15 @@ function CorrectionForm({ entry }: { entry: HistoryEntry }) {
             ))}
           </SelectField>
         )}
-        <TextAreaField label="Notiz" value={note} onChange={setNote} />
+        <TextAreaField label={copy.noteLabel} value={note} onChange={setNote} />
       </List>
       <ErrorText>{error}</ErrorText>
       <ActionBar>
         <BlockButton disabled={busy} onClick={save}>
-          Speichern
+          {common.actions.save}
         </BlockButton>
         <BlockButton color="danger" fill="clear" onClick={remove}>
-          Eintrag löschen
+          {copy.deleteButton}
         </BlockButton>
       </ActionBar>
     </>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { content } from '../content'
 
 const storageKey = 'intern.camera'
 
@@ -21,9 +22,9 @@ function writeChoice(id: string | null) {
 
 function explain(err: unknown): string {
   const name = err instanceof DOMException ? err.name : ''
-  if (name === 'NotAllowedError') return 'Kamerazugriff verweigert'
-  if (name === 'NotFoundError') return 'Keine Kamera gefunden'
-  return 'Kamera nicht verfügbar'
+  if (name === 'NotAllowedError') return content.site.common.camera.errors.denied
+  if (name === 'NotFoundError') return content.site.common.camera.errors.notFound
+  return content.site.common.camera.errors.unavailable
 }
 
 export interface Camera {
@@ -56,7 +57,7 @@ export function useCamera(active: boolean): Camera {
     const stop = () => stream?.getTracks().forEach((t) => t.stop())
     ;(async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Kamera nicht verfügbar')
+        setError(content.site.common.camera.errors.unavailable)
         return
       }
       try {

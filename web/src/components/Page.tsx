@@ -1,5 +1,6 @@
 import { ChevronLeft } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { content } from '../content'
 import { backLabel } from './backLabel'
 import { Spinner } from './Spinner'
 import { useGoBack } from './useGoBack'
@@ -65,7 +66,7 @@ export default function Page({
           style={{ height: ptr.pull }}
         >
           {ptr.pull > 6 && (
-            <Spinner spinning={ptr.refreshing} progress={Math.min(1, ptr.pull / 56)} label="Aktualisieren …" />
+            <Spinner spinning={ptr.refreshing} progress={Math.min(1, ptr.pull / 56)} label={content.site.common.status.refreshing} />
           )}
         </div>
       )}
@@ -87,7 +88,7 @@ export default function Page({
 function BackButton({ fallback }: { fallback: string }) {
   const goBack = useGoBack(fallback)
   return (
-    <button type="button" className="app-back" aria-label="Zurück" onClick={goBack}>
+    <button type="button" className="app-back" aria-label={content.site.nav.back.ariaLabel} onClick={goBack}>
       <ChevronLeft aria-hidden="true" />
       <span aria-hidden="true">{backLabel(fallback)}</span>
     </button>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ChevronRight, FileText, Wrench, type LucideIcon } from 'lucide-react'
 import Page from '../components/Page'
+import { content } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { BlockButton, Hint } from '../components/ui'
@@ -24,19 +25,20 @@ function Tile({ to, icon: Icon, title, subtitle }: { to: string; icon: LucideIco
 
 export default function StartPage() {
   const { user } = useSession()
+  const copy = content.auth.start
   return (
-    <Page title="Start">
-      <Tile to={paths.transportDocument} icon={FileText} title="Beförderungspapier" subtitle="Druckluftflaschen, funktioniert offline" />
+    <Page title={copy.title}>
+      <Tile to={paths.transportDocument} icon={FileText} title={copy.transportTile.title} subtitle={copy.transportTile.subtitle} />
       {user ? (
-        <Tile to={paths.dueList} icon={Wrench} title="Material" subtitle="Prüffristen und Verwendungen" />
+        <Tile to={paths.dueList} icon={Wrench} title={copy.materialTile.title} subtitle={copy.materialTile.subtitle} />
       ) : (
-        <section className="ui-card" aria-label="Anmeldung">
-          <h2>Materialverwaltung</h2>
+        <section className="ui-card" aria-label={copy.loginCard.ariaLabel}>
+          <h2>{copy.loginCard.heading}</h2>
           <Hint style={{ margin: '6px 0 14px' }}>
-            Prüffristen, Verwendungen und Erinnerungen für Geräte. Dafür bitte anmelden.
+            {copy.loginCard.hint}
           </Hint>
           <BlockButton routerLink={paths.login}>
-            Anmelden
+            {copy.loginCard.action}
           </BlockButton>
         </section>
       )}

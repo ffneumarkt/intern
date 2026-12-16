@@ -3,6 +3,7 @@
     {
       "name": "Atemschutzmasken",
       "maxServiceLifeYears": 15,
+      "variants": ["5-Punkt", "2-Punkt"],
       "checkTypes": [
         { "name": "Maskenprüfung", "intervalMonths": 12, "afterUse": true, "isDefault": true, "measurements": true },
         { "name": "5-Jahres-Prüfung", "intervalMonths": 60, "alsoSatisfies": ["Maskenprüfung"] }

@@ -1,0 +1,97 @@
+{
+  "app": {
+    "name": "FF Intern",
+    "locale": "de-AT",
+    "sortLocale": "de",
+    "timeZone": "Europe/Vienna"
+  },
+  "responsible": {
+    "name": "Rainer Stroblmair",
+    "role": "Feuerwehrkommandant",
+    "brigade": "Freiwillige Feuerwehr Neumarkt im Mühlkreis",
+    "brigadeShort": "FF Neumarkt",
+    "street": "Edlwies 3",
+    "postalCode": "4212",
+    "town": "Neumarkt im Mühlkreis",
+    "email": "02121@fr.ooelfv.at",
+    "phone": "+43 664 101 80 06"
+  },
+  "nav": {
+    "mainMenuAria": "Hauptmenü",
+    "tabs": {
+      "start": { "name": "Start" },
+      "document": { "name": "ADR", "label": "ADR Beförderungspapier" },
+      "info": { "name": "Info" },
+      "material": { "name": "Material" },
+      "settings": { "name": "Einstellungen" }
+    },
+    "back": {
+      "ariaLabel": "Zurück",
+      "fallback": "Zurück",
+      "start": "Start",
+      "dueList": "Fällig",
+      "settings": "Einstellungen",
+      "admin": "Verwaltung",
+      "adminMembers": "Mitglieder",
+      "adminCategories": "Kategorien",
+      "manage": "Verwalten",
+      "info": "Info",
+      "item": "Gerät",
+      "category": "Kategorie"
+    }
+  },
+  "common": {
+    "actions": {
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "delete": "Löschen",
+      "remove": "Entfernen",
+      "edit": "Bearbeiten",
+      "done": "Fertig",
+      "share": "Teilen",
+      "all": "Alle",
+      "showMore": "Mehr anzeigen"
+    },
+    "fields": {
+      "placeholderBoxed": "Eingeben",
+      "placeholderRequired": "Erforderlich",
+      "placeholderOptional": "Optional",
+      "clearInputAria": "Eingabe löschen",
+      "noneSelected": "Nicht angegeben"
+    },
+    "status": {
+      "loading": "Wird geladen …",
+      "refreshing": "Aktualisieren …",
+      "saved": "Gespeichert.",
+      "emptyDash": "–"
+    },
+    "dialogs": {
+      "defaultConfirmHeader": "Bitte bestätigen",
+      "deleteConfirm": "{name} löschen?"
+    },
+    "validation": {
+      "required": "Bitte ausfüllen.",
+      "futureDate": "Datum darf nicht in der Zukunft liegen.",
+      "numberRequired": "Bitte eine Zahl eintragen."
+    },
+    "errors": {
+      "noAccess": "Keine Berechtigung.",
+      "offline": "Keine Verbindung. Die Materialverwaltung braucht eine Internetverbindung.",
+      "saveFailed": "Speichern fehlgeschlagen.",
+      "deleteFailed": "Löschen fehlgeschlagen.",
+      "tooManyAttempts": "Zu viele Versuche. Bitte eine Minute warten.",
+      "notAllowed": "Nicht möglich."
+    },
+    "camera": {
+      "previewAria": "Kameravorschau",
+      "selectAria": "Kamera wählen",
+      "fallbackLabel": "Kamera {index}",
+      "torch": "Taschenlampe",
+      "errors": {
+        "denied": "Kamerazugriff verweigert",
+        "notFound": "Keine Kamera gefunden",
+        "unavailable": "Kamera nicht verfügbar"
+      }
+    }
+  }
+}

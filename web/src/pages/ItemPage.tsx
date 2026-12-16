@@ -2,38 +2,44 @@ import { useState } from 'react'
 import { List, ListHeader, Note, Row, RowLabel } from '@/components/ui/list'
 import { useParams } from 'react-router-dom'
 import { listCorrections } from '../api/admin'
-import { listHistory, listItems, listLocations, retireItem, type Item } from '../api/material'
+import { listCategories, listHistory, listItems, listLocations, retireItem, type Item } from '../api/material'
 import DueStateBadge from '../components/DueStateBadge'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { useDialogs } from '../components/useDialogs'
+import { content, format } from '../content'
 import { locationName } from '../material/locations'
+import { variantLabel } from '../material/variants'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { useResource } from '../useResource'
 import { ActionBar, AppButton, BlockButton, ErrorText } from '../components/ui'
 
-const statusLabel = { active: 'Aktiv', defective: 'Mangel', retired: 'Ausgeschieden' }
+const statusLabel = content.material.itemStatus
+const copy = content.material.item
+const common = content.site.common
 
 export default function ItemPage() {
   const { itemId = '' } = useParams()
   const { can, holds } = useSession()
   const resource = useResource(async () => {
-    const [items, history, locations, corrections] = await Promise.all([
+    const [categories, items, history, locations, corrections] = await Promise.all([
+      listCategories(),
       listItems(),
       listHistory(itemId),
       listLocations(),
       // Only holders of the corrections right can read them; a failure here must not hide the item.
       listCorrections(itemId).catch(() => []),
     ])
-    return { item: items.find((i) => i.id === itemId), history, locations, corrections }
+    const item = items.find((i) => i.id === itemId)
+    return { item, category: categories.find((c) => c.id === item?.categoryId), history, locations, corrections }
   })
   const [failed, setFailed] = useState(false)
   const { confirm } = useDialogs()
   const item = resource.data?.item
 
   const retire = async (target: Item) => {
-    if (!(await confirm({ message: `${target.name} ausscheiden?`, confirmText: 'Ausscheiden', destructive: true }))) return
+    if (!(await confirm({ message: format(copy.retireConfirm, { name: target.name }), confirmText: copy.retire, destructive: true }))) return
     setFailed(false)
     try {
       await retireItem(target.id)
@@ -43,44 +49,47 @@ export default function ItemPage() {
     }
   }
 
-  const title = !resource.data || item ? (item?.name ?? 'Gerät') : 'Gerät nicht gefunden'
+  const title = !resource.data || item ? (item?.name ?? copy.fallbackTitle) : copy.notFoundTitle
+  const dash = common.status.emptyDash
   return (
     <Page title={title} back={item ? paths.category(item.categoryId) : paths.dueList} onRefresh={resource.reload}>
       <Loaded resource={resource}>
-        {({ item, history, locations, corrections }) => {
+        {({ item, category, history, locations, corrections }) => {
           if (!item) return null
           const active = item.status !== 'retired'
+          const showVariant = (category?.variants?.length ?? 0) > 0 || Boolean(item.variant)
           return (
             <>
-              <section className="ui-card" aria-label="Angaben">
+              <section className="ui-card" aria-label={copy.factsAria}>
                 <div className="item-head">
                   <p className="item-name">{item.name}</p>
                   <DueStateBadge state={item.dueState} />
                 </div>
                 <div className="item-facts">
-                  <p>Seriennummer: {item.serial ?? '–'}</p>
-                  <p>Code: {item.barcode ?? '–'}</p>
-                  <p>Hergestellt: {item.manufacturedOn ?? '–'}</p>
-                  <p>Standort: {locationName(locations, item.locationId) ?? '–'}</p>
-                  <p>Status: {statusLabel[item.status]}</p>
-                  {item.note && <p>Notiz: {item.note}</p>}
+                  {showVariant && <p>{format(copy.facts.variant, { value: item.variant ? variantLabel(item.variant) : dash })}</p>}
+                  <p>{format(copy.facts.serial, { value: item.serial ?? dash })}</p>
+                  <p>{format(copy.facts.barcode, { value: item.barcode ?? dash })}</p>
+                  <p>{format(copy.facts.manufacturedOn, { value: item.manufacturedOn ?? dash })}</p>
+                  <p>{format(copy.facts.location, { value: locationName(locations, item.locationId) ?? dash })}</p>
+                  <p>{format(copy.facts.status, { value: statusLabel[item.status] })}</p>
+                  {item.note && <p>{format(copy.facts.note, { value: item.note })}</p>}
                 </div>
               </section>
-              {failed && <ErrorText>Speichern fehlgeschlagen.</ErrorText>}
+              {failed && <ErrorText>{common.errors.saveFailed}</ErrorText>}
               <div className="ui-actionrow">
                 {can(item.categoryId, 'manage') && (
                   <AppButton color="medium" fill="outline" routerLink={paths.itemEdit(item.id)}>
-                    Bearbeiten
+                    {common.actions.edit}
                   </AppButton>
                 )}
                 {active && can(item.categoryId, 'check') && (
                   <AppButton color="danger" fill="outline" onClick={() => retire(item)}>
-                    Ausscheiden
+                    {copy.retire}
                   </AppButton>
                 )}
               </div>
               <List>
-                <ListHeader>Fälligkeiten</ListHeader>
+                <ListHeader>{copy.duesHeader}</ListHeader>
                 {item.dues.map((d) => (
                   <Row key={`${d.kind}-${d.checkTypeId}`}>
                     <RowLabel>
@@ -92,7 +101,7 @@ export default function ItemPage() {
                 ))}
               </List>
               <List>
-                <ListHeader>Verlauf</ListHeader>
+                <ListHeader>{copy.historyHeader}</ListHeader>
                 {history.map((h, index) => (
                   <Row key={index} to={holds('corrections') ? paths.correction(item.id, h.kind, h.id) : undefined} detail={holds('corrections')}>
                     <RowLabel>
@@ -105,12 +114,12 @@ export default function ItemPage() {
               </List>
               {corrections.length > 0 && (
                 <List>
-                  <ListHeader>Korrekturen</ListHeader>
+                  <ListHeader>{copy.correctionsHeader}</ListHeader>
                   {corrections.map((c) => (
                     <Row key={c.id}>
                       <RowLabel>
-                        Korrigiert von {c.adminName}
-                        <p>{c.action === 'delete' ? 'Eintrag gelöscht' : 'Eintrag geändert'}</p>
+                        {format(copy.correctedBy, { name: c.adminName })}
+                        <p>{c.action === 'delete' ? copy.correctionDeleted : copy.correctionEdited}</p>
                       </RowLabel>
                       <Note slot="end">{c.date}</Note>
                     </Row>
@@ -122,10 +131,10 @@ export default function ItemPage() {
                 <ActionBar>
                   {can(item.categoryId, 'check') && (
                     <BlockButton color="check" routerLink={paths.recordCheck(item.id)}>
-                      Prüfung erfassen
+                      {copy.recordCheck}
                     </BlockButton>
                   )}
-                  <BlockButton routerLink={paths.recordUseFor(item.id)}>Verwendung erfassen</BlockButton>
+                  <BlockButton routerLink={paths.recordUseFor(item.id)}>{copy.recordUse}</BlockButton>
                 </ActionBar>
               )}
             </>

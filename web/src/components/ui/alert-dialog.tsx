@@ -12,7 +12,7 @@ export function AlertDialogContent({
 }: ComponentProps<typeof AlertDialogPrimitive.Content> & { sheet?: boolean }) {
   return (
     <AlertDialogPrimitive.Portal>
-      <AlertDialogPrimitive.Overlay data-slot="alert-overlay" className="fixed inset-0 z-50 bg-black/40" />
+      <AlertDialogPrimitive.Overlay data-slot="alert-overlay" className="fixed inset-0 z-50 bg-overlay" />
       <AlertDialogPrimitive.Content
         data-slot="alert-content"
         data-sheet={sheet ? 'true' : undefined}

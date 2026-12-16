@@ -948,6 +948,7 @@ describe('required fields', () => {
       fireEvent.click(ionButton('Gerät anlegen')!)
       await waitFor(() => expect(field('Bezeichnung')).toHaveAttribute('aria-invalid', 'true'))
       set('Bezeichnung', 'Maske 07')
+      choose(ionSelect('Ausführung')!, '5-Punkt')
       await waitFor(() => expect(field('Bezeichnung')).not.toHaveAttribute('aria-invalid'))
       fireEvent.click(ionButton('Gerät anlegen')!)
       await waitFor(() => expect(calls.createdItems).toHaveLength(1))
@@ -1072,6 +1073,7 @@ describe('locations in the forms', () => {
       renderAt(paths.itemNew('masken'), 'manage')
       await findIon(() => ionSelect('Standort'))
       set('Bezeichnung', 'Maske 07')
+      choose(ionSelect('Ausführung')!, '5-Punkt')
       choose(ionSelect('Standort')!, 'rlf')
       fireEvent.click(ionButton('Gerät anlegen')!)
       await waitFor(() => expect(calls.createdItems).toHaveLength(1))
@@ -1082,6 +1084,7 @@ describe('locations in the forms', () => {
       renderAt(paths.itemNew('masken'), 'manage')
       await findIon(() => ionSelect('Standort'))
       set('Bezeichnung', 'Maske 07')
+      choose(ionSelect('Ausführung')!, '5-Punkt')
       fireEvent.click(ionButton('Gerät anlegen')!)
       await waitFor(() => expect(calls.createdItems).toHaveLength(1))
       expect(calls.createdItems[0].input.locationId).toBe('werkstatt')
@@ -1262,6 +1265,7 @@ describe('manage', () => {
     typeInto(await lastChecked('Maskenprüfung'), '2026-01-15')
     expect(screen.queryByLabelText('Zuletzt geprüft am (Jahresprüfung)')).not.toBeInTheDocument()
     set('Bezeichnung', 'Maske 07')
+    choose(ionSelect('Ausführung')!, '5-Punkt')
     set('Seriennummer', 'DR-07')
     set('Code', 'M-007')
     set('Hergestellt am', '2026-02-01')
@@ -1269,7 +1273,7 @@ describe('manage', () => {
     expect(await screen.findByRole('heading', { name: 'Maske 07' })).toBeInTheDocument()
     expect(calls.createdItems).toEqual([
       {
-        input: { categoryId: 'masken', name: 'Maske 07', serial: 'DR-07', barcode: 'M-007', manufacturedOn: '2026-02-01', note: '', locationId: 'werkstatt' },
+        input: { categoryId: 'masken', name: 'Maske 07', variant: '5-Punkt', serial: 'DR-07', barcode: 'M-007', manufacturedOn: '2026-02-01', note: '', locationId: 'werkstatt' },
         lastChecked: { maskenpruefung: '2026-01-15' },
       },
     ])
@@ -1279,6 +1283,7 @@ describe('manage', () => {
     renderAt(paths.itemNew('masken'), 'manage')
     await lastChecked('Maskenprüfung')
     set('Bezeichnung', 'Maske 07')
+    choose(ionSelect('Ausführung')!, '5-Punkt')
     fireEvent.click(ionButton('Gerät anlegen')!)
     fireEvent.click(ionButton('Gerät anlegen')!)
     await screen.findByRole('heading', { name: 'Maske 07' })
@@ -1289,6 +1294,7 @@ describe('manage', () => {
     renderAt(paths.itemNew('masken'), 'manage')
     typeInto(await lastChecked('Maskenprüfung'), '2062-01-01')
     set('Bezeichnung', 'Maske 07')
+    choose(ionSelect('Ausführung')!, '5-Punkt')
     fireEvent.click(ionButton('Gerät anlegen')!)
     expect(await screen.findByText('Datum darf nicht in der Zukunft liegen.')).toBeInTheDocument()
     expect(calls.createdItems).toEqual([])
@@ -1299,6 +1305,7 @@ describe('manage', () => {
     renderAt(paths.itemNew('masken'), 'manage')
     await lastChecked('Maskenprüfung')
     set('Bezeichnung', 'Maske 07')
+    choose(ionSelect('Ausführung')!, '5-Punkt')
     fireEvent.click(ionButton('Gerät anlegen')!)
     expect(await screen.findByText('Code ist bereits vergeben.')).toBeInTheDocument()
     expect(screen.getByLabelText('Bezeichnung')).toHaveValue('Maske 07')
@@ -1309,6 +1316,7 @@ describe('manage', () => {
     renderAt(paths.itemNew('masken'), 'manage')
     await lastChecked('Maskenprüfung')
     set('Bezeichnung', 'Maske 07')
+    choose(ionSelect('Ausführung')!, '5-Punkt')
     fireEvent.click(ionButton('Gerät anlegen')!)
     expect(await screen.findByText('Gerät angelegt, aber nicht alle Prüfungen gespeichert.')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByLabelText('Bezeichnung')).toHaveValue(''))
@@ -1325,7 +1333,7 @@ describe('manage', () => {
     await waitFor(() => expect(calls.updatedItems).toHaveLength(1))
     expect(calls.updatedItems[0]).toEqual({
       itemId: 'm01',
-      input: { name: 'Maske 1', serial: 'DR-4711-01', barcode: 'M-001', manufacturedOn: '2016-03-01', note: '', locationId: 'werkstatt' },
+      input: { name: 'Maske 1', variant: '5-Punkt', serial: 'DR-4711-01', barcode: 'M-001', manufacturedOn: '2016-03-01', note: '', locationId: 'werkstatt' },
     })
   })
 
@@ -2126,5 +2134,121 @@ describe('the check action', () => {
     fireEvent.click(button)
     await findIon(() => ionSelect('Prüfart'))
     expect(ionButton('Speichern')).toHaveAttribute('data-variant', 'check')
+  })
+})
+
+describe('mask mount variants and location stock evaluation', () => {
+  it('requires choosing either 5-Punkt or 2-Punkt on a mask and displays it on the item page', async () => {
+    renderAt(paths.itemNew('masken'), 'manage')
+    typeInto(await screen.findByLabelText('Bezeichnung'), 'N28')
+    const variantSelect = await findIon(() => ionSelect('Ausführung'))
+    expect([...variantSelect.querySelectorAll('option:not([hidden])')].map((o) => o.textContent)).toEqual(['5-Punkt', '2-Punkt'])
+    fireEvent.click(ionButton('Gerät anlegen')!)
+    await waitFor(() => expect(variantSelect).toHaveAttribute('aria-invalid', 'true'))
+    expect(calls.createdItems).toEqual([])
+    choose(variantSelect, '5-Punkt')
+    typeInto(screen.getByLabelText('Code'), '523133')
+    fireEvent.click(ionButton('Gerät anlegen')!)
+    expect(await screen.findByRole('heading', { name: 'N28' })).toBeInTheDocument()
+    expect(calls.createdItems[0].input.variant).toBe('5-Punkt')
+    expect(screen.getByText('Ausführung: 5-Punkt')).toBeInTheDocument()
+  })
+
+  it('hides the mount variant select for categories without variants', async () => {
+    renderAt(paths.itemNew('lungenautomaten'), 'manage')
+    await screen.findByLabelText('Bezeichnung')
+    expect(ionSelect('Ausführung')).toBeNull()
+  })
+
+  it('shows per-location stock grouped by mount type and lets manage edit goals', async () => {
+    data.items[0].variant = '5-Punkt' // m01 werkstatt
+    data.items[1].variant = '2-Punkt' // m02 last
+    data.items[2].variant = '5-Punkt' // m03 rlf
+    data.items[3].variant = '2-Punkt' // m04 rlf
+    data.stockGoals = [
+      { id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 7 },
+      { id: 'g2', categoryId: 'masken', locationId: 'rlf', variant: '2-Punkt', target: 7 },
+      { id: 'g3', categoryId: 'masken', locationId: 'last', variant: '5-Punkt', target: 3 },
+      { id: 'g4', categoryId: 'masken', locationId: 'last', variant: '2-Punkt', target: 3 },
+    ]
+
+    renderAt(paths.category('masken'), 'manage')
+    await screen.findByText('Maske 01')
+    fireEvent.click(await findIon(() => ionSegmentButton('Bestand')))
+
+    const rlf = await screen.findByRole('region', { name: 'RLF' })
+    expect(within(rlf).getByText('5-Punkt')).toBeInTheDocument()
+    expect(within(rlf).getByText('2-Punkt')).toBeInTheDocument()
+    expect(within(rlf).getAllByText('1 / 7')).toHaveLength(2)
+
+    const last = screen.getByRole('region', { name: 'LAST' })
+    expect(within(last).getByText('0 / 3')).toBeInTheDocument()
+    expect(within(last).getByText('1 / 3')).toBeInTheDocument()
+
+    // Edit goals inline (saved atomically in one PUT call)
+    fireEvent.click(ionButton('Sollbestand bearbeiten')!)
+    const rlfEdit = screen.getByRole('region', { name: 'RLF' })
+    typeInto(within(rlfEdit).getByLabelText('5-Punkt (Soll)'), '8')
+    fireEvent.click(ionButton('Speichern')!)
+
+    await waitFor(() => expect(calls.savedStockGoals).toHaveLength(1))
+    expect(calls.savedStockGoals[0]).toEqual({
+      categoryId: 'masken',
+      goals: expect.arrayContaining([
+        { locationId: 'rlf', variant: '5-Punkt', target: 8 },
+        { locationId: 'rlf', variant: '2-Punkt', target: 7 },
+        { locationId: 'last', variant: '5-Punkt', target: 3 },
+        { locationId: 'last', variant: '2-Punkt', target: 3 },
+      ]),
+    })
+    expect(within(await screen.findByRole('region', { name: 'RLF' })).getByText('1 / 8')).toBeInTheDocument()
+  })
+
+  it('shows stock evaluation to non-manage users without edit controls', async () => {
+    renderAt(paths.category('masken'), 'use')
+    await screen.findByText('Maske 01')
+    fireEvent.click(await findIon(() => ionSegmentButton('Bestand')))
+    expect(await screen.findByRole('region', { name: 'RLF' })).toBeInTheDocument()
+    expect(ionButton('Sollbestand bearbeiten')).toBeNull()
+  })
+
+  it('shows the per-car stacked bar chart on the material dashboard and opens the stock tab from it', async () => {
+    data.stockGoals = [
+      { id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 7 },
+      { id: 'g2', categoryId: 'masken', locationId: 'rlf', variant: '2-Punkt', target: 7 },
+      { id: 'g3', categoryId: 'masken', locationId: 'last', variant: '5-Punkt', target: 3 },
+      { id: 'g4', categoryId: 'masken', locationId: 'last', variant: '2-Punkt', target: 1 },
+    ]
+    // Add an extra 2-Punkt mask on LAST so excess is rendered on the dashboard chart too.
+    data.items.push({ ...data.items[1], id: 'm07', name: 'Maske 07', locationId: 'last', variant: '2-Punkt' })
+
+    renderAt(paths.dueList, 'use')
+    const chart = await screen.findByRole('region', { name: 'Atemschutzmasken pro Fahrzeug' })
+    const last2 = chart.querySelector('[data-location="LAST"] [data-variant="2-Punkt"]')!
+    expect(within(last2 as HTMLElement).getByText('2 / 1 (+1)')).toBeInTheDocument()
+    expect(last2.querySelector('[data-segment="filled"]')).toHaveAttribute('data-count', '1')
+    expect(last2.querySelector('[data-segment="excess"]')).toHaveAttribute('data-count', '1')
+
+    // Filtering to a category without variants hides the mask chart.
+    fireEvent.click(ionChip('Lungenautomaten')!)
+    expect(screen.queryByRole('region', { name: 'Atemschutzmasken pro Fahrzeug' })).not.toBeInTheDocument()
+    fireEvent.click(ionChip('Alle')!)
+
+    // Following the Bestand link lands directly on the category's Bestand view.
+    const chartAgain = await screen.findByRole('region', { name: 'Atemschutzmasken pro Fahrzeug' })
+    fireEvent.click(within(chartAgain).getByRole('link', { name: 'Bestand' }))
+    expect(await screen.findByRole('region', { name: 'RLF' })).toBeInTheDocument()
+    expect(ionSegmentButton('Bestand')).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('allows clearing an orphaned variant when a category no longer uses variants', async () => {
+    data.items[6].variant = '5-Punkt' // LA 01 in lungenautomaten (which has no variants)
+    renderAt(paths.itemEdit('l01'), 'manage')
+    const variantSelect = await findIon(() => ionSelect('Ausführung'))
+    expect([...variantSelect.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Keine Ausführung', '5-Punkt'])
+    choose(variantSelect, '')
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(calls.updatedItems).toHaveLength(1))
+    expect(calls.updatedItems[0].input.variant).toBe('')
   })
 })

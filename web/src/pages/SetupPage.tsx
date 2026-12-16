@@ -8,12 +8,14 @@ import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { requiredMessage, showFirstInvalid } from '../components/required'
 import { BlockButton, ErrorText, Hint } from '../components/ui'
+import { content, format, RichText } from '../content'
 import { paths } from '../routes'
 import { useBusy } from '../useBusy'
 import { useResource } from '../useResource'
 
 const minLength = 10
-const invalidLink = 'Der Link ist ungültig oder abgelaufen. Bitte einen neuen Link anfordern.'
+const copy = content.auth.setup
+const invalidLink = copy.invalidLink
 
 // The member sets a first password through the link an admin passed on. The token is in the fragment of the address.
 export default function SetupPage() {
@@ -28,7 +30,7 @@ export default function SetupPage() {
     }
   })
   return (
-    <Page title="Passwort festlegen">
+    <Page title={copy.title}>
       <Loaded resource={resource}>
         {({ name }) => (name === null ? <ErrorText>{invalidLink}</ErrorText> : <SetupForm token={token} name={name} />)}
       </Loaded>
@@ -60,7 +62,7 @@ function SetupForm({ token, name }: { token: string; name: string }) {
       setDone(true)
     } catch (err) {
       if (err instanceof SetupLinkInvalidError) setInvalid(true)
-      else setError(err instanceof TooManyAttemptsError ? tooManyAttemptsMessage : 'Speichern fehlgeschlagen.')
+      else setError(err instanceof TooManyAttemptsError ? tooManyAttemptsMessage : content.site.common.errors.saveFailed)
     }
   }
 
@@ -68,41 +70,41 @@ function SetupForm({ token, name }: { token: string; name: string }) {
   if (done) {
     return (
       <>
-        <Hint>Passwort gesetzt.</Hint>
-        <BlockButton routerLink={paths.login}>Zur Anmeldung</BlockButton>
+        <Hint>{copy.done}</Hint>
+        <BlockButton routerLink={paths.login}>{copy.toLogin}</BlockButton>
       </>
     )
   }
   return (
     <>
       <Hint>
-        Willkommen, <strong>{name}</strong>. Lege ein Passwort mit mindestens {minLength} Zeichen fest.
+        <RichText text={copy.welcome} values={{ name, minLength }} />
       </Hint>
       <List>
         <Field
-          label="Passwort"
+          label={copy.passwordLabel}
           type="password"
           autoComplete="new-password"
           enterKeyHint="next"
           value={password}
           onChange={setPassword}
           required
-          error={tried ? (!password ? requiredMessage : tooShort ? `Mindestens ${minLength} Zeichen.` : undefined) : undefined}
+          error={tried ? (!password ? requiredMessage : tooShort ? format(copy.tooShort, { minLength }) : undefined) : undefined}
         />
         <Field
-          label="Passwort wiederholen"
+          label={copy.repeatLabel}
           type="password"
           autoComplete="new-password"
           enterKeyHint="done"
           value={repeat}
           onChange={setRepeat}
           required
-          error={tried ? (!repeat ? requiredMessage : differs ? 'Die Passwörter stimmen nicht überein.' : undefined) : undefined}
+          error={tried ? (!repeat ? requiredMessage : differs ? copy.mismatch : undefined) : undefined}
         />
       </List>
       {error && <ErrorText>{error}</ErrorText>}
       <BlockButton disabled={busy} onClick={() => once(save)}>
-        Passwort setzen
+        {copy.submit}
       </BlockButton>
     </>
   )
