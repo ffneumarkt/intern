@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { content } from '../content'
 import type { Resource } from '../useResource'
 import { Spinner } from './Spinner'
 import { ErrorText } from './ui'
@@ -24,7 +25,7 @@ export default function Loaded<T>({ resource, children }: { resource: Resource<T
     // Padded, since a grouped page (Einstellungen) has none of its own.
     return (
       <div className="p-4">
-        <ErrorText>Keine Verbindung. Die Materialverwaltung braucht eine Internetverbindung.</ErrorText>
+        <ErrorText>{content.site.common.errors.offline}</ErrorText>
       </div>
     )
   }

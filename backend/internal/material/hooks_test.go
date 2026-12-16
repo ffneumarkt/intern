@@ -7,10 +7,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
 
 	"github.com/ffneumarkt/intern/backend/internal/due"
+	"github.com/ffneumarkt/intern/backend/internal/material"
 	"github.com/ffneumarkt/intern/backend/internal/testenv"
 )
 
@@ -416,5 +418,78 @@ func TestSubscriptionEndpointMustBeAPushService(t *testing.T) {
 				t.Errorf("rejected field = %q, want endpoint", got)
 			}
 		})
+	}
+}
+
+func TestVariantIntegrityAndPruning(t *testing.T) {
+	app := testenv.New(t)
+	w := testenv.Seed(t, app)
+	rlf := testenv.Create(t, app, "locations", map[string]any{"name": "RLF"})
+
+	// CategoryA has no variants yet: item and goal variants are rejected.
+	w.ItemA.Set("variant", material.Variant5Point)
+	if field := rejectedField(t, app.Save(w.ItemA)); field != "variant" {
+		t.Fatalf("item variant on non-variant category: rejected field = %q, want variant", field)
+	}
+	w.ItemA.Set("variant", "")
+
+	goalsCol, err := app.FindCollectionByNameOrId("stock_goals")
+	if err != nil {
+		t.Fatal(err)
+	}
+	goal := core.NewRecord(goalsCol)
+	goal.Load(map[string]any{"category": w.CategoryA.Id, "location": rlf.Id, "variant": material.Variant5Point, "target": 7})
+	if field := rejectedField(t, app.Save(goal)); field != "variant" {
+		t.Fatalf("stock goal on non-variant category: rejected field = %q, want variant", field)
+	}
+
+	// Enable both variants on CategoryA and save items + goals.
+	w.CategoryA.Set("variants", material.MaskVariants())
+	if err := app.Save(w.CategoryA); err != nil {
+		t.Fatal(err)
+	}
+	w.ItemA.Set("variant", material.Variant5Point)
+	if err := app.Save(w.ItemA); err != nil {
+		t.Fatal(err)
+	}
+	item2 := testenv.Create(t, app, "items", map[string]any{
+		"category": w.CategoryA.Id, "name": "Item A2", "status": "active", "variant": material.Variant2Point,
+	})
+	testenv.Create(t, app, "stock_goals", map[string]any{
+		"category": w.CategoryA.Id, "location": rlf.Id, "variant": material.Variant5Point, "target": 7,
+	})
+	testenv.Create(t, app, "stock_goals", map[string]any{
+		"category": w.CategoryA.Id, "location": rlf.Id, "variant": material.Variant2Point, "target": 7,
+	})
+
+	// Removing 2-Punkt clears Item A2's variant and deletes the 2-Punkt goal while keeping 5-Punkt intact.
+	w.CategoryA.Set("variants", []string{material.Variant5Point})
+	if err := app.Save(w.CategoryA); err != nil {
+		t.Fatal(err)
+	}
+	reloadedA, _ := app.FindRecordById("items", w.ItemA.Id)
+	reloadedA2, _ := app.FindRecordById("items", item2.Id)
+	if reloadedA.GetString("variant") != material.Variant5Point || reloadedA2.GetString("variant") != "" {
+		t.Fatalf("item variants after partial prune = (%q, %q), want (5-Punkt, \"\")", reloadedA.GetString("variant"), reloadedA2.GetString("variant"))
+	}
+	goalsLeft, err := app.FindAllRecords("stock_goals", dbx.HashExp{"category": w.CategoryA.Id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(goalsLeft) != 1 || goalsLeft[0].GetString("variant") != material.Variant5Point {
+		t.Fatalf("goals after partial prune = %+v, want only 5-Punkt", goalsLeft)
+	}
+
+	// Turning variants off completely clears all remaining item variants and deletes remaining goals.
+	w.CategoryA.Set("variants", []string{})
+	if err := app.Save(w.CategoryA); err != nil {
+		t.Fatal(err)
+	}
+	reloadedA, _ = app.FindRecordById("items", w.ItemA.Id)
+	if reloadedA.GetString("variant") != "" {
+		t.Fatalf("item variant after clearing category variants = %q, want empty", reloadedA.GetString("variant"))
+	}
+	if n, err := app.CountRecords("stock_goals", dbx.HashExp{"category": w.CategoryA.Id}); err != nil || n != 0 {
+		t.Fatalf("goals remaining after clearing variants = %d (err %v), want 0", n, err)
 	}
 }

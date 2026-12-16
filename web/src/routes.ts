@@ -11,6 +11,7 @@ export const paths = {
   dueList: '/material',
   dueListOf: (ids: string[]) => `/material?geraete=${ids.join(',')}`,
   category: (id = ':categoryId') => `/material/kategorien/${id}`,
+  categoryStock: (id = ':categoryId') => `/material/kategorien/${id}?ansicht=bestand`,
   item: (id = ':itemId') => `/material/geraete/${id}`,
   recordUse: '/material/verwendung',
   recordUseFor: (itemId: string) => `/material/verwendung?geraet=${itemId}`,

@@ -161,6 +161,39 @@ describe('categories', () => {
     expect(await findIon(() => ionItem('Masken'))).toBeInTheDocument()
   })
 
+  it('toggles mount variant differentiation via a single switch rather than free text', async () => {
+    openAs(paths.adminCategory('lungenautomaten'))
+    expect(await screen.findByLabelText('Name')).toHaveValue('Lungenautomaten')
+    expect(document.querySelector('textarea')).toBeNull()
+    setToggle(await findIon(() => ionToggle('Ausführung unterscheiden')), true)
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() =>
+      expect(adminState.calls.categories).toEqual([
+        { update: 'lungenautomaten', input: { name: 'Lungenautomaten', maxServiceLifeYears: undefined, variants: ['5-Punkt', '2-Punkt'] } },
+      ]),
+    )
+  })
+
+  it('asks for destructive confirmation before disabling variants on a category that has them', async () => {
+    openAs(paths.adminCategory('masken'))
+    expect(await screen.findByLabelText('Name')).toHaveValue('Atemschutzmasken')
+    setToggle(await findIon(() => ionToggle('Ausführung unterscheiden')), false)
+    fireEvent.click(ionButton('Speichern')!)
+
+    expect(await screen.findByText(/Sollbestände und die Ausführung jedes Geräts/)).toBeInTheDocument()
+    fireEvent.click(await findIon(() => alertButton('Abbrechen')))
+    await waitFor(() => expect(screen.queryByText(/Sollbestände und die Ausführung jedes Geräts/)).not.toBeInTheDocument())
+    expect(adminState.calls.categories).toEqual([])
+
+    fireEvent.click(ionButton('Speichern')!)
+    fireEvent.click(await findIon(() => alertButton('Entfernen')))
+    await waitFor(() =>
+      expect(adminState.calls.categories).toEqual([
+        { update: 'masken', input: { name: 'Atemschutzmasken', maxServiceLifeYears: 15 } },
+      ]),
+    )
+  })
+
   it('explains that a category with devices cannot be deleted, and deletes an empty one', async () => {
     openAs(paths.adminCategory('masken'))
     fireEvent.click(await findIon(() => ionButton('Kategorie löschen')))

@@ -19,6 +19,7 @@ import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { SettingsFooter, SettingsHeader } from '../components/SettingsGroup'
 import { useDialogs } from '../components/useDialogs'
+import { content, format } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { useBusy } from '../useBusy'
@@ -37,22 +38,26 @@ export default function SettingsPage() {
   const dialogs = useDialogs()
   const { busy, once } = useBusy()
 
+  const copy = content.auth.settings
+  const pk = copy.passkeys
+  const common = content.site.common
+
   const confirm = async () => {
     setError(null)
     try {
       setGrant(await confirmWithPasskey())
     } catch (err) {
       if (err instanceof TooManyAttemptsError) setError(tooManyAttemptsMessage)
-      else if (!(err instanceof PasskeyCancelledError)) setError('Bestätigung fehlgeschlagen.')
+      else if (!(err instanceof PasskeyCancelledError)) setError(pk.errors.confirmFailed)
     }
   }
 
   const addError = (err: unknown) => {
     if (err instanceof PasskeyCancelledError) return null
     if (err instanceof TooManyAttemptsError) return tooManyAttemptsMessage
-    if (err instanceof WrongPasswordError) return 'Passwort ist falsch.'
-    if (err instanceof PasskeyExistsError) return 'Dieses Gerät hat bereits einen Passkey.'
-    return 'Passkey konnte nicht angelegt werden.'
+    if (err instanceof WrongPasswordError) return pk.errors.wrongPassword
+    if (err instanceof PasskeyExistsError) return pk.errors.alreadyExists
+    return pk.errors.addFailed
   }
 
   const add = async () => {
@@ -78,17 +83,17 @@ export default function SettingsPage() {
       await action()
       resource.reload()
     } catch {
-      setError('Speichern fehlgeschlagen.')
+      setError(common.errors.saveFailed)
     }
   }
 
   const rename = async (key: Passkey) => {
-    const answer = await dialogs.prompt({ header: 'Passkey umbenennen', label: 'Neuer Name', value: key.name, confirmText: 'Speichern' })
+    const answer = await dialogs.prompt({ header: pk.renameHeader, label: pk.renameLabel, value: key.name, confirmText: common.actions.save })
     if (answer) void change(() => renamePasskey(key.id, answer))
   }
 
   const remove = async (key: Passkey) => {
-    const confirmed = await dialogs.confirm({ message: `Passkey „${key.name}“ entfernen?`, confirmText: 'Entfernen', destructive: true })
+    const confirmed = await dialogs.confirm({ message: format(pk.removeConfirm, { name: key.name }), confirmText: pk.remove, destructive: true })
     if (confirmed) void change(() => removePasskey(key.id))
   }
 
@@ -98,7 +103,7 @@ export default function SettingsPage() {
   const canAdd = passkeysSupported() && loaded && !needsConfirmation
 
   return (
-    <Page title="Einstellungen" grouped>
+    <Page title={copy.title} grouped>
       <List inset>
         <Row>
           <CircleUser aria-hidden="true" />
@@ -112,18 +117,18 @@ export default function SettingsPage() {
         <List inset>
           <Row to={paths.admin} detail>
             <ShieldCheck aria-hidden="true" />
-            <RowLabel>Verwaltung</RowLabel>
+            <RowLabel>{copy.adminLink}</RowLabel>
           </Row>
         </List>
       )}
       <NotificationSettings />
-      <SettingsHeader>Passkeys</SettingsHeader>
+      <SettingsHeader>{pk.header}</SettingsHeader>
       <List inset>
         <Loaded resource={resource}>
           {(keys) =>
             keys.length === 0 ? (
               <Row>
-                <RowLabel>Noch kein Passkey angelegt.</RowLabel>
+                <RowLabel>{pk.empty}</RowLabel>
               </Row>
             ) : (
               keys.map((key) => (
@@ -131,13 +136,13 @@ export default function SettingsPage() {
                   <KeyRound aria-hidden="true" />
                   <RowLabel>
                     {key.name}
-                    <p>angelegt am {key.created}</p>
+                    <p>{format(pk.createdOn, { date: key.created })}</p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <AppButton color="medium" fill="outline" size="small" className="min-h-10" onClick={() => rename(key)}>
-                        Umbenennen
+                        {pk.rename}
                       </AppButton>
                       <AppButton fill="outline" size="small" color="danger" className="min-h-10" onClick={() => remove(key)}>
-                        Entfernen
+                        {pk.remove}
                       </AppButton>
                     </div>
                   </RowLabel>
@@ -146,9 +151,9 @@ export default function SettingsPage() {
             )
           }
         </Loaded>
-        {canAdd && <Field label="Name des Geräts" value={name} onChange={setName} />}
+        {canAdd && <Field label={pk.deviceNameLabel} value={name} onChange={setName} />}
         {canAdd && !hasPasskeys && (
-          <Field label="Passwort" type="password" autoComplete="current-password" value={password} onChange={setPassword} />
+          <Field label={pk.passwordLabel} type="password" autoComplete="current-password" value={password} onChange={setPassword} />
         )}
       </List>
       <SettingsFooter message={error ? { text: error, role: 'alert' } : null} />
@@ -156,28 +161,28 @@ export default function SettingsPage() {
         {canAdd && (
           <BlockButton fill="outline" disabled={busy || !name.trim()} onClick={() => once(add)}>
             <Plus aria-hidden="true" />
-            Passkey hinzufügen
+            {pk.addButton}
           </BlockButton>
         )}
         {needsConfirmation && (
           <>
             <BlockButton fill="outline" disabled={busy} onClick={() => once(confirm)}>
               <KeyRound aria-hidden="true" />
-              Mit Passkey bestätigen
+              {pk.confirmButton}
             </BlockButton>
             <Note className="my-4 block text-center">
-              Kein Zugriff auf den Passkey? Nach dem Entfernen genügt das Passwort.
+              {pk.noAccessHint}
             </Note>
           </>
         )}
       </div>
-      <SettingsHeader>Rechtliches</SettingsHeader>
+      <SettingsHeader>{copy.legalHeader}</SettingsHeader>
       <List inset>
         <LegalItems />
       </List>
       <div className="px-4">
         <BlockButton fill="clear" color="danger" onClick={logout}>
-          Abmelden
+          {copy.logout}
         </BlockButton>
       </div>
     </Page>

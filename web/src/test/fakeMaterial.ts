@@ -1,6 +1,6 @@
 // In-memory stand-in for api/material. Tests read and change `data`; setup.ts resets it.
 import { BarcodeTakenError, CheckTypeInUseError, ItemHasHistoryError, ItemPartlySavedError, LocationInUseError, LocationNameTakenError } from '../api/errors'
-import type { CheckInput, CheckTypeInput, ItemInput, UseInput } from '../api/material'
+import type { CheckInput, CheckTypeInput, ItemInput, StockGoalInput, UseInput } from '../api/material'
 import { place } from '../material/locations'
 import { measurementDetail } from '../material/measurements'
 import { freshData } from './fixtures'
@@ -19,7 +19,21 @@ export const failing = {
   locationInUse: false,
   locationName: false,
 }
-export const calls = { createdLocations: [] as string[], updatedLocations: [] as { id: string; name: string }[], deletedLocations: [] as string[], uses: [] as { itemId: string; input: UseInput }[], checks: [] as { itemId: string; input: CheckInput }[], retired: [] as string[], createdItems: [] as { input: ItemInput; lastChecked: Record<string, string> }[], updatedItems: [] as { itemId: string; input: Omit<ItemInput, 'categoryId'> }[], deletedItems: [] as string[], assigned: [] as { itemId: string; barcode: string }[], createdCheckTypes: [] as CheckTypeInput[], updatedCheckTypes: [] as { id: string; input: Omit<CheckTypeInput, 'categoryId'> }[] }
+export const calls = {
+  createdLocations: [] as string[],
+  updatedLocations: [] as { id: string; name: string }[],
+  deletedLocations: [] as string[],
+  uses: [] as { itemId: string; input: UseInput }[],
+  checks: [] as { itemId: string; input: CheckInput }[],
+  retired: [] as string[],
+  createdItems: [] as { input: ItemInput; lastChecked: Record<string, string> }[],
+  updatedItems: [] as { itemId: string; input: Omit<ItemInput, 'categoryId'> }[],
+  deletedItems: [] as string[],
+  assigned: [] as { itemId: string; barcode: string }[],
+  createdCheckTypes: [] as CheckTypeInput[],
+  updatedCheckTypes: [] as { id: string; input: Omit<CheckTypeInput, 'categoryId'> }[],
+  savedStockGoals: [] as { categoryId: string; goals: StockGoalInput[] }[],
+}
 
 export function resetMaterial() {
   data = freshData()
@@ -40,6 +54,7 @@ export function resetMaterial() {
   calls.assigned = []
   calls.createdCheckTypes = []
   calls.updatedCheckTypes = []
+  calls.savedStockGoals = []
   failing.useFor.clear()
   calls.uses = []
   calls.checks = []
@@ -53,6 +68,21 @@ async function read<T>(value: () => T): Promise<T> {
 
 export const listCategories = () => read(() => data.categories)
 export const listLocations = () => read(() => data.locations)
+export const listStockGoals = () => read(() => data.stockGoals)
+
+export async function saveStockGoals(categoryId: string, goals: StockGoalInput[]) {
+  calls.savedStockGoals.push({ categoryId, goals })
+  data.stockGoals = [
+    ...data.stockGoals.filter((g) => g.categoryId !== categoryId),
+    ...goals
+      .filter((g) => g.target > 0)
+      .map((g) => ({
+        id: `goal-${categoryId}-${g.locationId}-${g.variant}`,
+        categoryId,
+        ...g,
+      })),
+  ]
+}
 
 export async function createLocation(name: string) {
   if (failing.locationName) throw new LocationNameTakenError()

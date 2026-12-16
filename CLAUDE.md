@@ -32,7 +32,8 @@ Internal tools for FF Neumarkt at `intern.ffneumarkt.at`. Start with `docs/super
   and `BlockButton` (full-width button); lists are `List`/`ListHeader`/`Row`/`RowLabel`/`Note` from
   `web/src/components/ui/list.tsx` (a `Row` with `to` is a link, with `onClick` a button); inside a list use `ListNote`.
   Pages use these instead of repeating the element and its `ui-*` classes; their look is in `web/src/theme/ui.css`.
-  Colours are the `--app-*` variables in `theme/variables.css` and the Tailwind tokens in `theme/tailwind.css`.
+  Raw visual values live once in `web/src/theme/tokens.css` (the CMS override point); `theme/variables.css` (`--app-*`)
+  and `theme/tailwind.css` (`@theme inline`) expose the semantic aliases used by `ui.css` and components.
 - Confirm and prompt dialogs are alert dialogs through `useDialogs` (`web/src/components/useDialogs.ts`), never
   `window.confirm`/`prompt`; tests press the alert buttons with `alertButton` from `web/src/test/ionic.ts`.
 - Data pages load with `useResource`, not an effect.

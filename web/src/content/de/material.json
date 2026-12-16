@@ -1,0 +1,242 @@
+{
+  "variantLabels": {
+    "5-Punkt": "5-Punkt",
+    "2-Punkt": "2-Punkt"
+  },
+  "dueStates": {
+    "overdue": "Überfällig",
+    "dueToday": "Heute fällig",
+    "dueSoon": "Bald fällig",
+    "ok": "OK"
+  },
+  "dueKinds": {
+    "endOfLife": "Lebensdauer",
+    "defect": "Mangel",
+    "checkFallback": "Prüfung"
+  },
+  "itemStatus": {
+    "active": "Aktiv",
+    "defective": "Mangel",
+    "retired": "Ausgeschieden"
+  },
+  "useKinds": {
+    "operation": "Einsatz",
+    "exercise": "Übung",
+    "other": "Sonstiges"
+  },
+  "checkResults": {
+    "passed": "Bestanden",
+    "defect": "Mangel",
+    "retired": "Ausgeschieden",
+    "history": {
+      "passed": "bestanden",
+      "defect": "Mangel",
+      "retired": "ausgeschieden"
+    }
+  },
+  "history": {
+    "recordedBy": "Erfasst von {name}",
+    "location": "Standort: {name}",
+    "measurementDetail": "Dichtheit {start} → {end} mbar (Verlust {loss}), Öffnungsdruck {opening} mbar"
+  },
+  "dueList": {
+    "titleDue": "Fällig",
+    "titleTimeline": "Zeitplan",
+    "scanActionTitle": "Verwendung erfassen",
+    "scanActionLabel": "Scannen",
+    "noCategories": "Noch keine Kategorie freigegeben.",
+    "showAll": "Alle anzeigen",
+    "notificationDone": "Alles aus dieser Benachrichtigung ist erledigt.",
+    "dueKindFilterAria": "Art der Fälligkeit",
+    "allOkHeading": "Nichts fällig.",
+    "allOkBody": "Alle Prüfungen sind aktuell.",
+    "dueItemsSectionAria": "Fällige Geräte",
+    "upcomingHeading": "Demnächst",
+    "categoriesHeading": "Kategorien",
+    "timelineSectionAria": "Zeitplan: {name}",
+    "timelineEmpty": "Keine Fälligkeiten."
+  },
+  "itemRow": {
+    "checkAction": "Prüfen",
+    "defectSuffix": "Mangel"
+  },
+  "locationFilter": {
+    "ariaLabel": "Standort"
+  },
+  "category": {
+    "fallbackTitle": "Kategorie",
+    "showRetired": "Ausgeschiedene anzeigen",
+    "hideRetired": "Ausgeschiedene ausblenden",
+    "manage": "Verwalten",
+    "emptyAtLocation": "Nichts in diesem Standort.",
+    "views": {
+      "items": "Geräte",
+      "stock": "Bestand"
+    }
+  },
+  "stock": {
+    "summaryHeader": "Gesamt",
+    "unassignedVariant": "Ohne Zuordnung",
+    "noLocationHeader": "Ohne Standort",
+    "editGoals": "Sollbestand bearbeiten",
+    "goalInputLabel": "{variant} (Soll)",
+    "actualOnly": "{actual}",
+    "actualVsTarget": "{actual} / {target}",
+    "actualWithExcess": "{actual} / {target} (+{excess})",
+    "missingCount": "Fehlt: {missing}",
+    "excessCount": "Überbestand: +{excess}",
+    "defectiveNote": "{count} Mangel",
+    "unassignedNote": "{count} ohne Zuordnung",
+    "noGoalsHint": "Noch kein Sollbestand hinterlegt.",
+    "emptyCategory": "Noch keine aktiven Geräte in dieser Kategorie.",
+    "chart": {
+      "title": "{category} pro Fahrzeug",
+      "detailsLink": "Bestand",
+      "legendAria": "Legende",
+      "present": "Vorhanden",
+      "missing": "Fehlend",
+      "excess": "Überbestand",
+      "segmentPresent": "Vorhanden: {count}",
+      "segmentMissing": "Fehlend: {count}",
+      "segmentExcess": "Überbestand: +{count}",
+      "barAriaExact": "{location} {variant}: {actual} von {target} vorhanden",
+      "barAriaShort": "{location} {variant}: {actual} von {target} vorhanden, {missing} fehlend",
+      "barAriaExcess": "{location} {variant}: {actual} von {target} vorhanden, {excess} Überbestand",
+      "barAriaNoGoal": "{location} {variant}: {actual} vorhanden"
+    }
+  },
+  "item": {
+    "fallbackTitle": "Gerät",
+    "notFoundTitle": "Gerät nicht gefunden",
+    "factsAria": "Angaben",
+    "facts": {
+      "variant": "Ausführung: {value}",
+      "serial": "Seriennummer: {value}",
+      "barcode": "Code: {value}",
+      "manufacturedOn": "Hergestellt: {value}",
+      "location": "Standort: {value}",
+      "status": "Status: {value}",
+      "note": "Notiz: {value}"
+    },
+    "retire": "Ausscheiden",
+    "retireConfirm": "{name} ausscheiden?",
+    "duesHeader": "Fälligkeiten",
+    "historyHeader": "Verlauf",
+    "correctionsHeader": "Korrekturen",
+    "correctedBy": "Korrigiert von {name}",
+    "correctionDeleted": "Eintrag gelöscht",
+    "correctionEdited": "Eintrag geändert",
+    "recordCheck": "Prüfung erfassen",
+    "recordUse": "Verwendung erfassen"
+  },
+  "itemForm": {
+    "newTitle": "Neues Gerät",
+    "editTitle": "Gerät bearbeiten",
+    "noCategory": "Keine Kategorie gewählt.",
+    "partlySavedHint": "Gerät angelegt, aber nicht alle Prüfungen gespeichert.",
+    "createSubmit": "Gerät anlegen",
+    "deleteButton": "Gerät löschen",
+    "hasHistoryNotice": "Gerät hat einen Verlauf und kann nicht gelöscht, nur ausgeschieden werden.",
+    "barcodeTaken": "Code ist bereits vergeben.",
+    "noVariantOption": "Keine Ausführung",
+    "fields": {
+      "name": "Bezeichnung",
+      "variant": "Ausführung",
+      "serial": "Seriennummer",
+      "barcode": "Code",
+      "manufacturedOn": "Hergestellt am",
+      "location": "Standort",
+      "note": "Notiz",
+      "lastChecked": "Zuletzt geprüft am ({name})"
+    }
+  },
+  "recordUse": {
+    "title": "Verwendung erfassen",
+    "manualCodeLabel": "Code manuell eingeben",
+    "suggestionsAria": "Vorschläge",
+    "notFound": "Nicht gefunden: {code}",
+    "scannedListAria": "Gescannte Geräte",
+    "removeItemAria": "{name} entfernen",
+    "scanAnotherHint": "Weiteres Gerät scannen?",
+    "addAnother": "Weiteres Gerät hinzufügen",
+    "dateLabel": "Datum",
+    "kindLabel": "Art",
+    "recordedByLabel": "Erfasst von",
+    "noteLabel": "Notiz",
+    "assign": {
+      "openButton": "Gerät zuordnen",
+      "searchLabel": "Gerät suchen",
+      "listAria": "Geräte",
+      "withoutCode": "ohne Code"
+    }
+  },
+  "recordCheck": {
+    "title": "Prüfung erfassen",
+    "checkTypeLabel": "Prüfart",
+    "dateLabel": "Datum",
+    "resultLabel": "Ergebnis",
+    "locationLabel": "Standort",
+    "noteLabel": "Notiz",
+    "missingReadings": "Bitte alle Messwerte eintragen.",
+    "invalidReadings": "Bitte die Messwerte prüfen."
+  },
+  "measurements": {
+    "leakHeader": "Dichtprüfung",
+    "leakSpec": "−10 mbar → höchstens {limit} mbar in {seconds} s, trocken",
+    "startPressureLabel": "Startdruck (mbar)",
+    "remainingSeconds": "{seconds} s",
+    "countdownDone": "Zeit abgelaufen: Druck jetzt ablesen.",
+    "restartCountdown": "Neu starten",
+    "stopCountdown": "Beenden",
+    "startCountdown": "{seconds} s starten",
+    "endPressureLabel": "Druck nach {seconds} s (mbar)",
+    "leakOk": "Verlust {loss} mbar ✓",
+    "leakTooHigh": "Verlust {loss} mbar: mehr als {limit} mbar",
+    "impossibleReading": "Nach {seconds} s kann der Druck nicht weiter von 0 entfernt sein als am Start.",
+    "openingHeader": "Öffnungsdruck Ausatemventil",
+    "openingSpec": "4,2–6,0 mbar bei 10 l/min (EN 137)",
+    "openingPressureLabel": "Öffnungsdruck (mbar)",
+    "openingOk": "Öffnungsdruck {value} mbar ✓",
+    "openingBad": "Öffnungsdruck {value} mbar: {reason}",
+    "openingTooLow": "zu niedrig (mindestens {min} mbar)",
+    "openingTooHigh": "zu hoch (höchstens {max} mbar)"
+  },
+  "manage": {
+    "title": "Verwalten",
+    "categoryLabel": "Kategorie",
+    "tabs": {
+      "items": "Geräte",
+      "checkTypes": "Prüfarten",
+      "locations": "Standorte"
+    },
+    "newItem": "Neues Gerät",
+    "newCheckType": "Neue Prüfart",
+    "defaultBadge": "Standard",
+    "everyMonths": "alle {months} Monate",
+    "afterUse": "nach Verwendung",
+    "alsoSatisfies": "gilt auch als {names}",
+    "checkTypeForm": {
+      "newTitle": "Neue Prüfart",
+      "editTitle": "Prüfart bearbeiten",
+      "nameLabel": "Name",
+      "intervalLabel": "Intervall in Monaten",
+      "afterUseLabel": "nach Verwendung",
+      "isDefaultLabel": "Standardprüfung",
+      "measurementsLabel": "Messwerte erfassen",
+      "alsoSatisfiesLabel": "gilt auch als {name}",
+      "triggerRequired": "Intervall oder „nach Verwendung“ angeben.",
+      "createSubmit": "Prüfart anlegen",
+      "deleteButton": "Prüfart löschen",
+      "inUseError": "Prüfart wird noch verwendet und kann nicht gelöscht werden."
+    },
+    "locationForm": {
+      "newHeader": "Neuer Standort",
+      "editHeader": "Standort bearbeiten",
+      "nameLabel": "Name",
+      "createSubmit": "Standort anlegen",
+      "deleteButton": "Standort löschen",
+      "nameTaken": "Name ist bereits vergeben.",
+      "inUseError": "Standort wird noch verwendet und kann nicht gelöscht werden."
+    }
+  }
+}

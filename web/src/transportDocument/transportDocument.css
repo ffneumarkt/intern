@@ -155,7 +155,7 @@
 
 .td-gauge-text strong {
   font-size: 1rem;
-  color: var(--app-text, #000);
+  color: var(--app-text);
 }
 
 .td-gauge-track {

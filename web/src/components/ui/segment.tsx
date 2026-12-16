@@ -20,7 +20,7 @@ export function Segment({ value, className, children, ...props }: ComponentProps
           <span
             aria-hidden="true"
             data-slot="segment-thumb"
-            className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 rounded-[7px] bg-background shadow-[0_3px_8px_rgba(0,0,0,0.12),0_1px_1px_rgba(0,0,0,0.04)] transition-transform duration-250 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none dark:bg-[#48484a]"
+            className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 rounded-[7px] bg-segment-thumb shadow-segment-thumb transition-transform duration-250 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
             style={{
               width: `calc((100% - 4px) / ${count})`,
               transform: `translateX(${activeIndex * 100}%)`,

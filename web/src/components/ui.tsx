@@ -3,6 +3,7 @@ import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { content } from '../content'
 
 // The building blocks the pages share, each defined once: the look lives in theme/ui.css, the markup
 // here. A page uses these instead of writing the Ionic element and its classes again.
@@ -33,7 +34,7 @@ export function Hint({ children, center, style }: { children: ReactNode; center?
 }
 
 // The page of someone who may not see it, or who came without what it needs.
-export function NoAccess({ children = 'Keine Berechtigung.' }: { children?: ReactNode }) {
+export function NoAccess({ children = content.site.common.errors.noAccess }: { children?: ReactNode }) {
   return (
     <div className="ui-noaccess" role="status">
       <Lock aria-hidden="true" />
@@ -49,7 +50,7 @@ export function Card({ children, tone }: { children: ReactNode; tone?: 'warning'
       data-slot="card"
       className={cn(
         'mb-4 rounded-xl p-4',
-        tone === 'warning' ? 'border border-amber-300 bg-amber-100 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-100' : 'bg-background text-foreground',
+        tone === 'warning' ? 'border border-warn-border bg-warn-surface text-warn-foreground' : 'bg-background text-foreground',
       )}
     >
       {children}

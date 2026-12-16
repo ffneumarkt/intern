@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
+import { content } from '../content'
 
 export interface ConfirmOptions {
   header?: string
@@ -114,7 +115,7 @@ function DialogView({ pending, onClosed }: { pending: Pending; onClosed(): void 
             <div className="overflow-hidden rounded-[14px] bg-background/92 shadow-2xl backdrop-blur-xl">
               <div className="px-4 py-3.5 text-center">
                 <AlertDialogTitle className={header ? 'px-0 pb-1 text-[13px] font-semibold text-muted-foreground' : 'sr-only'}>
-                  {header ?? 'Bitte bestätigen'}
+                  {header ?? content.site.common.dialogs.defaultConfirmHeader}
                 </AlertDialogTitle>
                 <AlertDialogDescription className="text-[13px] leading-snug text-muted-foreground">
                   {pending.options.message}
@@ -140,7 +141,7 @@ function DialogView({ pending, onClosed }: { pending: Pending; onClosed(): void 
                   variant="outline"
                   className="h-14 w-full rounded-none border-0 bg-transparent text-[20px] font-semibold text-foreground active:bg-press active:opacity-100"
                 >
-                  Abbrechen
+                  {content.site.common.actions.cancel}
                 </Button>
               </AlertDialogCancel>
             </div>
@@ -155,7 +156,7 @@ function DialogView({ pending, onClosed }: { pending: Pending; onClosed(): void 
       <AlertDialogContent>
         <form onSubmit={submit} className="grid">
           {/* Every dialog has a name for screen readers; without a header it is the question. */}
-          <AlertDialogTitle className={header ? undefined : 'sr-only'}>{header ?? 'Bitte bestätigen'}</AlertDialogTitle>
+          <AlertDialogTitle className={header ? undefined : 'sr-only'}>{header ?? content.site.common.dialogs.defaultConfirmHeader}</AlertDialogTitle>
           {pending.kind === 'confirm' ? (
             <AlertDialogDescription className="px-4 pb-4 text-center">{pending.options.message}</AlertDialogDescription>
           ) : (
@@ -170,7 +171,7 @@ function DialogView({ pending, onClosed }: { pending: Pending; onClosed(): void 
           <div className="flex border-t border-border">
             <AlertDialogCancel asChild>
               <Button type="button" variant="outline" className="h-11 flex-1 rounded-none rounded-bl-[14px] border-0 bg-transparent font-normal text-foreground">
-                Abbrechen
+                {content.site.common.actions.cancel}
               </Button>
             </AlertDialogCancel>
             <AlertDialogAction asChild>

@@ -1,0 +1,67 @@
+{
+  "title": "Beförderungspapier",
+  "loadError": "Einstellungen konnten nicht geladen werden. Beim ersten Öffnen braucht die Seite eine Internetverbindung.",
+  "pdf": {
+    "filePrefix": "Befoerderungspapier",
+    "titlePrefix": "Beförderungspapier",
+    "addressTooLong": "Eine Adresse ist zu lang für das Formular. Bitte kürzen.",
+    "addressTooLongError": "Adresse passt nicht in das Formular: {address}",
+    "createFailed": "PDF konnte nicht erstellt werden. Bitte Verbindung prüfen und erneut versuchen."
+  },
+  "route": {
+    "sectionAria": "Fahrt",
+    "heading": "Fahrt",
+    "roundTripPill": "Hin und zurück",
+    "listAria": "Route",
+    "otherAddress": "Andere Adresse",
+    "detailsHeading": "Abweichende Route",
+    "senderLabel": "Absender",
+    "recipientLabel": "Empfänger",
+    "returnCountLabel": "Anzahl Flaschen zurück",
+    "returnHint": "Die Rückfahrt übernimmt die Anzahl der Hinfahrt, bis sie geändert wird. 0, wenn keine Flaschen zurückkommen."
+  },
+  "addressFields": {
+    "name": "Name",
+    "street": "Straße und Hausnummer",
+    "postalCode": "PLZ",
+    "town": "Ort",
+    "withSuffix": "{label} ({suffix})"
+  },
+  "count": {
+    "decreaseAria": "Eine Flasche weniger",
+    "increaseAria": "Eine Flasche mehr",
+    "label": "Anzahl Flaschen à {cylinder} l",
+    "gaugeEmpty": "Keine Flaschen",
+    "gaugeSummary": "{count} Flaschen à {cylinder} l = {litres} l",
+    "pointsOf": "von {limit} Punkten",
+    "meterAria": "Punkte"
+  },
+  "returnSummary": {
+    "missing": "Anzahl der Rückfahrt eingeben.",
+    "none": "Keine Flaschen auf der Rückfahrt.",
+    "summary": "Rückfahrt: {count} Flaschen à {cylinder} l = {points} Punkte (max. {limit})"
+  },
+  "validation": {
+    "outboundLabel": "Hinfahrt",
+    "returnLabel": "Rückfahrt",
+    "fieldRequired": "Feld ausfüllen.",
+    "maxLength": "Maximal {max} Zeichen.",
+    "unprintableChar": "Zeichen „{char}“ kann nicht gedruckt werden.",
+    "countRequired": "Anzahl der Flaschen eingeben.",
+    "returnCountRequired": "Anzahl der Flaschen für die Rückfahrt eingeben (0, wenn keine Flaschen zurückkommen).",
+    "limitExceeded": "{trip}: Mehr als {limit} Punkte ({points} Punkte). Ladung auf mehrere Fahrten aufteilen.",
+    "noFillingStation": "Keine Füllstelle konfiguriert. Bitte „Andere Adresse“ wählen.",
+    "sameParties": "Absender und Empfänger müssen verschieden sein.",
+    "checkAddressFields": "Adressfelder prüfen."
+  },
+  "checklist": {
+    "heading": "Vor der Fahrt"
+  },
+  "disclaimer": "Dieses Werkzeug ist ein Hilfsmittel. Die Verantwortung für die ordnungsgemäße Beförderung bleibt beim Feuerwehrkommandanten. Grundlage: OÖ LFV Formular 1.5.016 und ÖBFV-Richtlinie KS-19. Nicht für Einsatz- und Übungsfahrten (ADR 1.1.3.1 d) und nicht für Flaschen in fixen Halterungen der Normbeladung.",
+  "actions": {
+    "creating": "PDF wird erstellt …",
+    "share": "PDF teilen",
+    "prepare": "PDF erstellen",
+    "open": "PDF öffnen"
+  }
+}

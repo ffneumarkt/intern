@@ -1,175 +1,59 @@
-/* The identity of ffneumarkt.at: RAL 3000 as the primary colour with iOS system neutrals and typography. */
+/* Semantic --app-* aliases backed by theme/tokens.css (single source of truth).
+   Keep this file strictly to custom-property aliases; component rules belong in theme/ui.css. */
 :root {
-  --app-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Helvetica Neue', 'Segoe UI', Roboto, sans-serif;
+  --app-font: var(--token-font-sans);
 
-  --app-danger: #b42318;
-  --app-danger-rgb: 180, 35, 24;
-  --app-danger-shade: #9f1f15;
-  /* Darker than the usual note grey (#a6a6a6, 2.2:1 on the grey page), for WCAG AA. */
-  --app-medium-shade: #5f6b7a;
+  --app-danger: var(--token-danger);
+  --app-danger-shade: var(--token-danger-text);
+  --app-danger-tint-bg: var(--token-danger-tint-bg);
+  --app-danger-subtle-bg: var(--token-danger-subtle-bg);
+  --app-medium-shade: var(--token-text-secondary);
 
-  --app-primary: #af2b1e;
-  --app-primary-rgb: 175, 43, 30;
-  --app-primary-contrast: #ffffff;
-  --app-primary-contrast-rgb: 255, 255, 255;
-  --app-primary-shade: #9a261a;
-  --app-primary-tint: #b74034;
+  --app-primary: var(--token-primary);
+  --app-primary-contrast: var(--token-primary-foreground);
+  --app-primary-shade: var(--token-primary-shade);
+  --app-primary-tint: var(--token-primary-tint);
+  --app-primary-tint-bg: var(--token-primary-tint-bg);
 
-  /* The check action (Prüfung erfassen), next to the red use action: the green of the OK badges. */
-  --app-check: #1f7a4a;
-  --app-check-rgb: 31, 122, 74;
-  --app-check-contrast: #ffffff;
-  --app-check-contrast-rgb: 255, 255, 255;
-  --app-check-shade: #1b6c41;
-  --app-check-tint: #358759;
+  --app-check: var(--token-ok);
+  --app-check-contrast: var(--token-ok-foreground);
+  --app-check-shade: var(--token-ok-shade);
+  --app-check-tint: var(--token-ok-tint);
+  --app-ok-text: var(--token-ok-text);
+  --app-ok-tint-bg: var(--token-ok-tint-bg);
+
+  --app-warn: var(--token-warn);
+  --app-warn-text: var(--token-warn-text);
+  --app-warn-tint-bg: var(--token-warn-tint-bg);
+
+  --app-excess: var(--token-excess);
+  --app-excess-text: var(--token-excess-text);
+  --app-excess-tint-bg: var(--token-excess-tint-bg);
 
   /* The page behind grouped lists and cards. */
-  --app-light: #f2f2f7;
-  --app-light-rgb: 242, 242, 247;
-  --app-light-contrast: #0f172a;
-  --app-light-contrast-rgb: 15, 23, 42;
-  --app-light-shade: #d4d8db;
-  --app-light-tint: #f2f6fa;
+  --app-light: var(--token-page);
+  --app-light-contrast: var(--token-page-contrast);
+  --app-light-shade: var(--token-page-shade);
+  --app-light-tint: var(--token-page-tint);
 
-  --app-text: #1c1c1e;
-  --app-text-rgb: 28, 28, 30;
+  --app-text: var(--token-text);
+  --app-text-muted: var(--token-text-muted);
+  --app-accent: var(--token-accent);
+  --app-line: var(--token-line);
 
-  color-scheme: light dark;
-}
-
-/* Dark mode follows the device using the iOS OLED grouped palette (#000000 page, #1c1c1e grouped cards, #2c2c2e fills),
-   with red lifted where it is text and kept deeper behind white text. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --app-light: #000000;
-    --app-light-rgb: 0, 0, 0;
-    --app-text: #f2f2f7;
-    --app-text-rgb: 242, 242, 247;
-    --app-medium-shade: #a1a1a8;
-
-    --app-primary: #f06052;
-    --app-primary-rgb: 214, 63, 48;
-    --app-danger: #f06052;
-    --app-danger-rgb: 214, 63, 48;
-    --app-danger-shade: #f06052;
-    --app-check: #34b870;
-
-    --color-background: #1c1c1e;
-    --color-foreground: #f2f2f7;
-    --color-muted: #2c2c2e;
-    --color-muted-foreground: #a1a1a8;
-    --color-border: rgba(84, 84, 88, 0.65);
-    --color-primary: #f06052;
-    --color-primary-fill: #d63f30;
-    --color-outline-fill: rgba(214, 63, 48, 0.22);
-    --color-outline-line: transparent;
-    --color-check: #1f7a4a;
-    --color-check-text: #34b870;
-    --color-destructive: #f06052;
-    --color-fill: rgba(120, 120, 128, 0.28);
-    --color-fill-strong: rgba(120, 120, 128, 0.36);
-    --color-disabled: #2c2c2e;
-    --color-disabled-foreground: #6e6e73;
-    --color-placeholder: #8e8e93;
-    --color-press: rgba(255, 255, 255, 0.12);
-  }
-}
-
-
-
-.suggestions {
-  margin-top: 4px;
-  border: 1px solid var(--app-light-shade);
-  border-radius: 6px;
-}
-
-/* Einstellungen: uppercase secondary headers above and notes below the inset groups, matching iOS insetGrouped. */
-.settings-header {
-  min-height: 0;
-  margin-top: 16px;
-  padding: 6px 32px 6px;
-  font-size: 0.8125rem;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: var(--app-medium-shade);
-}
-
-.settings-header + [data-slot='list'] {
-  margin-top: 0;
-}
-
-.settings-footer {
-  margin: -8px 0 8px;
-  padding: 0 32px;
-}
-
-/* Footer text and messages as blocks; the live regions stay in place even when empty. */
-.settings-footer [data-slot='note'] {
-  display: block;
-  font-size: 0.8125rem;
-}
-
-.settings-footer [role] [data-slot='note'] {
-  margin-top: 4px;
-}
-
-/* Darker than the usual note grey (#a6a6a6, 2.2:1 on the grey page), for WCAG AA. */
-.settings-footer > [data-slot='note'] {
-  color: var(--app-medium-shade);
-}
-
-/* The second line of a settings row („Aus“ or the summary) is the on/off cue: AA contrast. Beats
-   the default grey of a second line. */
-p.settings-summary {
-  color: var(--app-medium-shade);
-}
-
-/* Rows that belong to the category above: indented, a little smaller. */
-[data-slot='row'].settings-detail {
-  padding-inline-start: 32px;
-  font-size: 0.9375rem;
-}
-
-/* A note in place of the group (no list in between): it would overlap the header otherwise. */
-.settings-header + .settings-footer {
-  margin-top: 4px;
-}
-
-.day-chips {
-  display: flex;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-/* One row, whatever the width: the number chips share it equally, „Am Tag“ gets a little more. The selected chips are
-   filled and bold (no check mark, which only took room). */
-.day-chips [data-slot='chip'] {
-  flex: 1 1 0;
-  min-width: 0;
-  justify-content: center;
-  padding-inline: 4px;
-}
-
-.day-chips [data-slot='chip'] {
-  white-space: nowrap;
-}
-
-.day-chips [data-slot='chip']:last-child {
-  flex: 0 0 auto;
-  padding-inline: 14px;
-}
-
-.day-chips [data-slot='chip']:not([data-outline='true']) {
-  font-weight: 700;
-}
-
-.time-input {
-  min-height: 36px;
-  padding: 6px 10px;
-  font: inherit;
-  color: inherit;
-  background: var(--app-light);
-  border: none;
-  border-radius: 8px;
+  /* Surfaces, bars, fills, and shadows */
+  --app-surface: var(--token-surface);
+  --app-surface-hover: var(--token-surface-hover);
+  --app-scanner-bg: var(--token-scanner-bg);
+  --app-ui-fill: var(--token-ui-fill);
+  --app-chip-hover: var(--token-chip-hover);
+  --app-bar-bg: var(--token-bar-bg);
+  --app-bar-bg-strong: var(--token-bar-bg-strong);
+  --app-bar-line: var(--token-bar-line);
+  --app-tint: var(--token-tint);
+  --app-hover: var(--token-hover);
+  --app-radius-card: var(--token-radius-card);
+  --app-shadow-card: var(--token-shadow-card);
+  --app-shadow-tabs: var(--token-shadow-tabs);
+  --app-shadow-swipe: var(--token-shadow-swipe);
 }

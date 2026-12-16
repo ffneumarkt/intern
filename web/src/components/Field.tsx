@@ -6,6 +6,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { content } from '../content'
 
 // Form fields as native controls with a label above and the error below. They stay inside the surrounding
 // <form> (Enter submits) and password managers fill them. Plain text keeps the browser's capitalisation,
@@ -91,7 +92,17 @@ export function Field({ label, value, onChange, type = 'text', autoComplete, req
           <Input
             {...control}
             type={type}
-            placeholder={type === 'date' ? undefined : placeholderOnly ? label : boxed ? 'Eingeben' : required ? 'Erforderlich' : 'Optional'}
+            placeholder={
+              type === 'date'
+                ? undefined
+                : placeholderOnly
+                  ? label
+                  : boxed
+                    ? content.site.common.fields.placeholderBoxed
+                    : required
+                      ? content.site.common.fields.placeholderRequired
+                      : content.site.common.fields.placeholderOptional
+            }
             className={cn(boxed ? 'border-border bg-muted' : control.className, showClear && 'pr-10')}
             value={value}
             autoComplete={autoComplete}
@@ -107,7 +118,7 @@ export function Field({ label, value, onChange, type = 'text', autoComplete, req
             <button
               type="button"
               className="absolute top-1/2 right-0 grid size-11 -translate-y-1/2 place-items-center text-muted-foreground active:opacity-50"
-              aria-label="Eingabe löschen"
+              aria-label={content.site.common.fields.clearInputAria}
               onClick={() => onChange('')}
             >
               <CircleX className="size-[18px]" aria-hidden="true" />
@@ -149,7 +160,9 @@ export function SelectField({
   valueClassName,
   children,
 }: Pick<FieldProps, 'label' | 'value' | 'onChange' | 'required' | 'error'> & { valueClassName?: string; children: ReactNode }) {
-  const known = Children.toArray(children).some((c) => isValidElement(c) && String((c.props as { value?: unknown }).value) === value)
+  const options = Children.toArray(children)
+  const hasEmptyOption = options.some((c) => isValidElement(c) && String((c.props as { value?: unknown }).value) === '')
+  const known = options.some((c) => isValidElement(c) && String((c.props as { value?: unknown }).value) === value)
   return (
     <FieldFrame label={label} required={required} error={error}>
       {(control) => (
@@ -160,7 +173,7 @@ export function SelectField({
             value={known ? value : ''}
             onChange={(e) => onChange(e.target.value)}
           >
-            <option value="" disabled hidden />
+            {!hasEmptyOption && <option value="" disabled hidden />}
             {children}
           </NativeSelect>
           <ChevronsUpDown className="pointer-events-none absolute top-1/2 right-0 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />

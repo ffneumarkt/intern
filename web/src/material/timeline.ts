@@ -1,4 +1,5 @@
 import type { Due, Item } from '../api/material'
+import { content } from '../content'
 
 export interface Entry {
   item: Item
@@ -18,7 +19,7 @@ export interface Timeline {
   hasMore: boolean
 }
 
-const monthName = new Intl.DateTimeFormat('de-AT', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const monthName = new Intl.DateTimeFormat(content.site.app.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 const monthOf = (date: string) => date.slice(0, 7)
 
@@ -45,7 +46,7 @@ export function monthsToReveal(items: Item[], today: string, months: number, ste
   return Math.max(months + step, (ny - ty) * 12 + (nm - tm) + 1)
 }
 
-const byDate = (a: Entry, b: Entry) => a.due.date.localeCompare(b.due.date) || a.item.name.localeCompare(b.item.name, 'de')
+const byDate = (a: Entry, b: Entry) => a.due.date.localeCompare(b.due.date) || a.item.name.localeCompare(b.item.name, content.site.app.sortLocale)
 
 // Every due date of the active items: what is overdue first, then the months from today on, each with its
 // due dates in order. Months with nothing due are left out; months past the horizon are cut.

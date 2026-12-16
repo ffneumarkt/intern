@@ -1,8 +1,11 @@
 package material
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,6 +22,9 @@ func Register(app core.App) {
 	app.OnRecordCreateExecute("uses").BindFunc(moveItemAfterUse)
 	app.OnRecordDelete("locations").BindFunc(guardLocationDelete)
 	app.OnRecordValidate("check_types").BindFunc(validateCheckType)
+	app.OnRecordValidate("items").BindFunc(validateItemVariant)
+	app.OnRecordValidate("stock_goals").BindFunc(validateStockGoalVariant)
+	app.OnRecordUpdateExecute("categories").BindFunc(pruneRemovedCategoryVariants)
 	app.OnRecordCreateExecute("check_types").BindFunc(keepOneDefault)
 	app.OnRecordUpdateExecute("check_types").BindFunc(keepOneDefault)
 	app.OnRecordValidate("uses", "checks").BindFunc(rejectFutureDate)
@@ -236,6 +242,93 @@ func moveItemAfterUse(e *core.RecordEvent) error {
 		}
 		item.Set("location", home.Id)
 		return tx.Save(item)
+	})
+}
+
+// validateItemVariant ensures an item's variant is empty or allowed by its category.
+func validateItemVariant(e *core.RecordEvent) error {
+	variant := e.Record.GetString("variant")
+	if variant == "" {
+		return e.Next()
+	}
+	category, err := e.App.FindRecordById("categories", e.Record.GetString("category"))
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return e.Next()
+		}
+		return err
+	}
+	if !slices.Contains(category.GetStringSlice("variants"), variant) {
+		return validation.Errors{"variant": validation.NewError("validation_invalid_variant", "variant is not allowed for this category")}
+	}
+	return e.Next()
+}
+
+// validateStockGoalVariant ensures a stock goal's variant is configured on its category.
+func validateStockGoalVariant(e *core.RecordEvent) error {
+	variant := e.Record.GetString("variant")
+	category, err := e.App.FindRecordById("categories", e.Record.GetString("category"))
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return e.Next()
+		}
+		return err
+	}
+	if variant == "" || !slices.Contains(category.GetStringSlice("variants"), variant) {
+		return validation.Errors{"variant": validation.NewError("validation_invalid_variant", "variant is not allowed for this category")}
+	}
+	return e.Next()
+}
+
+// pruneRemovedCategoryVariants deletes dependent stock goals and clears item variants when a category
+// drops one or more variants, so no orphaned variant values remain.
+func pruneRemovedCategoryVariants(e *core.RecordEvent) error {
+	next := e.Record.GetStringSlice("variants")
+	// Compare against the persisted category rather than e.Record.Original(), which can be stale when
+	// a record instance is saved more than once.
+	stored, err := e.App.FindRecordById("categories", e.Record.Id)
+	if err != nil {
+		return err
+	}
+	hasRemoved := false
+	for _, v := range stored.GetStringSlice("variants") {
+		if !slices.Contains(next, v) {
+			hasRemoved = true
+			break
+		}
+	}
+	if !hasRemoved {
+		return e.Next()
+	}
+	return inTransaction(e, func(tx core.App) error {
+		conds := []dbx.Expression{
+			dbx.HashExp{"category": e.Record.Id},
+			dbx.NewExp("variant != ''"),
+		}
+		if len(next) > 0 {
+			conds = append(conds, dbx.NotIn("variant", toAny(next)...))
+		}
+		filter := dbx.And(conds...)
+		goals, err := tx.FindAllRecords("stock_goals", filter)
+		if err != nil {
+			return err
+		}
+		for _, g := range goals {
+			if err := tx.Delete(g); err != nil {
+				return err
+			}
+		}
+		items, err := tx.FindAllRecords("items", filter)
+		if err != nil {
+			return err
+		}
+		for _, item := range items {
+			item.Set("variant", "")
+			if err := tx.Save(item); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }
 

@@ -1,0 +1,99 @@
+{
+  "links": {
+    "imprint": "Impressum",
+    "privacy": "Datenschutz"
+  },
+  "info": {
+    "title": "Info",
+    "hint": "Rechtliche Informationen zu dieser Anwendung der {brigade}."
+  },
+  "imprint": {
+    "title": "Impressum",
+    "responsibleTitle": "Für den Inhalt verantwortlich",
+    "sections": [
+      {
+        "title": "Erreichbarkeit",
+        "paragraphs": [
+          "Sie können jederzeit per E-Mail an [{email}](mailto:{email}) Kontakt aufnehmen. Darüber hinaus besteht die Möglichkeit, telefonisch mit {name} unter der Nummer [{phone}]({phoneHref}) in Kontakt zu treten."
+        ]
+      },
+      {
+        "title": "Copyright",
+        "paragraphs": [
+          "Alle Bilder und Inhalte dieser Anwendung sind urheberrechtlich geschützt durch die {brigade}. Eine Weiterverwendung ohne vorherige Zustimmung ist nicht gestattet."
+        ]
+      },
+      {
+        "title": "Haftungsausschluss",
+        "paragraphs": [
+          "Die {brigade} ist bemüht, richtige und vollständige Informationen in dieser Anwendung bereitzustellen, übernimmt aber keinerlei Verantwortung, Garantien oder Haftung dafür, dass die bereitgestellten Informationen, einschließlich jeglicher Datenbankeinträge, richtig, vollständig oder aktuell sind. Das gilt auch für die Berechnungen und das Formular des Beförderungspapiers: Die Verantwortung für die ordnungsgemäße Beförderung bleibt beim Feuerwehrkommandanten.",
+          "Die {brigade} behält sich das Recht vor, jederzeit und ohne Vorankündigung die Informationen in dieser Anwendung zu ändern, und verpflichtet sich auch nicht, die enthaltenen Informationen zu aktualisieren.",
+          "In keinem Fall kann die {brigade} bzw. die Gemeinde {town} für Schäden irgendeiner Art haftbar gemacht werden, die sich aus der Nutzung oder den Inhalten oder der Verfügbarkeit dieser Anwendung, oder den Dokumenten, Diensten und Informationen in dieser Anwendung ergeben könnten. Dabei ist es gleichgültig, ob der Schaden direkter, indirekter oder finanzieller Natur ist, oder es sich um einen Folgeschaden bzw. sonstigen Schaden handelt, der sich aus Datenverlust, Nutzungsausfall oder sonstigen Gründen aller Art ergeben könnte."
+        ]
+      }
+    ]
+  },
+  "privacy": {
+    "title": "Datenschutzerklärung",
+    "summaryTitle": "Kurzfassung für Eilige:",
+    "summaryBody": "Das Beförderungspapier funktioniert ohne Anmeldung und speichert **keine persönlichen Daten**. Wir verwenden **keine Tracking-Cookies** und keine Tracking-Tools (wie Google Analytics). Nur Mitglieder, die sich anmelden, haben ein Konto mit ihrem Namen, ihrer E-Mail-Adresse und den von ihnen erfassten Verwendungen und Prüfungen.",
+    "intro": "Der Schutz Ihrer Daten ist uns ein besonderes Anliegen. Wir verarbeiten Ihre Daten daher ausschließlich auf Grundlage der gesetzlichen Bestimmungen (DSGVO, TKG). In diesen Datenschutzinformationen informieren wir Sie über die wichtigsten Aspekte der Datenverarbeitung im Rahmen dieser Anwendung.",
+    "sections": [
+      {
+        "title": "Verantwortlicher",
+        "paragraphs": [
+          "Siehe [Impressum](route:imprint)"
+        ]
+      },
+      {
+        "title": "Beförderungspapier",
+        "paragraphs": [
+          "Das Beförderungspapier kann ohne Anmeldung benutzt werden. Anzahl der Flaschen, Absender und Empfänger werden nur in Ihrem Browser verarbeitet: Das PDF entsteht auf Ihrem Gerät, die Eingaben werden nicht an uns übertragen. Die zuletzt verwendete Anzahl wird auf Ihrem Gerät gespeichert, damit Sie sie nicht erneut eingeben müssen. Vom Server werden nur die allgemeinen Angaben zur Feuerwehr, zur Füllstelle und zur Checkliste geladen."
+        ]
+      },
+      {
+        "title": "Mitgliederbereich",
+        "paragraphs": [
+          "Für die Materialverwaltung melden sich Mitglieder mit E-Mail-Adresse und Passwort oder mit einem Passkey an. Konten legt die Feuerwehr an; eine Registrierung durch Besucher ist nicht möglich. Wir speichern Ihren Namen, Ihre E-Mail-Adresse, das Passwort ausschließlich in verschlüsselter Form (Hash) und für jeden Passkey den öffentlichen Schlüssel, den von Ihnen gewählten Gerätenamen und das Datum der Anlage. Ihre Berechtigungen werden je Kategorie von der Feuerwehr festgelegt.",
+          "Verwendungen und Prüfungen von Ausrüstung werden mit Datum, Art, Ergebnis, Notiz und dem Namen der erfassenden Person gespeichert. Zweck ist der Nachweis über Prüffristen und den Einsatz der Geräte. Das ist ein berechtigtes Interesse i.S.d. DSGVO. Diese Nachweise bleiben als Dokumentation erhalten; sie sind für andere angemeldete Mitglieder sichtbar. Ihr Konto können wir auf Wunsch deaktivieren, sodass Sie sich nicht mehr anmelden können."
+        ]
+      },
+      {
+        "title": "Push-Nachrichten",
+        "paragraphs": [
+          "Erinnerungen an fällige Prüfungen per Push-Nachricht sind freiwillig und lassen sich jederzeit unter Einstellungen ausschalten. Dafür speichern wir die Adresse und die Schlüssel, die Ihr Browser für diesen Zweck bereitstellt, sowie Ihre Einstellungen (Kategorien, Zeitpunkte, Ruhezeit) und ein Protokoll, welche Erinnerung wann gesendet wurde, damit keine doppelt kommt. Die Nachrichten werden verschlüsselt über den Push-Dienst des Herstellers Ihres Browsers oder Geräts (z.B. Google, Apple, Mozilla oder Microsoft) zugestellt; wir haben darauf keinen Einfluss."
+        ]
+      },
+      {
+        "title": "Hosting & Logfiles",
+        "paragraphs": [
+          "Die Anwendung läuft auf einem gemieteten Server (VPS) und ist über [Cloudflare](https://www.cloudflare.com) erreichbar. Um die Sicherheit und Funktionsfähigkeit zu gewährleisten, verarbeiten Cloudflare und der Server technisch notwendige Daten (z.B. IP-Adresse, Browserversion, Zeitpunkt und aufgerufene Adresse), die Ihr Browser automatisch übermittelt. Der Server bewahrt solche Protokolle bis zu fünf Tage auf. Die IP-Adresse wird außerdem kurzzeitig verwendet, um die Zahl der Anmeldeversuche zu begrenzen. Diese Daten dienen ausschließlich der technischen Auslieferung, der Fehlersuche und der Abwehr von Angriffen. Sie werden nicht für Marketingzwecke genutzt."
+        ]
+      },
+      {
+        "title": "Lokaler Speicher",
+        "paragraphs": [
+          "Diese Anwendung verwendet **keine Cookies**, die einer Einwilligung bedürfen. Im Speicher Ihres Browsers legt sie nur Technisches ab: nach der Anmeldung das Anmeldetoken (es wird beim Abmelden gelöscht), zuletzt verwendete Eingaben wie die Anzahl der Flaschen oder Ihren Namen beim Erfassen einer Verwendung sowie die Dateien der Anwendung selbst, damit sie auch ohne Internetverbindung funktioniert. Sie können diese Daten jederzeit in den Einstellungen Ihres Browsers löschen."
+        ]
+      },
+      {
+        "title": "Externe Medien",
+        "paragraphs": [
+          "Wir binden keine externen Inhalte (wie YouTube, Google Maps oder Facebook-Feeds) ein, die ungefragt Daten an Dritte übertragen würden. Alle Bilder und Schriften liegen lokal auf unserem Server."
+        ]
+      },
+      {
+        "title": "Kontaktaufnahme",
+        "paragraphs": [
+          "Wenn Sie uns per E-Mail an [{email}](mailto:{email}) kontaktieren, werden Ihre angegebenen Daten zwecks Bearbeitung der Anfrage und für den Fall von Anschlussfragen sechs Monate bei uns gespeichert. Dies ist ein berechtigtes Interesse i.S.d. DSGVO. Diese Daten geben wir nicht ohne Ihre Einwilligung weiter."
+        ]
+      },
+      {
+        "title": "Ihre Rechte als Betroffener",
+        "paragraphs": [
+          "Ihnen stehen bezüglich Ihrer von uns verarbeiteten Daten grundsätzlich die Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerruf und Widerspruch zu. Wenn Sie glauben, dass die Verarbeitung Ihrer Daten gegen das Datenschutzrecht verstößt oder Ihre datenschutzrechtlichen Ansprüche sonst in einer Weise verletzt worden sind, können Sie sich bei uns per E-Mail oder bei der [Datenschutzbehörde](https://www.dsb.gv.at) beschweren."
+        ]
+      }
+    ]
+  }
+}

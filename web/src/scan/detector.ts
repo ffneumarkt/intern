@@ -12,7 +12,9 @@ async function create(): Promise<Detector> {
     import('zxing-wasm/reader/zxing_reader.wasm?url'),
   ])
   setZXingModuleOverrides({ locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? wasmUrl : prefix + path) })
-  const detector = new BarcodeDetector({ formats: ['qr_code', 'data_matrix', 'code_128', 'ean_13', 'ean_8'] })
+  const detector = new BarcodeDetector({
+    formats: ['qr_code', 'data_matrix', 'code_128', 'code_39', 'itf', 'codabar', 'ean_13', 'ean_8'],
+  })
   return { detect: async (source) => (await detector.detect(source)).map((r) => r.rawValue) }
 }
 

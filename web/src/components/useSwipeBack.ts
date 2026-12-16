@@ -88,7 +88,7 @@ export function useSwipeBack(
       if (e.cancelable) e.preventDefault()
       page.style.transition = 'none'
       page.style.transform = `translateX(${Math.max(dx, 0)}px)`
-      page.style.boxShadow = '-8px 0 24px rgba(0, 0, 0, 0.18)'
+      page.style.boxShadow = 'var(--app-shadow-swipe)'
     }
 
     const onEnd = (e: TouchEvent) => {

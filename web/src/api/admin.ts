@@ -1,4 +1,5 @@
 import { ClientResponseError } from 'pocketbase'
+import { content } from '../content'
 import type { Area, Level } from './auth'
 import { pb } from './client'
 import { AdminRefusedError } from './errors'
@@ -7,12 +8,7 @@ import type { UseInput, CheckInput } from './material'
 export type { Area }
 
 // What each area is called, in the order of the admin overview.
-export const areaLabels: Record<Area, string> = {
-  members: 'Mitglieder',
-  categories: 'Kategorien',
-  transport: 'Beförderungspapier',
-  corrections: 'Korrekturen',
-}
+export const areaLabels: Record<Area, string> = content.admin.areas
 export const allAreas = Object.keys(areaLabels) as Area[]
 
 export interface Member {
@@ -46,6 +42,7 @@ export interface Right {
 export interface CategoryInput {
   name: string
   maxServiceLifeYears?: number
+  variants?: string[]
 }
 
 export interface Correction {
@@ -98,7 +95,11 @@ export const grantArea = (userId: string, area: Area) =>
   refused(() => pb.collection('admin_rights').create({ user: userId, area }))
 export const revokeArea = (rightId: string) => refused(() => pb.collection('admin_rights').delete(rightId))
 
-const categoryBody = (input: CategoryInput) => ({ name: input.name, max_service_life_years: input.maxServiceLifeYears ?? null })
+const categoryBody = (input: CategoryInput) => ({
+  name: input.name,
+  max_service_life_years: input.maxServiceLifeYears ?? null,
+  variants: input.variants ?? [],
+})
 export const createCategory = (input: CategoryInput) => refused(() => pb.collection('categories').create(categoryBody(input)))
 export const updateCategory = (id: string, input: CategoryInput) =>
   refused(() => pb.collection('categories').update(id, categoryBody(input)))

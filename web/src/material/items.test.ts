@@ -23,6 +23,11 @@ describe('findByBarcode', () => {
   it('ignores retired items', () => {
     expect(findByBarcode(items, 'M-002')).toBeUndefined()
   })
+
+  it('finds a mask by its numeric barcode', () => {
+    const masks = [item('n10', 'N10', '523110'), item('n28', 'N28', '523133')]
+    expect(findByBarcode(masks, '523133')?.name).toBe('N28')
+  })
 })
 
 describe('searchItems', () => {
@@ -34,5 +39,11 @@ describe('searchItems', () => {
   it('excludes the given ids and returns nothing for blank text', () => {
     expect(searchItems(items, 'maske', ['a'])).toEqual([])
     expect(searchItems(items, '  ', [])).toEqual([])
+  })
+
+  it('finds masks by their number or numeric barcode', () => {
+    const masks = [item('n10', 'N10', '523110'), item('n28', 'N28', '523133')]
+    expect(searchItems(masks, 'n28', []).map((i) => i.id)).toEqual(['n28'])
+    expect(searchItems(masks, '523110', []).map((i) => i.id)).toEqual(['n10'])
   })
 })

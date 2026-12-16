@@ -3,6 +3,7 @@ import { List } from '@/components/ui/list'
 import { useState } from 'react'
 import { CheckTypeInUseError } from '../api/errors'
 import { createCheckType, deleteCheckType, updateCheckType, type CheckType } from '../api/material'
+import { content, format } from '../content'
 import { useBusy } from '../useBusy'
 import { CheckboxField, Field } from './Field'
 import { requiredMessage, showFirstInvalid } from './required'
@@ -28,6 +29,9 @@ export default function CheckTypeForm({ categoryId, checkType, others, onDone }:
   const { busy, once } = useBusy()
   const { confirm } = useDialogs()
 
+  const copy = content.material.manage.checkTypeForm
+  const common = content.site.common
+
   const save = async () => {
     if (!name.trim()) {
       setTried(true)
@@ -36,7 +40,7 @@ export default function CheckTypeForm({ categoryId, checkType, others, onDone }:
     }
     const intervalMonths = Number(months) || 0
     if (!intervalMonths && !afterUse) {
-      setError('Intervall oder „nach Verwendung“ angeben.')
+      setError(copy.triggerRequired)
       return
     }
     setError(null)
@@ -46,39 +50,35 @@ export default function CheckTypeForm({ categoryId, checkType, others, onDone }:
       else await createCheckType({ ...input, categoryId })
       onDone()
     } catch {
-      setError('Speichern fehlgeschlagen.')
+      setError(common.errors.saveFailed)
     }
   }
 
   const remove = async (target: CheckType) => {
-    if (!(await confirm({ message: `${target.name} löschen?`, confirmText: 'Löschen', destructive: true }))) return
+    if (!(await confirm({ message: format(common.dialogs.deleteConfirm, { name: target.name }), confirmText: common.actions.delete, destructive: true }))) return
     setError(null)
     try {
       await deleteCheckType(target.id)
       onDone()
     } catch (err) {
-      setError(
-        err instanceof CheckTypeInUseError
-          ? 'Prüfart wird noch verwendet und kann nicht gelöscht werden.'
-          : 'Löschen fehlgeschlagen.',
-      )
+      setError(err instanceof CheckTypeInUseError ? copy.inUseError : common.errors.deleteFailed)
     }
   }
 
   return (
     <>
       <List>
-        <Field label="Name" value={name} onChange={setName} required error={tried && !name.trim() ? requiredMessage : undefined} />
-        <Field label="Intervall in Monaten" type="number" value={months} onChange={setMonths} />
-        <CheckboxField label="nach Verwendung" checked={afterUse} onChange={setAfterUse} />
-        <CheckboxField label="Standardprüfung" checked={isDefault} onChange={setIsDefault} />
-        <CheckboxField label="Messwerte erfassen" checked={measurements} onChange={setMeasurements} />
+        <Field label={copy.nameLabel} value={name} onChange={setName} required error={tried && !name.trim() ? requiredMessage : undefined} />
+        <Field label={copy.intervalLabel} type="number" value={months} onChange={setMonths} />
+        <CheckboxField label={copy.afterUseLabel} checked={afterUse} onChange={setAfterUse} />
+        <CheckboxField label={copy.isDefaultLabel} checked={isDefault} onChange={setIsDefault} />
+        <CheckboxField label={copy.measurementsLabel} checked={measurements} onChange={setMeasurements} />
         {others
           .filter((t) => t.id !== checkType?.id)
           .map((t) => (
             <CheckboxField
               key={t.id}
-              label={`gilt auch als ${t.name}`}
+              label={format(copy.alsoSatisfiesLabel, { name: t.name })}
               checked={alsoSatisfies.includes(t.id)}
               onChange={(checked) =>
                 setAlsoSatisfies((ids) => (checked ? [...ids, t.id] : ids.filter((id) => id !== t.id)))
@@ -90,11 +90,11 @@ export default function CheckTypeForm({ categoryId, checkType, others, onDone }:
       <ActionBar>
         <BlockButton disabled={busy} onClick={() => once(save)}>
           {!checkType && <Plus aria-hidden="true" />}
-          {checkType ? 'Speichern' : 'Prüfart anlegen'}
+          {checkType ? common.actions.save : copy.createSubmit}
         </BlockButton>
         {checkType && (
           <BlockButton color="danger" fill="clear" onClick={() => remove(checkType)}>
-            Prüfart löschen
+            {copy.deleteButton}
           </BlockButton>
         )}
       </ActionBar>

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { listCheckTypes, listHistory, listItems } from './material'
+import { listCategories, listCheckTypes, listHistory, listItems, listStockGoals, saveStockGoals } from './material'
 
 const list = (items: object[]) => ({ page: 1, perPage: 1000, totalItems: items.length, totalPages: 1, items })
 
@@ -44,6 +44,53 @@ describe('listItems', () => {
     const [item] = await listItems()
     expect(item.dueState).toBe('overdue')
     expect(item.dues.map((d) => d.label)).toEqual(['Mangel', 'Maskenprüfung', 'Lebensdauer'])
+  })
+})
+
+describe('listCategories and listStockGoals', () => {
+  it('reads configured variants on categories', async () => {
+    serve({
+      '/api/collections/categories/records': list([
+        { id: 'c1', name: 'Atemschutzmasken', max_service_life_years: 15, variants: ['5-Punkt', '2-Punkt'] },
+        { id: 'c2', name: 'Lungenautomaten', max_service_life_years: 0, variants: null },
+      ]),
+    })
+    expect(await listCategories()).toEqual([
+      { id: 'c1', name: 'Atemschutzmasken', maxServiceLifeYears: 15, variants: ['5-Punkt', '2-Punkt'] },
+      { id: 'c2', name: 'Lungenautomaten', maxServiceLifeYears: undefined },
+    ])
+  })
+
+  it('reads per-location stock goals', async () => {
+    serve({
+      '/api/collections/stock_goals/records': list([
+        { id: 'g1', category: 'c1', location: 'rlf', variant: '5-Punkt', target: 7 },
+      ]),
+    })
+    expect(await listStockGoals()).toEqual([
+      { id: 'g1', categoryId: 'c1', locationId: 'rlf', variant: '5-Punkt', target: 7 },
+    ])
+  })
+
+  it('replaces stock goals atomically via PUT /api/material/categories/{id}/goals', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await saveStockGoals('c1', [
+      { locationId: 'rlf', variant: '5-Punkt', target: 7 },
+      { locationId: 'last', variant: '2-Punkt', target: 3 },
+    ])
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toContain('/api/material/categories/c1/goals')
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(String(init.body))).toEqual({
+      goals: [
+        { locationId: 'rlf', variant: '5-Punkt', target: 7 },
+        { locationId: 'last', variant: '2-Punkt', target: 3 },
+      ],
+    })
   })
 })
 

@@ -1,4 +1,5 @@
 import { ClientResponseError } from 'pocketbase'
+import { content, format } from '../content'
 import type { DueState } from '../components/DueStateBadge'
 import { pb } from './client'
 import { place } from '../material/locations'
@@ -9,6 +10,8 @@ export interface Category {
   id: string
   name: string
   maxServiceLifeYears?: number
+  // Optional variants an item in this category can take (e.g. mask mount types "5-Punkt", "2-Punkt").
+  variants?: string[]
 }
 
 export interface CheckType {
@@ -30,6 +33,15 @@ export interface Location {
   isDefault: boolean
 }
 
+// Per-location target count for a category and optional variant (e.g. RLF: 7x 5-Punkt).
+export interface StockGoal {
+  id: string
+  categoryId: string
+  locationId: string
+  variant: string
+  target: number
+}
+
 export type DueKind = 'check' | 'endOfLife' | 'defect'
 
 export interface Due {
@@ -44,6 +56,7 @@ export interface Item {
   id: string
   categoryId: string
   name: string
+  variant?: string
   serial?: string
   barcode?: string
   manufacturedOn?: string
@@ -72,8 +85,8 @@ interface DueResponse {
   items: (Omit<Item, 'dueState' | 'dues'> & { state: DueState; dues: Omit<Due, 'label'>[] })[]
 }
 
-const useKindLabels: Record<string, string> = { operation: 'Einsatz', exercise: 'Übung', other: 'Sonstiges' }
-const resultLabels: Record<string, string> = { passed: 'bestanden', defect: 'Mangel', retired: 'ausgeschieden' }
+const useKindLabels: Record<string, string> = content.material.useKinds
+const resultLabels: Record<string, string> = content.material.checkResults.history
 
 const calendarDate = (value: string) => value.slice(0, 10)
 
@@ -81,7 +94,39 @@ const joined = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(
 
 export async function listCategories(): Promise<Category[]> {
   const records = await pb.collection('categories').getFullList({ sort: 'name' })
-  return records.map((r) => ({ id: r.id, name: r.name, maxServiceLifeYears: r.max_service_life_years || undefined }))
+  return records.map((r) => {
+    const variants = Array.isArray(r.variants)
+      ? r.variants.filter((v): v is string => typeof v === 'string' && v.trim() !== '')
+      : []
+    return {
+      id: r.id,
+      name: r.name,
+      maxServiceLifeYears: r.max_service_life_years || undefined,
+      ...(variants.length > 0 && { variants }),
+    }
+  })
+}
+
+export async function listStockGoals(): Promise<StockGoal[]> {
+  const records = await pb.collection('stock_goals').getFullList()
+  return records.map((r) => ({
+    id: r.id,
+    categoryId: r.category,
+    locationId: r.location,
+    variant: r.variant ?? '',
+    target: Number(r.target) || 0,
+  }))
+}
+
+export interface StockGoalInput {
+  locationId: string
+  variant: string
+  target: number
+}
+
+// Replaces all stock goals of a category atomically in one server transaction.
+export async function saveStockGoals(categoryId: string, goals: StockGoalInput[]): Promise<void> {
+  await pb.send(`/api/material/categories/${categoryId}/goals`, { method: 'PUT', body: { goals } })
 }
 
 // The default location first, then the others by name.
@@ -140,9 +185,9 @@ export async function listItems(): Promise<Item[]> {
     listCheckTypes(),
   ])
   const dueLabel = (due: Omit<Due, 'label'>) => {
-    if (due.kind === 'endOfLife') return 'Lebensdauer'
-    if (due.kind === 'defect') return 'Mangel'
-    return checkTypes.find((t) => t.id === due.checkTypeId)?.name ?? 'Prüfung'
+    if (due.kind === 'endOfLife') return content.material.dueKinds.endOfLife
+    if (due.kind === 'defect') return content.material.dueKinds.defect
+    return checkTypes.find((t) => t.id === due.checkTypeId)?.name ?? content.material.dueKinds.checkFallback
   }
   return items.map(({ state, dues, ...item }) => ({
     ...item,
@@ -166,7 +211,11 @@ export async function listHistory(itemId: string): Promise<HistoryEntry[]> {
       date: calendarDate(u.date),
       kind: 'use' as const,
       title: useKindLabels[u.kind],
-      detail: joined(`Erfasst von ${u.recorded_by_name || u.expand?.created_by?.name}`, place(u.expand?.location?.name), u.note),
+      detail: joined(
+        format(content.material.history.recordedBy, { name: u.recorded_by_name || u.expand?.created_by?.name || '' }),
+        place(u.expand?.location?.name),
+        u.note,
+      ),
     })),
     ...checks.map((c) => ({
       id: c.id,
@@ -240,6 +289,7 @@ export async function retireItem(itemId: string): Promise<void> {
 export interface ItemInput {
   categoryId: string
   name: string
+  variant?: string
   serial: string
   barcode: string
   manufacturedOn: string
@@ -259,6 +309,7 @@ export interface CheckTypeInput {
 
 const itemFields = (input: Omit<ItemInput, 'categoryId'>) => ({
   name: input.name,
+  variant: input.variant ?? '',
   serial: input.serial,
   barcode: input.barcode,
   manufactured_on: input.manufacturedOn,

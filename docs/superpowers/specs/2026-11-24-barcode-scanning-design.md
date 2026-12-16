@@ -22,7 +22,8 @@ Out: label generation or printing, handheld scanners, `IonDatetime`.
   picker (only with more than one camera) and a torch toggle (only where the track reports `torch`).
 - Camera: `getUserMedia({ video: { facingMode: 'environment' } })`; the choice of camera is remembered in
   `localStorage` (`intern.camera`, try/catch like `recordedBy`).
-- Detection: `barcode-detector` ponyfill, formats `qr_code`, `data_matrix`, `code_128`, `ean_13`, `ean_8`,
+- Detection: `barcode-detector` ponyfill, formats `qr_code`, `data_matrix`, `code_128`, `code_39`, `itf`,
+  `codabar`, `ean_13`, `ean_8`,
   `requestAnimationFrame` loop throttled to about 5 detections per second. The same code is reported once
   until it has left the frame; any new report vibrates where `navigator.vibrate` exists.
 - Lifecycle: the camera and the loop stop when `active` turns false, on `useIonViewWillLeave` of the host
