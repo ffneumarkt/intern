@@ -22,6 +22,7 @@ func Register(app core.App) {
 	app.OnRecordCreateExecute("uses").BindFunc(moveItemAfterUse)
 	app.OnRecordDelete("locations").BindFunc(guardLocationDelete)
 	app.OnRecordValidate("check_types").BindFunc(validateCheckType)
+	app.OnRecordValidate("categories").BindFunc(validateCategoryVariants)
 	app.OnRecordValidate("items").BindFunc(validateItemVariant)
 	app.OnRecordValidate("stock_goals").BindFunc(validateStockGoalVariant)
 	app.OnRecordUpdateExecute("categories").BindFunc(pruneRemovedCategoryVariants)

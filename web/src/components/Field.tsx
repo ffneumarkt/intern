@@ -32,11 +32,13 @@ interface FieldProps {
   // The label is the hint inside the empty field and the value is left-aligned, as on a sign-in form. The label stays
   // for screen readers, without the required star.
   placeholderOnly?: boolean
+  // A control after the input in the same row, such as a remove button.
+  end?: ReactNode
 }
 
 // The label above, the control, and the error below. A required field gets a red star after its label; an invalid
 // control is marked with aria-invalid and described by its error.
-function FieldFrame({ label, required, error, stacked, hiddenLabel, children }: { label: string; required?: boolean; error?: string; stacked?: boolean; hiddenLabel?: boolean; children(props: ControlProps): ReactNode }) {
+function FieldFrame({ label, required, error, stacked, hiddenLabel, end, children }: { label: string; required?: boolean; error?: string; stacked?: boolean; hiddenLabel?: boolean; end?: ReactNode; children(props: ControlProps): ReactNode }) {
   const id = useId()
   const errorId = `${id}-error`
   return (
@@ -60,6 +62,7 @@ function FieldFrame({ label, required, error, stacked, hiddenLabel, children }: 
           <div className={stacked ? undefined : 'min-w-0 flex-1'}>
             {children({ id, required, className: stacked ? undefined : hiddenLabel ? cn(inline, 'text-left placeholder:text-muted-foreground') : inline, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? errorId : undefined })}
           </div>
+          {end}
         </div>
         {error && (
           <p id={errorId} className="mt-1 text-sm text-destructive">
@@ -82,11 +85,11 @@ interface ControlProps {
   'aria-describedby'?: string
 }
 
-export function Field({ label, value, onChange, type = 'text', autoComplete, required, max, autoCapitalize, inputMode, enterKeyHint, clearable, error, boxed, placeholderOnly }: FieldProps) {
+export function Field({ label, value, onChange, type = 'text', autoComplete, required, max, autoCapitalize, inputMode, enterKeyHint, clearable, error, boxed, placeholderOnly, end }: FieldProps) {
   const typingHelp = (autoCapitalize ?? (type === 'text' ? 'sentences' : 'off')) !== 'off'
   const showClear = clearable && value.length > 0
   return (
-    <FieldFrame label={label} required={required} error={error} stacked={boxed} hiddenLabel={placeholderOnly}>
+    <FieldFrame label={label} required={required} error={error} stacked={boxed} hiddenLabel={placeholderOnly} end={end}>
       {(control) => (
         <div className={clearable ? 'relative' : undefined}>
           <Input
