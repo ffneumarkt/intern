@@ -150,7 +150,7 @@ describe('categories', () => {
     set('Höchste Lebensdauer in Jahren', '10')
     fireEvent.click(ionButton('Kategorie anlegen')!)
     expect(await findIon(() => ionItem('Schläuche'))).toHaveTextContent('Lebensdauer 10 Jahre')
-    expect(adminState.calls.categories).toEqual([{ create: { name: 'Schläuche', maxServiceLifeYears: 10 } }])
+    expect(adminState.calls.categories).toEqual([{ create: { name: 'Schläuche', maxServiceLifeYears: 10, variants: [] } }])
   })
 
   it('renames a category', async () => {
@@ -161,35 +161,54 @@ describe('categories', () => {
     expect(await findIon(() => ionItem('Masken'))).toBeInTheDocument()
   })
 
-  it('toggles mount variant differentiation via a single switch rather than free text', async () => {
+  it('lets the admin name the variants of a category', async () => {
     openAs(paths.adminCategory('lungenautomaten'))
     expect(await screen.findByLabelText('Name')).toHaveValue('Lungenautomaten')
-    expect(document.querySelector('textarea')).toBeNull()
-    setToggle(await findIon(() => ionToggle('Ausführung unterscheiden')), true)
+    expect(screen.queryByLabelText('Ausführung 1')).toBeNull()
+    fireEvent.click(ionButton('Ausführung hinzufügen')!)
+    set('Ausführung 1', 'Größe S')
+    fireEvent.click(ionButton('Ausführung hinzufügen')!)
+    set('Ausführung 2', ' Größe M ')
     fireEvent.click(ionButton('Speichern')!)
     await waitFor(() =>
       expect(adminState.calls.categories).toEqual([
-        { update: 'lungenautomaten', input: { name: 'Lungenautomaten', maxServiceLifeYears: undefined, variants: ['5-Punkt', '2-Punkt'] } },
+        { update: 'lungenautomaten', input: { name: 'Lungenautomaten', maxServiceLifeYears: undefined, variants: ['Größe S', 'Größe M'] } },
       ]),
     )
   })
 
-  it('asks for destructive confirmation before disabling variants on a category that has them', async () => {
+  it('refuses empty and duplicate variant names', async () => {
+    openAs(paths.adminCategory('lungenautomaten'))
+    await screen.findByLabelText('Name')
+    fireEvent.click(ionButton('Ausführung hinzufügen')!)
+    fireEvent.click(ionButton('Ausführung hinzufügen')!)
+    set('Ausführung 2', 'Größe S')
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await screen.findByText('Bitte ausfüllen.')).toBeInTheDocument()
+    set('Ausführung 1', 'größe s')
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await screen.findByText('Diese Ausführung gibt es schon.')).toBeInTheDocument()
+    expect(adminState.calls.categories).toEqual([])
+  })
+
+  it('asks for destructive confirmation before removing a variant the category has', async () => {
     openAs(paths.adminCategory('masken'))
-    expect(await screen.findByLabelText('Name')).toHaveValue('Atemschutzmasken')
-    setToggle(await findIon(() => ionToggle('Ausführung unterscheiden')), false)
+    expect(await screen.findByLabelText('Ausführung 1')).toHaveValue('5-Punkt')
+    expect(screen.getByLabelText('Ausführung 2')).toHaveValue('2-Punkt')
+    fireEvent.click(screen.getByRole('button', { name: 'Ausführung 2 entfernen' }))
+    expect(screen.queryByLabelText('Ausführung 2')).toBeNull()
     fireEvent.click(ionButton('Speichern')!)
 
-    expect(await screen.findByText(/Sollbestände und die Ausführung jedes Geräts/)).toBeInTheDocument()
+    expect(await screen.findByText(/2-Punkt.*Sollbestände/)).toBeInTheDocument()
     fireEvent.click(await findIon(() => alertButton('Abbrechen')))
-    await waitFor(() => expect(screen.queryByText(/Sollbestände und die Ausführung jedes Geräts/)).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText(/2-Punkt.*Sollbestände/)).not.toBeInTheDocument())
     expect(adminState.calls.categories).toEqual([])
 
     fireEvent.click(ionButton('Speichern')!)
     fireEvent.click(await findIon(() => alertButton('Entfernen')))
     await waitFor(() =>
       expect(adminState.calls.categories).toEqual([
-        { update: 'masken', input: { name: 'Atemschutzmasken', maxServiceLifeYears: 15 } },
+        { update: 'masken', input: { name: 'Atemschutzmasken', maxServiceLifeYears: 15, variants: ['5-Punkt'] } },
       ]),
     )
   })

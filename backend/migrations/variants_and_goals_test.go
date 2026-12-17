@@ -15,10 +15,10 @@ func TestVariantsAndStockGoalRules(t *testing.T) {
 	w := e.w
 	rlf := testenv.Create(t, e.app, "locations", map[string]any{"name": "RLF"})
 
-	// Categories store an optional selection of allowed variants (no free text).
-	w.CategoryA.Set("variants", []string{"Freitext"})
+	// Categories store an optional list of named variants; an empty name is refused.
+	w.CategoryA.Set("variants", []string{""})
 	if err := e.app.Save(w.CategoryA); err == nil {
-		t.Fatal("category accepted free-text variant")
+		t.Fatal("category accepted an empty variant name")
 	}
 
 	// While CategoryA has no variants, setting a variant on an item or stock goal is rejected.
@@ -39,7 +39,7 @@ func TestVariantsAndStockGoalRules(t *testing.T) {
 		t.Fatalf("variants = %v", got)
 	}
 
-	// Items accept only allowed mount variants (selection, not free text), and check-level retiring cannot change it.
+	// Items accept only the variants their category lists, and check-level retiring cannot change it.
 	e.run(t, "rejects free text variant on item", request{
 		as: w.Manage, method: "PATCH", url: record("items", w.ItemA.Id),
 		body: `{"variant":"Freitext"}`, status: 400,
@@ -53,7 +53,7 @@ func TestVariantsAndStockGoalRules(t *testing.T) {
 		body: `{"status":"retired","variant":"2-Punkt"}`, status: 404,
 	})
 
-	// Stock goals: readable by any permitted member of the category, writable only by manage, selection only.
+	// Stock goals: readable by any permitted member of the category, writable only by manage, category variants only.
 	goalsURL := records("stock_goals")
 	bodyA := `{"category":"` + w.CategoryA.Id + `","location":"` + rlf.Id + `","variant":"5-Punkt","target":7}`
 	bodyA2 := `{"category":"` + w.CategoryA.Id + `","location":"` + rlf.Id + `","variant":"2-Punkt","target":7}`
@@ -113,7 +113,8 @@ func TestVariantsAndStockGoalRules(t *testing.T) {
 func TestVariantsAndGoalsMigrationBackfillsAtemschutzmasken(t *testing.T) {
 	app := testenv.New(t)
 	runner := core.NewMigrationsRunner(app, core.AppMigrations)
-	if _, err := runner.Down(1); err != nil {
+	// Back to before this migration, past the later free-variants one.
+	if _, err := runner.Down(2); err != nil {
 		t.Fatalf("down: %v", err)
 	}
 	masks := testenv.Create(t, app, "categories", map[string]any{"name": "Atemschutzmasken"})
