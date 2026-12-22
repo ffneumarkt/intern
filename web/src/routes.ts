@@ -1,6 +1,4 @@
-// The tabs of the Verwalten page and how they appear in the address.
-export type ManageTab = 'items' | 'checkTypes' | 'locations'
-export const manageTabParam: Record<ManageTab, string> = { items: 'geraete', checkTypes: 'pruefarten', locations: 'standorte' }
+const inCategory = (categoryId?: string) => (categoryId ? `?kategorie=${categoryId}` : '')
 
 export const paths = {
   start: '/',
@@ -25,14 +23,9 @@ export const paths = {
   recordCheck: (id = ':itemId') => `/material/geraete/${id}/pruefung`,
   // Opened from a row of the due list: back and saving lead to the list, not to the item page.
   recordCheckFromList: (id: string) => `/material/geraete/${id}/pruefung?von=liste`,
-  manage: '/material/verwalten',
-  manageCategory: (categoryId: string, tab: ManageTab = 'items') =>
-    `/material/verwalten?kategorie=${categoryId}${tab === 'items' ? '' : `&tab=${manageTabParam[tab]}`}`,
+  // Where the setup of the material used to be; it leads to its pages in Verwaltung.
+  oldManage: '/material/verwalten',
   itemEdit: (id = ':itemId') => `/material/geraete/${id}/bearbeiten`,
-  // The new-item and new-check-type pages are the edit pages without an id; the category comes as a query value.
-  itemNew: (categoryId?: string) => `/material/verwalten/geraete/neu${categoryId ? `?kategorie=${categoryId}` : ''}`,
-  checkTypeNew: (categoryId?: string) => `/material/verwalten/pruefarten/neu${categoryId ? `?kategorie=${categoryId}` : ''}`,
-  checkTypeEdit: (id = ':checkTypeId') => `/material/verwalten/pruefart/${id}`,
   settings: '/einstellungen',
   admin: '/verwaltung',
   adminMembers: '/verwaltung/mitglieder',
@@ -41,6 +34,14 @@ export const paths = {
   adminCategories: '/verwaltung/kategorien',
   adminCategoryNew: '/verwaltung/kategorien/neu',
   adminCategory: (id = ':categoryId') => `/verwaltung/kategorie/${id}`,
+  // The setup of the material, for those who manage a category. The lists open with the category in the address; the
+  // pages for a new entry are the edit pages without an id.
+  adminItems: (categoryId?: string) => `/verwaltung/geraete${inCategory(categoryId)}`,
+  itemNew: (categoryId?: string) => `/verwaltung/geraete/neu${inCategory(categoryId)}`,
+  adminCheckTypes: (categoryId?: string) => `/verwaltung/pruefarten${inCategory(categoryId)}`,
+  checkTypeNew: (categoryId?: string) => `/verwaltung/pruefarten/neu${inCategory(categoryId)}`,
+  checkTypeEdit: (id = ':checkTypeId') => `/verwaltung/pruefart/${id}`,
+  adminLocations: '/verwaltung/standorte',
   adminTransport: '/verwaltung/befoerderungspapier',
   // Correct or delete one use or check of an item (kind: 'use' | 'check').
   correction: (itemId = ':itemId', kind = ':kind', recordId = ':recordId') => `/material/geraete/${itemId}/korrektur/${kind}/${recordId}`,

@@ -13,7 +13,8 @@ const exact: Record<string, string> = {
   [paths.admin]: backCopy.admin,
   [paths.adminMembers]: backCopy.adminMembers,
   [paths.adminCategories]: backCopy.adminCategories,
-  [paths.manage]: backCopy.manage,
+  [paths.adminItems()]: backCopy.adminItems,
+  [paths.adminCheckTypes()]: backCopy.adminCheckTypes,
   [paths.info]: backCopy.info,
 }
 

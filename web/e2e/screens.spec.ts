@@ -117,21 +117,19 @@ test.describe('forms', () => {
     test.use({ storageState: authState('verwaltung') })
 
     test('item form', async ({ page }, info) => {
-      await page.goto('/material/verwalten')
+      await page.goto('/verwaltung/geraete')
       await page.getByRole('link', { name: 'Neues Gerät' }).click()
       await expect(field(page, 'Bezeichnung')).toBeVisible()
       await shoot(page, info.project.name, 'item-form')
     })
 
     test('check type form and its validation error', async ({ page }, info) => {
-      await page.goto('/material/verwalten')
-      await page.getByRole('tab', { name: 'Prüfarten' }).click()
+      await page.goto('/verwaltung/pruefarten')
       await page.locator('[data-slot="row"]', { hasText: 'Maskenprüfung' }).filter({ visible: true }).first().click()
       await expect(page.getByRole('heading', { name: 'Prüfart bearbeiten' })).toBeAttached()
       await shoot(page, info.project.name, 'checktype-edit')
 
-      await page.goto('/material/verwalten')
-      await page.getByRole('tab', { name: 'Prüfarten' }).click()
+      await page.goto('/verwaltung/pruefarten')
       await page.getByRole('link', { name: 'Neue Prüfart' }).click()
       await field(page, 'Name').fill('Sichtprüfung')
       await page.getByRole('button', { name: 'Prüfart anlegen' }).click()

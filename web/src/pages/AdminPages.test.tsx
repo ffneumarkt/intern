@@ -4,7 +4,7 @@ import App from '../App'
 import type { Area } from '../api/auth'
 import { paths } from '../routes'
 import { adminState } from '../test/fakeAdmin'
-import { signInAs } from '../test/fakeAuth'
+import { signInAs, type Level } from '../test/fakeAuth'
 import { data } from '../test/fakeMaterial'
 import { transportState } from '../test/fakeTransport'
 import { alertButton, choose, findIon, ionButton, ionItem, ionSelect, ionToggle, setToggle, typeInto } from '../test/ionic'
@@ -19,15 +19,15 @@ vi.mock('../api/transport', () => import('../test/fakeTransport'))
 
 const allAreas: Area[] = ['members', 'categories', 'transport', 'corrections']
 
-function openAs(path: string, areas: Area[] = allAreas) {
-  signInAs('manage', undefined, areas)
+function openAs(path: string, areas: Area[] = allAreas, level: Level = 'manage') {
+  signInAs(level, undefined, areas)
   return render(<App initialPath={path} />)
 }
 const set = (label: string, value: string) => typeInto(screen.getByLabelText(label), value)
 
 describe('entry to the admin area', () => {
-  it('shows Verwaltung in Einstellungen only to someone with an admin area', async () => {
-    openAs(paths.settings, [])
+  it('shows Verwaltung in Einstellungen only to someone with something to set up', async () => {
+    openAs(paths.settings, [], 'check')
     await screen.findByText('Einstellungen', { selector: 'h1' })
     expect(ionItem('Verwaltung')).toBeNull()
     cleanup()
@@ -44,7 +44,7 @@ describe('entry to the admin area', () => {
 
   it('refuses every admin page without its area', async () => {
     for (const path of [paths.admin, paths.adminMembers, paths.adminMemberNew, paths.adminMember('hans'), paths.adminCategories, paths.adminCategoryNew, paths.adminTransport, paths.correction('m01', 'use', 'use1')]) {
-      openAs(path, [])
+      openAs(path, [], 'check')
       expect(await screen.findByText('Keine Berechtigung.'), path).toBeInTheDocument()
       cleanup()
     }

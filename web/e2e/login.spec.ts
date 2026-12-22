@@ -42,7 +42,7 @@ test('opens the material tool again after logging out and back in', async ({ pag
 })
 
 test('sends logged-out visitors of protected pages to the login', async ({ page }) => {
-  for (const path of ['/material', '/material/verwalten', '/einstellungen']) {
+  for (const path of ['/material', '/material/verwalten', '/verwaltung/geraete', '/einstellungen']) {
     await page.goto(path)
     await expect(page, path).toHaveURL(/\/login$/)
     await expect(heading(page, 'Anmelden')).toBeVisible()

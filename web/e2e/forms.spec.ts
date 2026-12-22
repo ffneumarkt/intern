@@ -89,8 +89,7 @@ test.describe('as verwaltung', () => {
   })
 
   test('switches a check type toggle', async ({ page }) => {
-    await page.goto('/material/verwalten')
-    await page.getByRole('tab', { name: 'Prüfarten' }).click()
+    await page.goto('/verwaltung/pruefarten')
     await page.getByRole('link', { name: 'Neue Prüfart' }).click()
     const toggle = page.getByRole('switch', { name: 'nach Verwendung' }).filter({ visible: true })
     await expect(toggle).not.toBeChecked()
@@ -162,7 +161,7 @@ test.describe('as verwaltung, creating', () => {
     const name = `E2E Gerät ${unique()}`
     const serial = `SN-${unique()}`
     try {
-      await page.goto('/material/verwalten')
+      await page.goto('/verwaltung/geraete')
       await choose(page, 'Kategorie', 'Lungenautomaten')
       await page.getByRole('link', { name: 'Neues Gerät' }).click()
       await field(page, 'Bezeichnung').fill(name)

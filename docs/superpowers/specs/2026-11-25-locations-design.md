@@ -6,7 +6,7 @@ Replaces the „Standort“ column of the paper Betriebsnachweis. Extends §3 (d
 ## Behaviour
 
 - Every item has a **current location**. Locations are records in a managed list; **AS-Werkstatt** is created
-  by the migration as the default, trucks (RLF, LAST, …) are added in Verwalten.
+  by the migration as the default, trucks (RLF, LAST, …) are added in Verwaltung → Standorte.
 - **After a use**, the item is in the default location (AS-Werkstatt) automatically.
 - **After a check with a location** the item is there. In „Prüfung erfassen“ a „Standort“ select appears when the
   result is Bestanden, defaulting to AS-Werkstatt and listing all locations (a mask checked in the workshop while the
@@ -17,7 +17,7 @@ Replaces the „Standort“ column of the paper Betriebsnachweis. Extends §3 (d
   „Alle“ plus the locations, showing the items currently there („the masks that are in RLF“).
 - The item page shows „Standort“, rows (due list and category page) show it in the secondary line, the item form (Verwalten) has a select that
   defaults to AS-Werkstatt for a new item, so it can be corrected by hand.
-- Verwalten has a „Standorte“ tab to add, rename and remove locations. A location that items, uses or checks refer
+- Verwaltung has a „Standorte“ page (since 2026-12-22; before, a tab of Verwalten) to add, rename and remove locations. A location that items, uses or checks refer
   to cannot be deleted; the default location cannot be deleted or changed into a non-default one.
 
 ## Data

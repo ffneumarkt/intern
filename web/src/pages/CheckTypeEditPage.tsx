@@ -18,7 +18,7 @@ export default function CheckTypeEditPage() {
   const resource = useResource(listCheckTypes)
   const copy = content.material.manage.checkTypeForm
   return (
-    <Page title={checkTypeId ? copy.editTitle : copy.newTitle} back={paths.manageCategory(presetCategory ?? '', 'checkTypes')}>
+    <Page title={checkTypeId ? copy.editTitle : copy.newTitle} back={paths.adminCheckTypes(presetCategory ?? undefined)}>
       <Loaded resource={resource}>
         {(checkTypes) => {
           const checkType = checkTypes.find((t) => t.id === checkTypeId)
@@ -30,7 +30,7 @@ export default function CheckTypeEditPage() {
               categoryId={categoryId}
               checkType={checkType}
               others={checkTypes.filter((t) => t.categoryId === categoryId)}
-              onDone={() => navigate(paths.manageCategory(categoryId, 'checkTypes'))}
+              onDone={() => navigate(paths.adminCheckTypes(categoryId))}
             />
           )
         }}
