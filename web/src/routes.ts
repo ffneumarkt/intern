@@ -42,6 +42,7 @@ export const paths = {
   checkTypeNew: (categoryId?: string) => `/verwaltung/pruefarten/neu${inCategory(categoryId)}`,
   checkTypeEdit: (id = ':checkTypeId') => `/verwaltung/pruefart/${id}`,
   adminLocations: '/verwaltung/standorte',
+  adminGoals: (categoryId?: string) => `/verwaltung/sollbestand${inCategory(categoryId)}`,
   adminTransport: '/verwaltung/befoerderungspapier',
   // Correct or delete one use or check of an item (kind: 'use' | 'check').
   correction: (itemId = ':itemId', kind = ':kind', recordId = ':recordId') => `/material/geraete/${itemId}/korrektur/${kind}/${recordId}`,

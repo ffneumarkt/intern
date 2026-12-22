@@ -1,29 +1,20 @@
 import { List, ListHeader, Row, RowLabel } from '@/components/ui/list'
-import { useState } from 'react'
-import { saveStockGoals, type Item, type Location, type StockGoal, type StockGoalInput } from '../api/material'
+import type { Item, Location, StockGoal } from '../api/material'
 import { content, format } from '../content'
 import { evaluateStock, vehicleLocations, type VariantStock } from '../material/stock'
 import { variantLabel } from '../material/variants'
-import { useBusy } from '../useBusy'
-import { Field } from './Field'
 import StockBars from './StockBars'
-import { ActionBar, BlockButton, ErrorText, Hint } from './ui'
+import { Hint } from './ui'
 
 interface Props {
-  categoryId: string
   categoryName: string
   items: Item[]
   locations: Location[]
   variants: string[]
   goals: StockGoal[]
-  canManage: boolean
-  onGoalsChanged(): void
 }
 
 const copy = content.material.stock
-const common = content.site.common
-
-const goalKey = (locationId: string, variant: string) => `${locationId}\u0000${variant}`
 
 function StockRow({ row }: { row: VariantStock }) {
   const details = [
@@ -52,92 +43,9 @@ function StockRow({ row }: { row: VariantStock }) {
   )
 }
 
-// Per-location stock evaluation grouped by mount/item variant, with inline goal editing for manage users.
-export default function StockEvaluation({
-  categoryId,
-  categoryName,
-  items,
-  locations,
-  variants,
-  goals,
-  canManage,
-  onGoalsChanged,
-}: Props) {
+// Per-location stock evaluation grouped by mount/item variant; the targets are set in Verwaltung.
+export default function StockEvaluation({ categoryName, items, locations, variants, goals }: Props) {
   const evaluation = evaluateStock(items, locations, variants, goals)
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState<Record<string, string>>({})
-  const [error, setError] = useState<string | null>(null)
-  const { busy, once } = useBusy()
-
-  const startEdit = () => {
-    const initial: Record<string, string> = {}
-    for (const loc of evaluation.locations) {
-      for (const row of loc.rows) {
-        initial[goalKey(loc.location.id, row.variant)] = row.target > 0 ? String(row.target) : ''
-      }
-    }
-    setDraft(initial)
-    setError(null)
-    setEditing(true)
-  }
-
-  const saveGoals = () =>
-    once(async () => {
-      setError(null)
-      try {
-        const nextGoals: StockGoalInput[] = []
-        for (const loc of evaluation.locations) {
-          for (const row of loc.rows) {
-            const raw = (draft[goalKey(loc.location.id, row.variant)] ?? '').trim()
-            const parsed = raw === '' ? 0 : Math.max(0, Math.floor(Number(raw) || 0))
-            if (parsed > 0) {
-              nextGoals.push({ locationId: loc.location.id, variant: row.variant, target: parsed })
-            }
-          }
-        }
-        await saveStockGoals(categoryId, nextGoals)
-        setEditing(false)
-        onGoalsChanged()
-      } catch {
-        setError(common.errors.saveFailed)
-      }
-    })
-
-  if (editing) {
-    return (
-      <>
-        {evaluation.locations.map((loc) => (
-          <section key={loc.location.id} aria-label={loc.location.name}>
-            <List>
-              <ListHeader>{loc.location.name}</ListHeader>
-              {evaluation.variants.map((variant) => {
-                const key = goalKey(loc.location.id, variant)
-                return (
-                  <Field
-                    key={variant}
-                    label={format(copy.goalInputLabel, { variant: variantLabel(variant) })}
-                    type="number"
-                    inputMode="numeric"
-                    value={draft[key] ?? ''}
-                    onChange={(value) => setDraft((prev) => ({ ...prev, [key]: value }))}
-                  />
-                )
-              })}
-            </List>
-          </section>
-        ))}
-        <ErrorText>{error}</ErrorText>
-        <ActionBar>
-          <BlockButton disabled={busy} onClick={saveGoals}>
-            {common.actions.save}
-          </BlockButton>
-          <BlockButton color="medium" fill="outline" disabled={busy} onClick={() => setEditing(false)}>
-            {common.actions.cancel}
-          </BlockButton>
-        </ActionBar>
-      </>
-    )
-  }
 
   return (
     <>
@@ -206,14 +114,6 @@ export default function StockEvaluation({
           </List>
         </section>
       ))}
-
-      {canManage && (
-        <ActionBar>
-          <BlockButton fill="outline" onClick={startEdit}>
-            {copy.editGoals}
-          </BlockButton>
-        </ActionBar>
-      )}
     </>
   )
 }

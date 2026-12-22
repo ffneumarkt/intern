@@ -46,6 +46,9 @@ test.describe('signed in', () => {
     await page.goto('/einstellungen')
     await expect(page.getByRole('navigation', { name: 'Hauptmenü' }).getByRole('link', { name: 'Info' })).toHaveCount(0)
     await expect(page.getByText('Rechtliches', { exact: true })).toBeVisible()
+    // The sections above load on their own and push the links down; a click during that misses.
+    await expect(page.getByRole('switch', { name: 'Nicht stören' })).toBeVisible()
+    await expect(page.getByText('Noch kein Passkey angelegt.')).toBeVisible()
     await page.getByText('Impressum', { exact: true }).click()
     await expect(heading(page, 'Impressum')).toBeVisible()
     await page.goBack()

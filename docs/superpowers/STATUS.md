@@ -194,7 +194,7 @@ Last updated: 2026-11-05. Read this first, then the spec
   history (`moves` collection, any level in the category, never changed or deleted, they keep an item and a
   location from being deleted). An item's location changes only through a move, a use or a check: the edit form
   saves a new Standort as a move, and no level may change it in a plain edit. The workshop is always on Bestand
-  (last, without a warning: unusable items belong there). Not done: correcting moves, moving several items at
+  (without a warning: unusable items belong there); the targets are set in Verwaltung → Sollbestand. Not done: correcting moves, moving several items at
   once.
 - **Care steps after a use**: spec `specs/2026-12-22-care-steps-design.md`, plan `plans/2026-12-22-care-steps.md`.
   A category lists ordered care steps (`categories.care_steps`: an action someone records, or a wait of N days);
