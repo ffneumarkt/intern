@@ -4,7 +4,7 @@ import type { Item } from '../api/material'
 import { content } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
-import DueStateBadge from './DueStateBadge'
+import { ItemStateBadge } from './DueStateBadge'
 import { AppButton } from './ui'
 
 // `checkAction` adds a trailing „Prüfen“ capsule that opens the check form of the item directly, for those who may check it.
@@ -48,13 +48,7 @@ export default function ItemRow({
     </p>
   )
 
-  const badge = grouped ? null : retired ? (
-    <span className="ui-pill" data-tone="muted" slot="end">
-      {content.material.itemStatus.retired}
-    </span>
-  ) : (
-    <DueStateBadge state={item.dueState} />
-  )
+  const badge = grouped ? null : <ItemStateBadge item={item} />
 
   if (!canCheck) {
     return (

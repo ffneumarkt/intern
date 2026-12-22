@@ -67,6 +67,7 @@ export default function StockBars({ stock }: { stock: LocationStock }) {
       {rows.map((row) => {
         const notes = [
           row.overdue > 0 ? format(stockCopy.overdueNote, { count: row.overdue }) : null,
+          row.care > 0 ? format(stockCopy.careNote, { count: row.care }) : null,
           row.defective > 0 ? format(stockCopy.defectiveNote, { count: row.defective }) : null,
         ].filter(Boolean)
         return (

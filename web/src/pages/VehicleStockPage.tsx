@@ -2,7 +2,7 @@ import { List, ListHeader, Row, RowLabel } from '@/components/ui/list'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { moveItem, type Item, type Location } from '../api/material'
-import DueStateBadge from '../components/DueStateBadge'
+import { ItemStateBadge } from '../components/DueStateBadge'
 import Loaded from '../components/Loaded'
 import { loadMaterial } from '../components/MaterialViews'
 import Page from '../components/Page'
@@ -129,7 +129,7 @@ function ItemLine({ item, where, action }: { item: Item; where?: string; action?
           {content.material.itemStatus.defective}
         </span>
       ) : (
-        <DueStateBadge state={item.dueState} />
+        <ItemStateBadge item={item} />
       )}
       {action && (
         <AppButton size="small" fill="outline" color={isUnusable(item) ? 'danger' : 'check'} slot="end" className="item-row-check" onClick={action.run}>

@@ -3,7 +3,7 @@ import { List, ListHeader, Note, Row, RowLabel } from '@/components/ui/list'
 import { useParams } from 'react-router-dom'
 import { listCorrections } from '../api/admin'
 import { listCategories, listHistory, listItems, listLocations, moveItem, retireItem, type Item, type Location } from '../api/material'
-import DueStateBadge from '../components/DueStateBadge'
+import DueStateBadge, { ItemStateBadge } from '../components/DueStateBadge'
 import { SelectField } from '../components/Field'
 import { requiredMessage, showFirstInvalid } from '../components/required'
 import Loaded from '../components/Loaded'
@@ -91,7 +91,7 @@ export default function ItemPage() {
               <section className="ui-card" aria-label={copy.factsAria}>
                 <div className="item-head">
                   <p className="item-name">{item.name}</p>
-                  <DueStateBadge state={item.dueState} />
+                  <ItemStateBadge item={item} />
                 </div>
                 <div className="item-facts">
                   {showVariant && <p>{format(copy.facts.variant, { value: item.variant ? variantLabel(item.variant) : dash })}</p>}

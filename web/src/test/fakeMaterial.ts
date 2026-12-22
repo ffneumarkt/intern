@@ -19,6 +19,7 @@ export const failing = {
   locationInUse: false,
   locationName: false,
   move: false,
+  care: false,
 }
 export const calls = {
   createdLocations: [] as string[],
@@ -35,6 +36,7 @@ export const calls = {
   updatedCheckTypes: [] as { id: string; input: Omit<CheckTypeInput, 'categoryId'> }[],
   savedStockGoals: [] as { categoryId: string; goals: StockGoalInput[] }[],
   moves: [] as { itemId: string; toLocationId: string }[],
+  care: [] as { itemId: string; stepId: string }[],
 }
 
 export function resetMaterial() {
@@ -48,6 +50,8 @@ export function resetMaterial() {
   failing.locationInUse = false
   failing.locationName = false
   failing.move = false
+  failing.care = false
+  calls.care = []
   calls.moves = []
   calls.createdItems = []
   calls.updatedItems = []
@@ -152,6 +156,14 @@ export async function moveItem(itemId: string, toLocationId: string) {
     title: `Umgelagert: ${from?.name ?? '–'} → ${to?.name}`,
     detail: '',
   })
+}
+
+export async function recordCare(itemId: string, stepId: string) {
+  if (failing.care) throw new TypeError('Failed to fetch')
+  calls.care.push({ itemId, stepId })
+  const item = data.items.find((i) => i.id === itemId)
+  const step = data.categories.find((c) => c.id === item?.categoryId)?.careSteps?.find((s) => s.id === stepId)
+  data.history.unshift({ id: `care${data.history.length + 100}`, itemId, date: '2026-10-29', kind: 'care', title: step?.done ?? '', detail: '' })
 }
 
 export async function retireItem(itemId: string) {
