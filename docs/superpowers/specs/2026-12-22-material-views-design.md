@@ -55,7 +55,7 @@ scope now. Extends §8 (screens) of `2026-10-29-intern-platform-design.md`.
 ## Bestand view (`/material/bestand`)
 
 - One card per vehicle. Header: name and status, in this order of precedence:
-  1. Warning box „N überfällig/defekt im Fahrzeug – nicht verwenden“ (red, red card edge).
+  1. Warning box „N überfällig/defekt im Fahrzeug“ (red, red card edge).
   2. „N fehlen“ (red).
   3. „Vollständig“ (green).
   4. „Kein Soll“ (grey) when items are there but no goal is set.
@@ -70,10 +70,12 @@ scope now. Extends §8 (screens) of `2026-10-29-intern-platform-design.md`.
 
 One section per stock category with:
 
+- „Im Fahrzeug“ and „Verfügbar“ have one list per Ausführung; every item shows its next due date.
+  „Verfügbar“ is ordered by it, the nearest first.
 - **Im Fahrzeug**: every non-retired item at the location with its name (code, e.g. N28), variant and state.
   Unusable ones first, marked red, with the button **„In Werkstatt“** (moves to the default location).
 - **Fehlt**: „2 × 5-Punkt“ per variant with a gap.
-- **Verfügbar**: valid items of a missing variant at other locations: first the default location, then vehicles
+- **Verfügbar**: valid items of a missing variant at the default location and on other vehicles
   with excess for that variant. Items another vehicle needs to reach its own Soll are not offered. Button
   **„Ins Fahrzeug“**.
 - Every move asks first through `useDialogs` („N28 von AS-Werkstatt nach RLF verschieben?“), then the page

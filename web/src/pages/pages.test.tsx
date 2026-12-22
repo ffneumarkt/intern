@@ -835,7 +835,10 @@ describe('recording a check with measurements', () => {
     await open()
     enter('-10', '-9', '5,1')
     fireEvent.click(ionButton('Speichern')!)
-    fireEvent.click(await findIon(() => ionSegmentButton('Verlauf')))
+    // Straight to the material list, ready for the next item.
+    expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
+    cleanup()
+    renderAt(`${paths.item('m01')}?ansicht=verlauf`, 'check')
     expect(await screen.findByText(/Dichtheit -10 → -9 mbar \(Verlust 1\), Öffnungsdruck 5,1 mbar/)).toBeInTheDocument()
   })
 
@@ -929,14 +932,17 @@ describe('recording a check', () => {
     expect(ionSelect('Prüfart')!).toHaveValue('maskenpruefung')
   })
 
-  it('saves and shows the entry on the item page', async () => {
+  it('saves, goes to the material list and keeps the entry in the history of the item', async () => {
     renderAt(paths.recordCheck('m01'), 'check')
     choose(await findIon(() => ionSelect('Prüfart')), 'fuenfjahr')
     typeInto(screen.getByLabelText('Datum'), '2026-10-20')
     choose(ionSelect('Ergebnis')!, 'defect')
     typeInto(screen.getByLabelText('Notiz'), 'Riss')
     fireEvent.click(ionButton('Speichern')!)
-    fireEvent.click(await findIon(() => ionSegmentButton('Verlauf')))
+    // Straight to the material list, ready for the next item.
+    expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
+    cleanup()
+    renderAt(`${paths.item('m01')}?ansicht=verlauf`, 'check')
     expect(await screen.findByText('5-Jahres-Prüfung: Mangel')).toBeInTheDocument()
     expect(calls.checks).toEqual([
       { itemId: 'm01', input: { checkTypeId: 'fuenfjahr', date: '2026-10-20', result: 'defect', note: 'Riss' } },
@@ -1225,6 +1231,9 @@ describe('locations in the forms', () => {
       fireEvent.click(ionButton('Speichern')!)
       await waitFor(() => expect(calls.checks).toHaveLength(1))
       expect(calls.checks[0].input.locationId).toBe('rlf')
+      await screen.findByRole('heading', { name: 'Fällig' })
+      cleanup()
+      renderAt(paths.item('m01'), 'check')
       // On the item page, as a fact and in the new history entry.
       expect(await screen.findByText('Standort: RLF')).toBeInTheDocument()
       fireEvent.click(ionSegmentButton('Verlauf')!)
@@ -2473,7 +2482,7 @@ describe('Bestand', () => {
     data.items[0] = { ...data.items[0], locationId: 'rlf' }
     renderAt(paths.materialStock, 'check')
     const rlf = await card('RLF')
-    const warning = within(rlf).getByText('1 überfällig oder defekt im Fahrzeug – nicht verwenden')
+    const warning = within(rlf).getByText('1 überfällig oder defekt im Fahrzeug')
     expect(warning.compareDocumentPosition(within(rlf).getByText('1 fehlt')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(rlf).toHaveAttribute('data-tone', 'danger')
     expect(within(rlf).getByText('1 überfällig')).toBeInTheDocument()
@@ -2484,7 +2493,7 @@ describe('Bestand', () => {
     const workshop = await card('AS-Werkstatt') // Maske 01 is overdue and in the workshop
     expect(within(workshop).getByText('Kein Soll')).toBeInTheDocument()
     expect(within(workshop).getByText(/1 überfällig/)).toBeInTheDocument()
-    expect(within(workshop).queryByText(/nicht verwenden/)).not.toBeInTheDocument()
+    expect(within(workshop).queryByText(/überfällig oder defekt im Fahrzeug/)).not.toBeInTheDocument()
     expect(workshop).not.toHaveAttribute('data-tone', 'danger')
   })
 
@@ -2578,6 +2587,41 @@ describe('vehicle stock', () => {
   }
   const section = (name: string) => screen.findByRole('region', { name })
   const rowNames = (el: HTMLElement) => [...el.querySelectorAll('[data-slot="row"] h3')].map((h) => h.textContent)
+
+  // The rows of each list in a section, by the header of the list.
+  const groupsOf = (el: HTMLElement) =>
+    [...el.querySelectorAll<HTMLElement>('[data-slot="list"]')].map((list) => [list.querySelector('[data-slot="list-header"]')?.textContent, rowNames(list)])
+
+  it('groups what is on the vehicle and what is available by Ausführung', async () => {
+    setUp()
+    data.stockGoals = data.stockGoals.map((g) => ({ ...g, target: 5 }))
+    data.items = data.items.map((i) => (i.id === 'm02' ? { ...i, locationId: 'werkstatt' } : i))
+    data.items.push({ ...data.items[2], id: 'm08', name: 'Maske 08', variant: '' })
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    expect(groupsOf(await section('Im Fahrzeug: Atemschutzmasken'))).toEqual([
+      ['Im Fahrzeug · 5-Punkt', ['Maske 01', 'Maske 03']],
+      ['Im Fahrzeug · 2-Punkt', ['Maske 04']],
+      ['Im Fahrzeug · Ohne Ausführung', ['Maske 08']],
+    ])
+    expect(groupsOf(await section('Verfügbar: Atemschutzmasken'))).toEqual([
+      ['Verfügbar · 5-Punkt', ['Maske 07']],
+      ['Verfügbar · 2-Punkt', ['Maske 02']],
+    ])
+  })
+
+  it('lists what is available by the next due date, the nearest first', async () => {
+    setUp()
+    data.stockGoals = [{ id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 9 }, { id: 'g2', categoryId: 'masken', locationId: 'last', variant: '5-Punkt', target: 1 }]
+    const spare = (id: string, locationId: string, date?: string) => ({
+      ...data.items[2], id, name: `Reserve ${id}`, locationId, dueState: 'ok' as const,
+      dues: date ? [{ kind: 'check' as const, checkTypeId: 'maskenpruefung', label: 'Maskenprüfung', date, state: 'ok' as const }] : [],
+    })
+    data.items = data.items.filter((i) => i.id !== 'm07')
+    // LAST has one more than its goal: it offers the one due first.
+    data.items.push(spare('a', 'werkstatt'), spare('b', 'werkstatt', '2027-09-01'), spare('c', 'last', '2027-08-01'), spare('d', 'last', '2027-05-01'), spare('e', 'werkstatt', '2027-03-01'))
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    expect(rowNames(await section('Verfügbar: Atemschutzmasken'))).toEqual(['Reserve e', 'Reserve d', 'Reserve b', 'Reserve a'])
+  })
 
   it('shows a state under Verfügbar only when it is not OK', async () => {
     data.stockGoals = [{ id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '2-Punkt', target: 4 }]

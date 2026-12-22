@@ -59,22 +59,29 @@ export default function VehicleStockPage() {
                   .sort((a, b) => Number(isUnusable(b)) - Number(isUnusable(a)) || a.name.localeCompare(b.name, content.site.app.sortLocale))
                 const gaps = stock.rows.filter((r) => r.missing > 0)
                 const evaluation = evaluateStock(ofCategory, locations, category.variants ?? [], stockGoals.filter((g) => g.categoryId === category.id))
-                const offers = gaps.flatMap((r) => available(r.variant, vehicle.id, evaluation, ofCategory))
+                const offers = gaps.flatMap((r) => available(r.variant, vehicle.id, evaluation, [...ofCategory].sort(byNextDue))).sort(byNextDue)
                 return (
                   <div key={category.id} className="vehicle-stock">
                     <h2 className="vehicle-stock-category">{category.name}</h2>
                     <section aria-label={format(copy.hereAria, { category: category.name })}>
-                      <List>
-                        <ListHeader>{copy.here}</ListHeader>
-                        {here.length === 0 && <p className="ui-empty">{copy.nothingHere}</p>}
-                        {here.map((i) => (
-                          <ItemLine
-                            key={i.id}
-                            item={i}
-                            action={mayMove && workshop && workshop.id !== vehicle.id && isUnusable(i) ? { label: copy.toWorkshop, run: () => move(i, vehicle, workshop) } : undefined}
-                          />
-                        ))}
-                      </List>
+                      {here.length === 0 && (
+                        <List>
+                          <ListHeader>{copy.here}</ListHeader>
+                          <p className="ui-empty">{copy.nothingHere}</p>
+                        </List>
+                      )}
+                      {byVariant(copy.here, here, evaluation.variants).map((group) => (
+                        <List key={group.header}>
+                          <ListHeader>{group.header}</ListHeader>
+                          {group.items.map((i) => (
+                            <ItemLine
+                              key={i.id}
+                              item={i}
+                              action={mayMove && workshop && workshop.id !== vehicle.id && isUnusable(i) ? { label: copy.toWorkshop, run: () => move(i, vehicle, workshop) } : undefined}
+                            />
+                          ))}
+                        </List>
+                      ))}
                     </section>
                     {gaps.length > 0 && (
                       <section aria-label={format(copy.missingAria, { category: category.name })}>
@@ -90,18 +97,20 @@ export default function VehicleStockPage() {
                     )}
                     {offers.length > 0 && (
                       <section aria-label={format(copy.availableAria, { category: category.name })}>
-                        <List>
-                          <ListHeader>{copy.available}</ListHeader>
-                          {offers.map((i) => (
-                            <ItemLine
-                              key={i.id}
-                              item={i}
-                              where={placeOf(i)?.name}
-                              hideOk
-                              action={mayMove ? { label: copy.toVehicle, run: () => move(i, placeOf(i), vehicle) } : undefined}
-                            />
-                          ))}
-                        </List>
+                        {byVariant(copy.available, offers, evaluation.variants).map((group) => (
+                          <List key={group.header}>
+                            <ListHeader>{group.header}</ListHeader>
+                            {group.items.map((i) => (
+                              <ItemLine
+                                key={i.id}
+                                item={i}
+                                where={placeOf(i)?.name}
+                                hideOk
+                                action={mayMove ? { label: copy.toVehicle, run: () => move(i, placeOf(i), vehicle) } : undefined}
+                              />
+                            ))}
+                          </List>
+                        ))}
                       </section>
                     )}
                   </div>
@@ -115,17 +124,33 @@ export default function VehicleStockPage() {
   )
 }
 
-// `next` is the date the item stops being valid without a check, or for good: it helps to pick the right one.
+// The next date an item needs a check or ends its life; a defect is not a date to plan with.
+const nextDue = (item: Item) => item.dues.find((d) => d.kind !== 'defect')
+
+// The nearest date first, so what runs out soonest is used first; items without a date come last.
+const byNextDue = (a: Item, b: Item) =>
+  (nextDue(a)?.date ?? '9999').localeCompare(nextDue(b)?.date ?? '9999') || a.name.localeCompare(b.name, content.site.app.sortLocale)
+
+// The items of a section, one list per variant in the order of the category and those without one last.
+function byVariant(section: string, items: Item[], variants: string[]): { header: string; items: Item[] }[] {
+  return [...variants, '']
+    .map((variant) => ({
+      header: format(copy.groupHeader, { section, variant: variant ? variantLabel(variant) : copy.withoutVariant }),
+      items: items.filter((i) => (i.variant?.trim() ?? '') === variant),
+    }))
+    .filter((group) => group.items.length > 0)
+}
+
+// The header of its group names the variant. The next date helps to pick the right item.
 // `hideOk` leaves out the badge of an item that is fine, where only usable items are listed.
 function ItemLine({ item, where, hideOk, action }: { item: Item; where?: string; hideOk?: boolean; action?: { label: string; run(): void } }) {
-  const detail = [item.variant ? variantLabel(item.variant) : '', where ?? ''].filter(Boolean).join(' · ')
-  const next = item.dues.find((d) => d.kind !== 'defect')
+  const next = nextDue(item)
   return (
     <Row className="item-row item-row--split" data-state={isUnusable(item) ? 'overdue' : item.dueState}>
       <RowLabel>
         <Link to={paths.item(item.id)} className="item-row-link">
           <h3>{item.name}</h3>
-          {detail && <p>{detail}</p>}
+          {where && <p>{where}</p>}
           {next && (
             <p>
               {next.label}: {next.date}

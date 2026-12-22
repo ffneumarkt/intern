@@ -64,7 +64,7 @@ test.describe('as verwendung', () => {
       await page.goto('/material')
       await expect(heading(page, 'Bestand')).toBeVisible()
       const rlf = page.getByRole('region', { name: 'RLF', exact: true })
-      await expect(rlf.getByText(/überfällig oder defekt im Fahrzeug – nicht verwenden/)).toBeVisible()
+      await expect(rlf.getByText(/überfällig oder defekt im Fahrzeug/)).toBeVisible()
 
       await rlf.getByRole('link', { name: 'RLF', exact: true }).click()
       await expect(heading(page, 'RLF')).toBeVisible()

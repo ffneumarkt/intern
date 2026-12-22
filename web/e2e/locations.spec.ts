@@ -57,6 +57,8 @@ test.describe('as pruefung', () => {
       await expect(where.locator('option:checked')).toHaveText('RLF')
       await page.getByRole('button', { name: 'Speichern' }).click()
 
+      await expect(page.locator('h1.page-heading').filter({ hasText: 'Fällig' })).toBeVisible()
+      await page.goto(`/material/geraete/${id}`)
       await expect(page.getByText('Standort: RLF').first()).toBeVisible()
 
       // The category page lists it under RLF and no longer under LAST.
