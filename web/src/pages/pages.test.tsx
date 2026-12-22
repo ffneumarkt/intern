@@ -1304,7 +1304,7 @@ describe('locations in the forms', () => {
 
     it('renames a location', async () => {
       await openTab()
-      fireEvent.click(ionItem('RLF')!)
+      fireEvent.click(screen.getByRole('button', { name: 'RLF' }))
       const name = await screen.findByLabelText('Name')
       expect(name).toHaveValue('RLF')
       typeInto(name, 'RLF 1')
@@ -1314,16 +1314,45 @@ describe('locations in the forms', () => {
 
     it('deletes a location after confirming', async () => {
       await openTab()
-      fireEvent.click(ionItem('LAST')!)
+      fireEvent.click(screen.getByRole('button', { name: 'LAST' }))
       fireEvent.click(await findIon(() => ionButton('Standort löschen')))
       fireEvent.click(await findIon(() => alertButton('Löschen')))
       await waitFor(() => expect(calls.deletedLocations).toEqual(['last']))
     })
 
+    const names = () => [...document.querySelectorAll('[data-slot="row"]')].map((r) => r.querySelector('[data-slot="row-label"]')?.textContent).filter(Boolean)
+
+    it('moves a location up and down, and Bestand and Start follow', async () => {
+      await openTab()
+      expect(names()).toEqual(['LAST', 'RLF', 'AS-WerkstattStandard'])
+      expect(screen.getByRole('button', { name: 'LAST nach oben' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'AS-Werkstatt nach unten' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'RLF nach oben' }))
+      expect(names()).toEqual(['RLF', 'LAST', 'AS-WerkstattStandard'])
+      await waitFor(() => expect(calls.locationOrders).toEqual([['rlf', 'last', 'werkstatt']]))
+      cleanup()
+      data.stockGoals = ['last', 'rlf'].map((locationId) => ({ id: `g-${locationId}`, categoryId: 'masken', locationId, variant: '5-Punkt', target: 1 }))
+      for (const path of [paths.materialStock, paths.start]) {
+        renderAt(path, 'manage')
+        const rlf = await screen.findByRole('region', { name: 'RLF' })
+        const last = screen.getByRole('region', { name: 'LAST' })
+        expect(rlf.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING, path).toBeTruthy()
+        cleanup()
+      }
+    })
+
+    it('goes back to the saved order when saving fails', async () => {
+      failing.locationOrder = true
+      await openTab()
+      fireEvent.click(screen.getByRole('button', { name: 'LAST nach unten' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Speichern fehlgeschlagen')
+      expect(names()).toEqual(['LAST', 'RLF', 'AS-WerkstattStandard'])
+    })
+
     it('explains that a location in use cannot be deleted', async () => {
       failing.locationInUse = true
       await openTab()
-      fireEvent.click(ionItem('RLF')!)
+      fireEvent.click(screen.getByRole('button', { name: 'RLF' }))
       fireEvent.click(await findIon(() => ionButton('Standort löschen')))
       fireEvent.click(await findIon(() => alertButton('Löschen')))
       expect(await screen.findByText('Standort wird noch verwendet und kann nicht gelöscht werden.')).toBeInTheDocument()
@@ -1331,7 +1360,7 @@ describe('locations in the forms', () => {
 
     it('does not offer to delete the default location', async () => {
       await openTab()
-      fireEvent.click(ionItem('AS-Werkstatt')!)
+      fireEvent.click(screen.getByRole('button', { name: 'AS-Werkstatt Standard' }))
       await screen.findByLabelText('Name')
       expect(ionButton('Standort löschen')).toBeNull()
     })

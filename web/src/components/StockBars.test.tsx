@@ -11,9 +11,9 @@ const category: Category = {
 }
 
 const locations: Location[] = [
-  { id: 'werkstatt', name: 'AS-Werkstatt', isDefault: true },
-  { id: 'rlf', name: 'RLF', isDefault: false },
-  { id: 'last', name: 'LAST', isDefault: false },
+  { id: 'werkstatt', name: 'AS-Werkstatt', isDefault: true, position: 3 },
+  { id: 'rlf', name: 'RLF', isDefault: false, position: 2 },
+  { id: 'last', name: 'LAST', isDefault: false, position: 1 },
 ]
 
 const mask = (id: string, locationId: string, variant: string, status: Item['status'] = 'active'): Item => ({

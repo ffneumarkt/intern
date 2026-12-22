@@ -53,6 +53,7 @@ type careJSON struct {
 // RegisterRoutes adds material API routes:
 // - GET /api/material/due: items with computed due dates for categories the current user may see
 // - PUT /api/material/categories/{id}/goals: atomic replacement of stock goals for a category
+// - PUT /api/material/locations/order: the order the locations are shown in
 func RegisterRoutes(se *core.ServeEvent, today func() time.Time) {
 	se.Router.GET("/api/material/due", func(e *core.RequestEvent) error {
 		categoryIDs, err := PermittedCategories(e.App, e.Auth.Id)
@@ -74,6 +75,7 @@ func RegisterRoutes(se *core.ServeEvent, today func() time.Time) {
 	}).Bind(apis.RequireAuth("users"))
 
 	se.Router.PUT("/api/material/categories/{id}/goals", putCategoryGoals).Bind(apis.RequireAuth("users"))
+	se.Router.PUT("/api/material/locations/order", putLocationOrder).Bind(apis.RequireAuth("users"))
 }
 
 type goalEntry struct {
@@ -96,7 +98,7 @@ func canManageCategory(app core.App, userID, categoryID string) (bool, error) {
 	return n > 0, err
 }
 
-func decodeGoalsBody(e *core.RequestEvent, dst any) error {
+func decodeBody(e *core.RequestEvent, dst any) error {
 	decoder := json.NewDecoder(http.MaxBytesReader(e.Response, e.Request.Body, 1<<14))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(dst); err != nil {
@@ -123,7 +125,7 @@ func putCategoryGoals(e *core.RequestEvent) error {
 	var body struct {
 		Goals *[]goalEntry `json:"goals"`
 	}
-	if err := decodeGoalsBody(e, &body); err != nil {
+	if err := decodeBody(e, &body); err != nil {
 		return err
 	}
 	if body.Goals == nil {

@@ -170,6 +170,56 @@
         ]
       }
     },
+    "/api/material/locations/order": {
+      "put": {
+        "tags": [
+          "material"
+        ],
+        "summary": "Order the locations",
+        "description": "Saves the order in which the locations are shown (their position). ids must name every location once. Needs the manage level in at least one category. A new location goes to the end; the position cannot be changed through the collection API.",
+        "responses": {
+          "204": {
+            "description": "Done, no body."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/members": {
       "get": {
         "tags": [

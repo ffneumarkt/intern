@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Item, Location, StockGoal } from '../api/material'
 import { available, evaluateStock, hasStock, isUnusable, isValid, stockByLocation, vehicleLocations } from './stock'
 
-const loc = (id: string, name: string, isDefault = false): Location => ({ id, name, isDefault })
+const loc = (id: string, name: string, position: number, isDefault = false): Location => ({ id, name, position, isDefault })
 
 const mask = (
   id: string,
@@ -28,7 +28,7 @@ const goal = (locationId: string, variant: string, target: number): StockGoal =>
   target,
 })
 
-const locations = [loc('werkstatt', 'AS-Werkstatt', true), loc('last', 'LAST'), loc('rlf', 'RLF')]
+const locations = [loc('werkstatt', 'AS-Werkstatt', 3, true), loc('last', 'LAST', 1), loc('rlf', 'RLF', 2)]
 const variants = ['5-Punkt', '2-Punkt']
 
 describe('evaluateStock', () => {
@@ -181,7 +181,7 @@ describe('stockByLocation', () => {
   const masks = { id: 'masken', name: 'Atemschutzmasken', variants }
   const plain = { id: 'flaschen', name: 'Flaschen' }
 
-  it('groups the stock categories per vehicle, vehicles by name and the workshop last, with or without a goal', () => {
+  it('groups the stock categories per vehicle, in the order of the locations, with or without a goal', () => {
     const items = [
       mask('a', 'rlf', '5-Punkt'),
       { ...mask('b', 'rlf', '5-Punkt'), dueState: 'overdue' as const },
@@ -196,6 +196,14 @@ describe('stockByLocation', () => {
     expect(rlf).toMatchObject({ missing: 2, unusable: 1, hasGoals: true })
     expect(vehicles[0]).toMatchObject({ missing: 0, unusable: 0, hasGoals: false })
     expect(unplaced).toBe(1)
+  })
+
+  it('follows a changed order, the workshop included', () => {
+    const position: Record<string, number> = { rlf: 1, werkstatt: 2, last: 3 }
+    const ordered = locations.map((l) => ({ ...l, position: position[l.id] }))
+    const names = ['RLF', 'AS-Werkstatt', 'LAST']
+    expect(stockByLocation([masks], [], ordered, []).vehicles.map((v) => v.location.name)).toEqual(names)
+    expect(evaluateStock([], ordered, variants, []).locations.map((l) => l.location.name)).toEqual(names)
   })
 })
 
