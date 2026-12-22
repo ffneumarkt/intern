@@ -78,6 +78,7 @@ func LoadDues(app core.App, categoryIDs []string, today time.Time) ([]ItemDues, 
 			CheckTypeID: r.GetString("check_type"),
 			Result:      r.GetString("result"),
 			Date:        calendarDate(r, "date"),
+			Recorded:    r.GetDateTime("created").Time(),
 		})
 	}
 
@@ -85,10 +86,10 @@ func LoadDues(app core.App, categoryIDs []string, today time.Time) ([]ItemDues, 
 	if err != nil {
 		return nil, err
 	}
-	usesByItem := map[string][]time.Time{}
+	usesByItem := map[string][]due.Use{}
 	for _, r := range uses {
 		item := r.GetString("item")
-		usesByItem[item] = append(usesByItem[item], calendarDate(r, "date"))
+		usesByItem[item] = append(usesByItem[item], due.Use{Date: calendarDate(r, "date"), Recorded: r.GetDateTime("created").Time()})
 	}
 
 	care, err := app.FindAllRecords("care", ofItems)
@@ -98,7 +99,11 @@ func LoadDues(app core.App, categoryIDs []string, today time.Time) ([]ItemDues, 
 	careByItem := map[string][]due.CareEntry{}
 	for _, r := range care {
 		item := r.GetString("item")
-		careByItem[item] = append(careByItem[item], due.CareEntry{StepID: r.GetString("step"), Date: calendarDate(r, "date")})
+		careByItem[item] = append(careByItem[item], due.CareEntry{
+			StepID:   r.GetString("step"),
+			Date:     calendarDate(r, "date"),
+			Recorded: r.GetDateTime("created").Time(),
+		})
 	}
 
 	result := make([]ItemDues, 0, len(items))
