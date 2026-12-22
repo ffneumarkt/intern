@@ -134,3 +134,68 @@ func TestOnlyUnusedNonDefaultLocationsCanBeDeleted(t *testing.T) {
 		t.Errorf("an unused location could not be deleted: %v", err)
 	}
 }
+
+func TestMoveSetsTheItemLocationAndRecordsWhereFrom(t *testing.T) {
+	app := testenv.New(t)
+	w := testenv.Seed(t, app)
+	rlf := newLocation(t, app, "RLF")
+	last := newLocation(t, app, "LAST")
+	def := defaultLocation(t, app)
+	w.ItemA.Set("location", def.Id)
+	if err := app.Save(w.ItemA); err != nil {
+		t.Fatal(err)
+	}
+
+	move := testenv.Create(t, app, "moves", map[string]any{"item": w.ItemA.Id, "from_location": last.Id, "to_location": rlf.Id, "moved_by": w.Use.Id})
+
+	if got := locationOf(t, app, "items", w.ItemA.Id); got != rlf.Id {
+		t.Errorf("item location = %q, want RLF %q", got, rlf.Id)
+	}
+	stored, err := app.FindRecordById("moves", move.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := stored.GetString("from_location"); got != def.Id {
+		t.Errorf("from_location = %q, want the old location %q", got, def.Id)
+	}
+}
+
+func TestMoveToTheCurrentLocationIsRefused(t *testing.T) {
+	app := testenv.New(t)
+	w := testenv.Seed(t, app)
+	rlf := newLocation(t, app, "RLF")
+	w.ItemA.Set("location", rlf.Id)
+	if err := app.Save(w.ItemA); err != nil {
+		t.Fatal(err)
+	}
+	moves, err := app.FindCollectionByNameOrId("moves")
+	if err != nil {
+		t.Fatal(err)
+	}
+	move := core.NewRecord(moves)
+	move.Load(map[string]any{"item": w.ItemA.Id, "to_location": rlf.Id, "moved_by": w.Use.Id})
+	if err := app.Save(move); err == nil {
+		t.Error("a move to the current location was saved")
+	}
+}
+
+func TestLocationOfAMoveCannotBeDeleted(t *testing.T) {
+	app := testenv.New(t)
+	w := testenv.Seed(t, app)
+	rlf := newLocation(t, app, "RLF")
+	last := newLocation(t, app, "LAST")
+	w.ItemA.Set("location", rlf.Id)
+	if err := app.Save(w.ItemA); err != nil {
+		t.Fatal(err)
+	}
+	testenv.Create(t, app, "moves", map[string]any{"item": w.ItemA.Id, "to_location": last.Id, "moved_by": w.Use.Id})
+	// The item is back on RLF through a use-free path: move it to the default, so only the move refers to LAST and RLF.
+	def := defaultLocation(t, app)
+	testenv.Create(t, app, "moves", map[string]any{"item": w.ItemA.Id, "to_location": def.Id, "moved_by": w.Use.Id})
+
+	for _, l := range []*core.Record{rlf, last} {
+		if err := app.Delete(l); err == nil {
+			t.Errorf("location %s referred to by a move was deleted", l.GetString("name"))
+		}
+	}
+}

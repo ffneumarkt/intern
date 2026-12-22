@@ -20,6 +20,7 @@ import (
 func Register(app core.App) {
 	app.OnRecordCreateExecute("checks").BindFunc(applyCheckResult)
 	app.OnRecordCreateExecute("uses").BindFunc(moveItemAfterUse)
+	app.OnRecordCreateExecute("moves").BindFunc(applyMove)
 	app.OnRecordDelete("locations").BindFunc(guardLocationDelete)
 	app.OnRecordValidate("check_types").BindFunc(validateCheckType)
 	app.OnRecordValidate("categories").BindFunc(validateCategoryVariants)
@@ -246,6 +247,28 @@ func moveItemAfterUse(e *core.RecordEvent) error {
 	})
 }
 
+// applyMove takes the item to the move's destination and notes where it was; a client value for the
+// origin is ignored, so the history always says where the item really came from.
+func applyMove(e *core.RecordEvent) error {
+	item, err := e.App.FindRecordById("items", e.Record.GetString("item"))
+	if err != nil {
+		return err
+	}
+	to := e.Record.GetString("to_location")
+	if to == item.GetString("location") {
+		return validation.Errors{"to_location": validation.NewError("validation_same_location", "the item is already there")}
+	}
+	e.Record.Set("from_location", item.GetString("location"))
+	return inTransaction(e, func(tx core.App) error {
+		item, err := tx.FindRecordById("items", e.Record.GetString("item"))
+		if err != nil {
+			return err
+		}
+		item.Set("location", to)
+		return tx.Save(item)
+	})
+}
+
 // validateItemVariant ensures an item's variant is empty or allowed by its category.
 func validateItemVariant(e *core.RecordEvent) error {
 	variant := e.Record.GetString("variant")
@@ -333,14 +356,18 @@ func pruneRemovedCategoryVariants(e *core.RecordEvent) error {
 	})
 }
 
-// guardLocationDelete keeps the default location, and any location that an item, a use or a check
-// still refers to, so history never points at nothing.
+// guardLocationDelete keeps the default location, and any location that an item, a use, a check or a
+// move still refers to, so history never points at nothing.
 func guardLocationDelete(e *core.RecordEvent) error {
 	if e.Record.GetBool("is_default") {
 		return validation.Errors{"is_default": validation.NewError("validation_default_location", "the default location cannot be deleted")}
 	}
-	for _, collection := range []string{"items", "uses", "checks"} {
-		n, err := e.App.CountRecords(collection, dbx.HashExp{"location": e.Record.Id})
+	references := []struct{ collection, field string }{
+		{"items", "location"}, {"uses", "location"}, {"checks", "location"},
+		{"moves", "from_location"}, {"moves", "to_location"},
+	}
+	for _, r := range references {
+		n, err := e.App.CountRecords(r.collection, dbx.HashExp{r.field: e.Record.Id})
 		if err != nil {
 			return err
 		}
