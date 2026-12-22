@@ -7,6 +7,7 @@
   },
   "hub": {
     "title": "Verwaltung",
+    "groups": { "members": "Mitglieder", "material": "Material", "documents": "Dokumente" },
     "membersSubtitle": "Konten, Berechtigungen und Einrichtungslinks",
     "categoriesSubtitle": "Anlegen, umbenennen, löschen",
     "itemsSubtitle": "Anlegen, bearbeiten, löschen",
