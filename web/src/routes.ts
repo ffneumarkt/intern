@@ -14,6 +14,7 @@ export const paths = {
   materialTimeline: '/material/zeitplan',
   materialStock: '/material/bestand',
   vehicleStock: (id = ':locationId') => `/material/bestand/${id}`,
+  vehicleStockFromStart: (id: string) => `/material/bestand/${id}?von=start`,
   dueListOf: (ids: string[]) => `/material/faellig?geraete=${ids.join(',')}`,
   category: (id = ':categoryId') => `/material/kategorien/${id}`,
   categoryStock: (id = ':categoryId') => `/material/kategorien/${id}?ansicht=bestand`,

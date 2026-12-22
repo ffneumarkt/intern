@@ -305,7 +305,7 @@ Ionic tabs; tabs appear only when they apply to the logged-in user.
 
 | Screen | Who | Content |
 |---|---|---|
-| Start | everyone | Tool tiles: Beförderungspapier (always), Material (logged in); login |
+| Start | everyone | Tool tiles: Beförderungspapier (always), Material (logged in); login; logged in, the vehicles with a target as on Bestand |
 | Beförderungspapier | public, offline | Generator rebuilt with Ionic components; `calc.ts`, `fillForm.ts` and their tests are copied unchanged from `ffneumarkt-web/src/components/features/transportDocument/` |
 | Due list | `use`+ | Home of the material tool (rows have a „Prüfen“ button for `check`+ users that opens the check form of that item directly; back and saving return to the list): overdue, due today, due soon across permitted categories; category filter. `?geraete=<ids>` limits it to those items, with an "Alle anzeigen" chip that clears the filter; items that are still "ok" but due within 90 days (the longest reminder lead time) are shown under „Demnächst“ then, so a reminder weeks ahead never opens an empty list |
 | Category → items | `use`+ | Items with state badge; retired items hidden behind a show/hide button |

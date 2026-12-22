@@ -1,6 +1,6 @@
 import { List, ListHeader, Row, RowLabel } from '@/components/ui/list'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { moveItem, type Item, type Location } from '../api/material'
 import { ItemStateBadge } from '../components/DueStateBadge'
 import Loaded from '../components/Loaded'
@@ -21,6 +21,8 @@ const copy = content.material.vehicleStock
 // elsewhere can fill the gap.
 export default function VehicleStockPage() {
   const { locationId = '' } = useParams()
+  // Opened from a card on Start: back leads there.
+  const fromStart = useSearchParams()[0].get('von') === 'start'
   const resource = useResource(loadMaterial)
   const { can } = useSession()
   const { confirm } = useDialogs()
@@ -41,7 +43,7 @@ export default function VehicleStockPage() {
 
   const title = !resource.data || vehicle ? (vehicle?.name ?? copy.fallbackTitle) : copy.fallbackTitle
   return (
-    <Page title={title} back={paths.materialStock} onRefresh={resource.reload}>
+    <Page title={title} back={fromStart ? paths.start : paths.materialStock} onRefresh={resource.reload}>
       <Loaded resource={resource}>
         {({ categories, items, locations, stockGoals }) => {
           if (!vehicle) return <p className="ui-empty">{copy.notFound}</p>
