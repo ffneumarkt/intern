@@ -14,6 +14,7 @@ import (
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 
+	"github.com/ffneumarkt/intern/backend/internal/audit"
 	"github.com/ffneumarkt/intern/backend/internal/due"
 )
 
@@ -197,7 +198,7 @@ func putCategoryGoals(e *core.RequestEvent) error {
 				return err
 			}
 		}
-		return nil
+		return audit.Log(tx, e.Auth.Id, "update", "stock_goals", categoryID, map[string]any{"after": map[string]any{"goals": *body.Goals}})
 	})
 	if validationErr != nil {
 		return e.BadRequestError("Invalid stock goal.", validationErr)

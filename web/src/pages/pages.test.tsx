@@ -2134,6 +2134,34 @@ describe('the setup of the material in Verwaltung', () => {
   })
 })
 
+describe('the lists of Verwaltung', () => {
+  it('groups the pages, without a header for an empty group', async () => {
+    signInAs('manage', undefined, ['members', 'categories', 'transport'])
+    render(<App initialPath={paths.admin} />)
+    const group = async (name: string) =>
+      within(await screen.findByRole('region', { name })).getAllByRole('link').map((l) => l.getAttribute('href'))
+    expect(await group('Mitglieder')).toEqual([paths.adminMembers])
+    expect(await group('Material')).toEqual([paths.adminCategories, paths.adminItems(), paths.adminCheckTypes(), paths.adminLocations, paths.adminGoals()])
+    expect(await group('Dokumente')).toEqual([paths.adminTransport])
+    cleanup()
+    renderAt(paths.admin, 'manage')
+    await screen.findByRole('region', { name: 'Material' })
+    expect(screen.queryByRole('region', { name: 'Mitglieder' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Dokumente' })).toBeNull()
+  })
+
+  it('puts retired devices last and marks them', async () => {
+    data.items = data.items.map((i) => (i.id === 'm01' ? { ...i, status: 'retired' as const } : i))
+    renderAt(paths.adminItems('masken'), 'manage')
+    const retired = await findIon(() => ionItem('Maske 01'))
+    expect(retired).toHaveTextContent('Ausgeschieden')
+    expect(ionItem('Maske 02')).not.toHaveTextContent('Ausgeschieden')
+    const rows = [...document.querySelectorAll('a[data-slot="row"]')]
+    expect(rows[rows.length - 1]).toHaveTextContent('Ausgeschieden')
+    expect(rows.indexOf(retired)).toBeGreaterThan(rows.indexOf(ionItem('Maske 02')!))
+  })
+})
+
 describe('Sollbestand in Verwaltung', () => {
   const goal = (locationId: string, variant: string, target: number) => ({ id: `${locationId}-${variant}`, categoryId: 'masken', locationId, variant, target })
   const region = (name: string) => screen.findByRole('region', { name })

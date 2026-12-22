@@ -32,14 +32,17 @@ export default function AdminItemsPage() {
   )
 }
 
-// A list; a click opens the edit page, the button the page for a new entry.
+// A list, the retired ones last; a click opens the edit page, the button the page for a new entry.
 function ItemList({ categoryId, items }: { categoryId: string; items: Item[] }) {
   return (
     <>
       <List>
-        {items.map((i) => (
+        {[...items].sort((a, b) => Number(a.status === 'retired') - Number(b.status === 'retired')).map((i) => (
           <Row key={i.id} to={paths.itemEdit(i.id)}>
-            <RowLabel>{i.name}</RowLabel>
+            <RowLabel>
+              {i.name}
+              {i.status === 'retired' && <p>{content.material.itemStatus.retired}</p>}
+            </RowLabel>
           </Row>
         ))}
       </List>

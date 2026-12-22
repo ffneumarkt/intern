@@ -2,10 +2,12 @@ package admin
 
 import (
 	"github.com/pocketbase/pocketbase/core"
+
+	"github.com/ffneumarkt/intern/backend/internal/audit"
 )
 
 // audited are the collections whose changes through the API leave an audit row.
-var audited = []string{"admin_rights", "permissions", "categories"}
+var audited = []string{"admin_rights", "permissions", "categories", "check_types", "locations", "transport_document_settings"}
 
 func bindAudit(app core.App) {
 	app.OnRecordCreateRequest(audited...).BindFunc(func(e *core.RecordRequestEvent) error {
@@ -40,21 +42,6 @@ func record(e *core.RecordRequestEvent, action string, next func() error, before
 		if e.Auth == nil || e.Auth.Collection().Name == core.CollectionNameSuperusers {
 			return nil
 		}
-		return Log(tx, e.Auth.Id, action, e.Collection.Name, e.Record.Id, summary)
+		return audit.Log(tx, e.Auth.Id, action, e.Collection.Name, e.Record.Id, summary)
 	})
-}
-
-// Log saves one audit row: who did what to which record. The summary must hold nothing secret.
-func Log(app core.App, adminID, action, collection, recordID string, summary map[string]any) error {
-	audit, err := app.FindCollectionByNameOrId("admin_audit")
-	if err != nil {
-		return err
-	}
-	row := core.NewRecord(audit)
-	row.Set("admin", adminID)
-	row.Set("action", action)
-	row.Set("collection", collection)
-	row.Set("record", recordID)
-	row.Set("summary", summary)
-	return app.Save(row)
 }

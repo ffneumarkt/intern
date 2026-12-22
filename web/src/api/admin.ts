@@ -14,9 +14,13 @@ export const allAreas = Object.keys(areaLabels) as Area[]
 export interface Member {
   id: string
   name: string
-  email: string
   deactivated: boolean
   areas: Area[]
+}
+
+// With the address. The server logs who opens the details of someone else, so load them once per visit.
+export interface MemberDetails extends Member {
+  email: string
 }
 
 // A setup link as the server issued it: the token goes into the link, nowhere else.
@@ -54,6 +58,27 @@ export interface Correction {
   collection: 'uses' | 'checks'
 }
 
+// One change in the log: who, when, what and which fields. The server leaves out the values.
+export interface LogEntry {
+  id: string
+  at: string
+  admin: string
+  action: 'create' | 'update' | 'delete' | 'view'
+  collection: string
+  target: string
+  category?: string
+  area?: Area
+  from?: string
+  to?: string
+  fields: string[]
+}
+
+// `before` is the cursor for the next page, empty on the last one.
+export interface LogPage {
+  entries: LogEntry[]
+  before: string
+}
+
 // A 400 is the server saying no on purpose; everything else is a failure to reach it.
 async function refused<T>(call: () => Promise<T>): Promise<T> {
   try {
@@ -66,7 +91,10 @@ async function refused<T>(call: () => Promise<T>): Promise<T> {
 
 const send = <T>(path: string, method: string, body?: object) => refused(() => pb.send<T>(path, { method, body }))
 
+export const listLog = (before = '') => send<LogPage>(`/api/admin/log${before ? `?before=${encodeURIComponent(before)}` : ''}`, 'GET')
+
 export const listMembers = () => send<Member[]>('/api/admin/members', 'GET')
+export const getMember = (id: string) => send<MemberDetails>(`/api/admin/members/${id}`, 'GET')
 export const createMember = (name: string, email: string) => send<Issued>('/api/admin/members', 'POST', { name, email })
 export const updateMember = (id: string, patch: { name?: string; email?: string; deactivated?: boolean }) =>
   send<unknown>(`/api/admin/members/${id}`, 'PATCH', patch)

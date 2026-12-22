@@ -1,23 +1,25 @@
 // In-memory stand-in for api/admin. Tests change `adminState`; setup.ts resets it.
 import { AdminRefusedError } from '../api/errors'
-import type { Area, Correction, Issued, Member, MemberPermission, Right } from '../api/admin'
+import type { Area, Correction, Issued, LogEntry, LogPage, Member, MemberDetails, MemberPermission, Right } from '../api/admin'
 import type { Level } from '../api/auth'
 import type { CareStep } from '../api/material'
 import { data } from './fakeMaterial'
 
 export { allAreas, areaLabels } from '../api/admin'
-export type { Area, Correction, Issued, Member, MemberPermission, Right }
+export type { Area, Correction, Issued, LogEntry, LogPage, Member, MemberDetails, MemberPermission, Right }
 export type { CategoryInput } from '../api/admin'
 
 const fresh = () => ({
   members: [
     { id: 'hans', name: 'Hans Huber', email: 'hans@example.com', deactivated: false, areas: ['members'] as Area[] },
     { id: 'anna', name: 'Anna Aigner', email: 'anna@example.com', deactivated: false, areas: [] as Area[] },
-  ] as Member[],
+  ] as MemberDetails[],
   permissions: [{ id: 'p1', userId: 'anna', categoryId: 'masken', level: 'use' }] as MemberPermission[],
   rights: [{ id: 'r1', userId: 'hans', area: 'members' }] as Right[],
   corrections: [] as Correction[],
-  calls: { created: [] as { name: string; email: string }[], patched: [] as { id: string; patch: object }[], links: [] as string[],
+  // The pages of the log; the cursor is the index of the next one.
+  log: [[]] as LogEntry[][],
+  calls: { viewed: [] as string[], created: [] as { name: string; email: string }[], patched: [] as { id: string; patch: object }[], links: [] as string[],
     levels: [] as { userId: string; categoryId: string; level: Level | null }[], granted: [] as { userId: string; area: Area }[],
     revoked: [] as string[], categories: [] as object[], deletedCategories: [] as string[],
     usePatches: [] as { id: string; patch: object }[], checkPatches: [] as { id: string; patch: object }[], deletedUses: [] as string[], deletedChecks: [] as string[] },
@@ -40,9 +42,21 @@ function guard() {
 
 const copy = <T,>(value: T): T => structuredClone(value)
 
+export async function listLog(before = ''): Promise<LogPage> {
+  guard()
+  const index = Number(before)
+  return copy({ entries: adminState.log[index], before: index + 1 < adminState.log.length ? String(index + 1) : '' })
+}
+
 export async function listMembers() {
   guard()
-  return copy(adminState.members)
+  return copy(adminState.members.map(({ email: _, ...m }) => m))
+}
+
+export async function getMember(id: string): Promise<MemberDetails> {
+  guard()
+  adminState.calls.viewed.push(id)
+  return copy(adminState.members.find((m) => m.id === id)!)
 }
 
 export async function createMember(name: string, email: string): Promise<Issued> {

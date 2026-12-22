@@ -31,6 +31,7 @@ export const paths = {
   adminMembers: '/verwaltung/mitglieder',
   adminMemberNew: '/verwaltung/mitglieder/neu',
   adminMember: (id = ':memberId') => `/verwaltung/mitglied/${id}`,
+  adminLog: '/verwaltung/protokoll',
   adminCategories: '/verwaltung/kategorien',
   adminCategoryNew: '/verwaltung/kategorien/neu',
   adminCategory: (id = ':categoryId') => `/verwaltung/kategorie/${id}`,

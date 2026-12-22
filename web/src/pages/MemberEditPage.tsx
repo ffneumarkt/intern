@@ -5,6 +5,7 @@ import {
   allAreas,
   areaLabels,
   createMember,
+  getMember,
   grantArea,
   issueSetupLink,
   listMembers,
@@ -48,6 +49,9 @@ export default function MemberEditPage() {
   const { holds } = useSession()
   const navigate = useNavigate()
   const resource = useResource(load)
+  // Apart from the rest, which reloads after each change: every load of the address is an entry in the log.
+  const address = useResource(async () => (memberId ? (await getMember(memberId)).email : ''))
+  const [savedEmail, setSavedEmail] = useState<string | null>(null)
   const [issued, setIssued] = useState<{ token: string; name: string } | null>(null)
   return (
     <Page title={memberId ? copy.editTitle : copy.newTitle} back={paths.adminMembers}>
@@ -59,10 +63,21 @@ export default function MemberEditPage() {
             const member = data.members.find((m) => m.id === memberId)
             if (memberId && !member) return <p>{copy.notFound}</p>
             if (issued) return <SetupLinkPanel {...issued} onDone={() => (memberId ? setIssued(null) : navigate(paths.adminMembers))} />
-            return member ? (
-              <MemberDetails key={member.id} member={member} data={data} onChange={resource.reload} onIssued={(token) => setIssued({ token, name: member.name })} />
-            ) : (
-              <NewMember onIssued={(token, name) => setIssued({ token, name })} />
+            if (!member) return <NewMember onIssued={(token, name) => setIssued({ token, name })} />
+            return (
+              <Loaded resource={address}>
+                {(email) => (
+                  <MemberDetails
+                    key={member.id}
+                    member={member}
+                    email={savedEmail ?? email}
+                    data={data}
+                    onChange={resource.reload}
+                    onEmailSaved={setSavedEmail}
+                    onIssued={(token) => setIssued({ token, name: member.name })}
+                  />
+                )}
+              </Loaded>
             )
           }}
         </Loaded>
@@ -71,9 +86,9 @@ export default function MemberEditPage() {
   )
 }
 
-function useIdentity(member: Member | undefined, save: (name: string, email: string) => Promise<void>) {
-  const [name, setName] = useState(member?.name ?? '')
-  const [email, setEmail] = useState(member?.email ?? '')
+function useIdentity(initial: { name: string; email: string }, save: (name: string, email: string) => Promise<void>) {
+  const [name, setName] = useState(initial.name)
+  const [email, setEmail] = useState(initial.email)
   const [tried, setTried] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { busy, once } = useBusy()
@@ -104,7 +119,7 @@ function useIdentity(member: Member | undefined, save: (name: string, email: str
 }
 
 function NewMember({ onIssued }: { onIssued(token: string, name: string): void }) {
-  const { fields, submit, busy } = useIdentity(undefined, async (name, email) => {
+  const { fields, submit, busy } = useIdentity({ name: '', email: '' }, async (name, email) => {
     const issued: Issued = await createMember(name, email)
     onIssued(issued.token, name)
   })
@@ -122,17 +137,20 @@ function NewMember({ onIssued }: { onIssued(token: string, name: string): void }
 
 interface DetailsProps {
   member: Member
+  email: string
   data: { permissions: Awaited<ReturnType<typeof listPermissions>>; rights: Awaited<ReturnType<typeof listRights>>; categories: Awaited<ReturnType<typeof listCategories>> }
   onChange(): void
+  onEmailSaved(email: string): void
   onIssued(token: string): void
 }
 
-function MemberDetails({ member, data, onChange, onIssued }: DetailsProps) {
+function MemberDetails({ member, email: loadedEmail, data, onChange, onEmailSaved, onIssued }: DetailsProps) {
   const { confirm } = useDialogs()
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
-  const { fields, submit, busy } = useIdentity(member, async (name, email) => {
+  const { fields, submit, busy } = useIdentity({ name: member.name, email: loadedEmail }, async (name, email) => {
     await updateMember(member.id, { name, email })
+    onEmailSaved(email)
     setSaved(true)
     onChange()
   })
@@ -205,6 +223,7 @@ function MemberDetails({ member, data, onChange, onIssued }: DetailsProps) {
         ))}
       </List>
       <Hint>{copy.membersAdminHint}</Hint>
+      <Hint>{copy.viewLoggedHint}</Hint>
       <BlockButton fill="outline" onClick={link}>
         {copy.newSetupLink}
       </BlockButton>

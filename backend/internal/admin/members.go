@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/mail"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,6 +16,8 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
+
+	"github.com/ffneumarkt/intern/backend/internal/audit"
 )
 
 // linkLifetime is how long a setup link works.
@@ -33,8 +36,11 @@ func RegisterRoutes(se *core.ServeEvent, logger *log.Logger) {
 	members.Bind(apis.RequireAuth("users"))
 	members.GET("", a.list)
 	members.POST("", a.create)
+	members.GET("/{id}", a.details)
 	members.PATCH("/{id}", a.patch)
 	members.POST("/{id}/setup-link", a.setupLink)
+
+	se.Router.GET("/api/admin/log", a.changes).Bind(apis.RequireAuth("users"))
 
 	corrections := se.Router.Group("/api/admin")
 	corrections.Bind(apis.RequireAuth("users"))
@@ -73,9 +79,10 @@ func decode(e *core.RequestEvent, v any) error {
 }
 
 type memberJSON struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Email       string   `json:"email"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Only in the details of one member, whose reading is logged.
+	Email       string   `json:"email,omitempty"`
 	Deactivated bool     `json:"deactivated"`
 	Areas       []string `json:"areas"`
 }
@@ -102,9 +109,38 @@ func (a *api) list(e *core.RequestEvent) error {
 	}
 	out := make([]memberJSON, 0, len(users))
 	for _, u := range users {
-		out = append(out, memberJSON{ID: u.Id, Name: u.GetString("name"), Email: u.Email(), Deactivated: u.GetBool("deactivated"), Areas: append([]string{}, areas[u.Id]...)})
+		out = append(out, memberJSON{ID: u.Id, Name: u.GetString("name"), Deactivated: u.GetBool("deactivated"), Areas: append([]string{}, areas[u.Id]...)})
 	}
 	return e.JSON(http.StatusOK, out)
+}
+
+// details answers with one member and their address. Whoever opens those of someone else leaves a row in the
+// log; without the row there is no answer.
+func (a *api) details(e *core.RequestEvent) error {
+	if err := a.requireMembers(e); err != nil {
+		return err
+	}
+	user, err := e.App.FindRecordById("users", e.Request.PathValue("id"))
+	if err != nil {
+		return e.NotFoundError("", nil)
+	}
+	rights, err := e.App.FindAllRecords("admin_rights", dbx.HashExp{"user": user.Id})
+	if err != nil {
+		return err
+	}
+	areas := []string{}
+	for _, area := range Areas {
+		if slices.ContainsFunc(rights, func(r *core.Record) bool { return r.GetString("area") == area }) {
+			areas = append(areas, area)
+		}
+	}
+	if user.Id != e.Auth.Id {
+		if err := audit.Log(e.App, e.Auth.Id, "view", "users", user.Id, nil); err != nil {
+			a.logger.Error("member details: log the view", "err", err)
+			return e.InternalServerError("", nil)
+		}
+	}
+	return e.JSON(http.StatusOK, memberJSON{ID: user.Id, Name: user.GetString("name"), Email: user.Email(), Deactivated: user.GetBool("deactivated"), Areas: areas})
 }
 
 type issuedJSON struct {
@@ -145,7 +181,7 @@ func (a *api) create(e *core.RequestEvent) error {
 			return err
 		}
 		out = issuedJSON{ID: user.Id, Token: token, Expires: expires.UTC().Format(time.RFC3339)}
-		return Log(tx, e.Auth.Id, "create", "users", user.Id, map[string]any{"name": name, "email": email})
+		return audit.Log(tx, e.Auth.Id, "create", "users", user.Id, map[string]any{"name": true, "email": true})
 	})
 	if err != nil {
 		return e.BadRequestError("The member could not be created.", err)
@@ -170,14 +206,15 @@ func (a *api) patch(e *core.RequestEvent) error {
 	if err != nil {
 		return e.NotFoundError("", nil)
 	}
+	// Which fields changed, not to what: the log needs no address.
 	summary := map[string]any{}
 	if body.Name != nil {
 		user.Set("name", strings.TrimSpace(*body.Name))
-		summary["name"] = strings.TrimSpace(*body.Name)
+		summary["name"] = true
 	}
 	if body.Email != nil {
 		user.SetEmail(strings.TrimSpace(*body.Email))
-		summary["email"] = strings.TrimSpace(*body.Email)
+		summary["email"] = true
 	}
 	if body.Deactivated != nil {
 		user.Set("deactivated", *body.Deactivated)
@@ -187,13 +224,13 @@ func (a *api) patch(e *core.RequestEvent) error {
 		if err := tx.Save(user); err != nil {
 			return err
 		}
-		return Log(tx, e.Auth.Id, "update", "users", user.Id, summary)
+		return audit.Log(tx, e.Auth.Id, "update", "users", user.Id, summary)
 	})
 	if err != nil {
 		return e.BadRequestError("The member could not be changed.", err)
 	}
 	a.logger.Info("member changed", "admin", e.Auth.Id, "member", user.Id)
-	return e.JSON(http.StatusOK, memberJSON{ID: user.Id, Name: user.GetString("name"), Email: user.Email(), Deactivated: user.GetBool("deactivated")})
+	return e.JSON(http.StatusOK, memberJSON{ID: user.Id, Name: user.GetString("name"), Deactivated: user.GetBool("deactivated")})
 }
 
 func (a *api) setupLink(e *core.RequestEvent) error {
@@ -219,7 +256,7 @@ func (a *api) setupLink(e *core.RequestEvent) error {
 			return err
 		}
 		out = issuedJSON{Token: token, Expires: expires.UTC().Format(time.RFC3339)}
-		return Log(tx, e.Auth.Id, "update", "users", user.Id, map[string]any{"setupLink": true})
+		return audit.Log(tx, e.Auth.Id, "update", "users", user.Id, map[string]any{"setupLink": true})
 	})
 	if err != nil {
 		return err

@@ -89,18 +89,6 @@ func TestRejectedChangeIsNotAudited(t *testing.T) {
 	}
 }
 
-func TestAuditIsReadableByMembersOnly(t *testing.T) {
-	app := testenv.New(t)
-	w := testenv.Seed(t, app)
-	members := testenv.Admin(t, app, testenv.User(t, app, "m@example.com", "M"), admin.Members)
-	testenv.Create(t, app, "admin_audit", map[string]any{"admin": members.Id, "action": "create", "collection": "categories", "record": "x"})
-	// An empty list for others, the row for a members holder; nobody writes through the API.
-	do(t, app, call{members, "GET", "/api/collections/admin_audit/records", "", http.StatusOK, `"totalItems":1`})
-	do(t, app, call{w.Use, "GET", "/api/collections/admin_audit/records", "", http.StatusOK, `"totalItems":0`})
-	do(t, app, call{members, "POST", "/api/collections/admin_audit/records",
-		fmt.Sprintf(`{"admin":%q,"action":"create","collection":"x","record":"y"}`, members.Id), http.StatusForbidden, ""})
-}
-
 func TestChangeIsRolledBackWhenTheAuditCannotBeWritten(t *testing.T) {
 	app := testenv.New(t)
 	cats := testenv.Admin(t, app, testenv.User(t, app, "c@example.com", "C"), admin.Categories)

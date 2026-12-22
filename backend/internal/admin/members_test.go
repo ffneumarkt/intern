@@ -32,6 +32,7 @@ func TestMembersRoutesNeedTheMembersRight(t *testing.T) {
 	target := testenv.User(t, e.app, "target@example.com", "Target")
 	for name, call := range map[string][3]string{
 		"list":      {http.MethodGet, "/api/admin/members", ""},
+		"details":   {http.MethodGet, "/api/admin/members/" + target.Id, ""},
 		"create":    {http.MethodPost, "/api/admin/members", `{"name":"X","email":"x@example.com"}`},
 		"patch":     {http.MethodPatch, "/api/admin/members/" + target.Id, `{"name":"Y"}`},
 		"setupLink": {http.MethodPost, "/api/admin/members/" + target.Id + "/setup-link", ``},
@@ -47,23 +48,73 @@ func TestMembersRoutesNeedTheMembersRight(t *testing.T) {
 	}
 }
 
-func TestListShowsEmailAndAreas(t *testing.T) {
+func TestListShowsAreasButNoEmail(t *testing.T) {
 	e := newRouteEnv(t)
 	boss := e.admin("boss@example.com", admin.Members, admin.Transport)
-	testenv.User(t, e.app, "plain@example.com", "Plain")
+	plain := testenv.User(t, e.app, "plain@example.com", "Plain")
 	var list []member
-	if rec := e.do(boss, http.MethodGet, "/api/admin/members", "", &list); rec.Code != 200 {
+	rec := e.do(boss, http.MethodGet, "/api/admin/members", "", &list)
+	if rec.Code != 200 {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
-	byEmail := map[string]member{}
-	for _, m := range list {
-		byEmail[m.Email] = m
+	if strings.Contains(rec.Body.String(), "plain@example.com") || strings.Contains(rec.Body.String(), `"email"`) {
+		t.Errorf("the list gives away addresses: %s", rec.Body)
 	}
-	if got := byEmail["boss@example.com"].Areas; strings.Join(got, ",") != "members,transport" {
+	byID := map[string]member{}
+	for _, m := range list {
+		byID[m.ID] = m
+	}
+	if got := byID[boss.Id].Areas; strings.Join(got, ",") != "members,transport" {
 		t.Errorf("areas: %v", got)
 	}
-	if _, ok := byEmail["plain@example.com"]; !ok {
+	if byID[plain.Id].Name != "Plain" {
 		t.Errorf("a member without rights is missing: %v", list)
+	}
+	rec = e.do(boss, http.MethodPatch, "/api/admin/members/"+plain.Id, `{"name":"Anders"}`, nil)
+	if rec.Code != 200 || strings.Contains(rec.Body.String(), "plain@example.com") {
+		t.Errorf("the answer to a change: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// The details are the only place with the address, so opening those of someone else is logged.
+func TestOpeningTheDetailsOfAnotherMemberIsLogged(t *testing.T) {
+	e := newRouteEnv(t)
+	boss := e.admin("boss@example.com", admin.Members)
+	plain := testenv.User(t, e.app, "plain@example.com", "Plain")
+	var got member
+	if e.do(boss, http.MethodGet, "/api/admin/members/"+plain.Id, "", &got); got.Email != "plain@example.com" || got.Name != "Plain" {
+		t.Fatalf("details: %+v", got)
+	}
+	if e.do(boss, http.MethodGet, "/api/admin/members/"+boss.Id, "", &got); got.Email != "boss@example.com" || strings.Join(got.Areas, ",") != "members" {
+		t.Fatalf("own details: %+v", got)
+	}
+	if rec := e.do(boss, http.MethodGet, "/api/admin/members/missing", "", nil); rec.Code != http.StatusNotFound {
+		t.Errorf("an unknown member: %d", rec.Code)
+	}
+	rows := auditRows(t, e.app)
+	if len(rows) != 1 || rows[0].GetString("action") != "view" || rows[0].GetString("admin") != boss.Id || rows[0].GetString("record") != plain.Id {
+		t.Fatalf("log: %v", rows)
+	}
+	var page logPage
+	e.do(e.admin("audit@example.com", admin.Audit), http.MethodGet, "/api/admin/log", "", &page)
+	if len(page.Entries) != 1 || page.Entries[0].Action != "view" || page.Entries[0].Target != "Plain" {
+		t.Errorf("entries: %+v", page.Entries)
+	}
+}
+
+func TestNoDetailsWhenTheViewCannotBeLogged(t *testing.T) {
+	e := newRouteEnv(t)
+	boss := e.admin("boss@example.com", admin.Members)
+	plain := testenv.User(t, e.app, "plain@example.com", "Plain")
+	collection, err := e.app.FindCollectionByNameOrId("admin_audit")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.app.Delete(collection); err != nil {
+		t.Fatal(err)
+	}
+	if rec := e.do(boss, http.MethodGet, "/api/admin/members/"+plain.Id, "", nil); rec.Code < 400 || strings.Contains(rec.Body.String(), "@") {
+		t.Errorf("%d %s", rec.Code, rec.Body)
 	}
 }
 

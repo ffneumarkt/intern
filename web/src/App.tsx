@@ -1,6 +1,7 @@
 import { FileText, GearSix, House, Info, Wrench, type Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { BrowserRouter, Link, MemoryRouter, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import AdminLogPage from './pages/AdminLogPage'
 import AdminPage from './pages/AdminPage'
 import CategoriesPage from './pages/CategoriesPage'
 import CategoryEditPage from './pages/CategoryEditPage'
@@ -279,6 +280,7 @@ function Shell() {
           {material(paths.adminMembers, <MembersPage />)}
           {material(paths.adminMemberNew, <MemberEditPage />)}
           {material(paths.adminMember(), <MemberEditPage />)}
+          {material(paths.adminLog, <AdminLogPage />)}
           {material(paths.adminCategories, <CategoriesPage />)}
           {material(paths.adminCategoryNew, <CategoryEditPage />)}
           {material(paths.adminCategory(), <CategoryEditPage />)}

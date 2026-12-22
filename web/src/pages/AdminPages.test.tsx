@@ -4,6 +4,7 @@ import App from '../App'
 import type { Area } from '../api/auth'
 import { paths } from '../routes'
 import { adminState } from '../test/fakeAdmin'
+import type { LogEntry } from '../api/admin'
 import { signInAs, type Level } from '../test/fakeAuth'
 import { data } from '../test/fakeMaterial'
 import { transportState } from '../test/fakeTransport'
@@ -17,7 +18,7 @@ vi.mock('../api/passkeys', () => import('../test/fakePasskeys'))
 vi.mock('../api/push', () => import('../test/fakePush'))
 vi.mock('../api/transport', () => import('../test/fakeTransport'))
 
-const allAreas: Area[] = ['members', 'categories', 'transport', 'corrections']
+const allAreas: Area[] = ['members', 'categories', 'transport', 'corrections', 'audit']
 
 function openAs(path: string, areas: Area[] = allAreas, level: Level = 'manage') {
   signInAs(level, undefined, areas)
@@ -43,7 +44,7 @@ describe('entry to the admin area', () => {
   })
 
   it('refuses every admin page without its area', async () => {
-    for (const path of [paths.admin, paths.adminMembers, paths.adminMemberNew, paths.adminMember('hans'), paths.adminCategories, paths.adminCategoryNew, paths.adminTransport, paths.correction('m01', 'use', 'use1')]) {
+    for (const path of [paths.admin, paths.adminMembers, paths.adminMemberNew, paths.adminMember('hans'), paths.adminCategories, paths.adminCategoryNew, paths.adminTransport, paths.adminLog, paths.correction('m01', 'use', 'use1')]) {
       openAs(path, [], 'check')
       expect(await screen.findByText('Keine Berechtigung.'), path).toBeInTheDocument()
       cleanup()
@@ -53,10 +54,54 @@ describe('entry to the admin area', () => {
   })
 })
 
+describe('Protokoll', () => {
+  const entry = (id: string, rest: Partial<LogEntry>): LogEntry => ({
+    id, at: '2026-12-22 09:05:00.000Z', admin: 'Hans Huber', action: 'update', collection: 'users', target: 'Anna Aigner', fields: [], ...rest,
+  })
+
+  it('is closed to a members holder without the right', async () => {
+    openAs(paths.admin, ['members'])
+    await findIon(() => ionItem('Mitglieder'))
+    expect(ionItem('Protokoll')).toBeNull()
+    cleanup()
+    openAs(paths.adminLog, ['members', 'categories', 'transport', 'corrections'])
+    expect(await screen.findByText('Keine Berechtigung.')).toBeInTheDocument()
+  })
+
+  it('says in German who changed what, and loads older entries', async () => {
+    adminState.log = [
+      [
+        entry('1', { fields: ['email', 'name'] }),
+        entry('2', { collection: 'permissions', category: 'Atemschutzmasken', from: 'use', to: 'check', fields: ['level'] }),
+        entry('3', { collection: 'admin_rights', action: 'create', area: 'audit' }),
+        entry('4', { collection: 'permissions', action: 'delete', category: 'Atemschutzmasken', from: 'use' }),
+        entry('5', { fields: ['deactivated'], to: 'deactivated' }),
+        entry('7', { action: 'view' }),
+      ],
+      [entry('6', { collection: 'uses', target: 'Maske 01', fields: ['note'] })],
+    ]
+    openAs(paths.adminLog, ['audit'])
+    await screen.findByText('Mitglied geändert')
+    const rows = () => [...document.querySelectorAll('[data-slot="row"]')].map((r) => r.textContent)
+    expect(rows()[0]).toBe('Mitglied geändertAnna Aigner: E-Mail, NameHans Huber · 22.12.2026, 10:05')
+    expect(rows()[1]).toContain('Berechtigung Atemschutzmasken: Verwendung → PrüfungAnna AignerHans')
+    expect(rows()[2]).toContain('Recht Protokoll vergeben')
+    expect(rows()[3]).toContain('Berechtigung Atemschutzmasken: Verwendung → Keine')
+    expect(rows()[4]).toContain('Mitglied deaktiviert')
+    expect(rows()[5]).toContain('Mitglied: Details mit E-Mail angesehenAnna Aigner')
+    fireEvent.click(ionButton('Ältere Einträge')!)
+    expect(await screen.findByText('Verwendung geändert')).toBeInTheDocument()
+    expect(rows()).toHaveLength(7)
+    expect(ionButton('Ältere Einträge')).toBeNull()
+  })
+})
+
 describe('members', () => {
-  it('lists the members with their email and a button for a new one', async () => {
+  it('lists the members without their email and a button for a new one', async () => {
     openAs(paths.adminMembers)
-    expect(await findIon(() => ionItem('Hans Huber'))).toHaveTextContent('hans@example.com')
+    await findIon(() => ionItem('Hans Huber'))
+    expect(document.body).not.toHaveTextContent('@example.com')
+    expect(adminState.calls.viewed).toEqual([])
     fireEvent.click(await findIon(() => ionButton('Neues Mitglied')))
     expect(await screen.findByLabelText('E-Mail')).toBeInTheDocument()
   })
@@ -127,6 +172,19 @@ describe('members', () => {
     expect(await screen.findByText(/Anna Aigner deaktivieren/)).toBeInTheDocument()
     fireEvent.click(await findIon(() => alertButton('Deaktivieren')))
     await waitFor(() => expect(adminState.calls.patched).toEqual([{ id: 'anna', patch: { deactivated: true } }]))
+  })
+
+  it('loads the address once, however much is changed on the page', async () => {
+    openAs(paths.adminMember('anna'))
+    choose(await findIon(() => ionSelect('Atemschutzmasken')), 'check')
+    await waitFor(() => expect(adminState.calls.levels).toHaveLength(1))
+    set('E-Mail', 'neu@example.com')
+    fireEvent.click(ionButton('Speichern')!)
+    await screen.findByText('Gespeichert.')
+    fireEvent.click(ionButton('Neuer Einrichtungslink')!)
+    fireEvent.click(await findIon(() => ionButton('Fertig')))
+    expect(await screen.findByLabelText('E-Mail')).toHaveValue('neu@example.com')
+    expect(adminState.calls.viewed).toEqual(['anna'])
   })
 
   it('saves a changed name and email', async () => {
