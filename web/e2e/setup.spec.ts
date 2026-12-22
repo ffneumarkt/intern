@@ -28,7 +28,7 @@ test('a member sets a password through the setup link and logs in', async ({ pag
     await field(page, 'E-Mail').fill(email)
     await field(page, 'Passwort').fill('ein-langes-passwort-1')
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('heading', { name: 'Fällig', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Bestand', exact: true })).toBeVisible()
 
     // The link is used up.
     await page.goto(`/einrichtung#${token}`)

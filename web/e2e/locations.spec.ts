@@ -60,7 +60,7 @@ test.describe('as pruefung', () => {
       await expect(page.getByText('Standort: RLF').first()).toBeVisible()
 
       // The category page lists it under RLF and no longer under LAST.
-      await page.goto('/material')
+      await page.goto('/material/bestand')
       await page.getByText('Atemschutzmasken', { exact: true }).last().click()
       await expect(page.locator('h1.page-heading').filter({ hasText: 'Atemschutzmasken' })).toBeVisible()
       await chip(page, 'Atemschutzmasken', 'RLF').click()

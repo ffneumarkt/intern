@@ -60,7 +60,7 @@ test('logs in with Enter in the password field', async ({ page }) => {
   // Enter goes to the focused field, as for a person typing. A second lookup of the label would find the
   // visible copy that Ionic's iOS input shim makes of a focused field, not the real one.
   await page.keyboard.press('Enter')
-  await expect(heading(page, 'Fällig')).toBeVisible()
+  await expect(heading(page, 'Bestand')).toBeVisible()
 })
 
 test.describe('as verwaltung', () => {
@@ -116,7 +116,7 @@ test.describe('as verwendung', () => {
       await field(page, 'Erfasst von').fill('E2E Gruppenführer')
       await field(page, 'Notiz').fill('Atemschutzübung Halle')
       await page.getByRole('button', { name: 'Speichern' }).click()
-      await expect(heading(page, 'Fällig')).toBeVisible()
+      await expect(heading(page, 'Bestand')).toBeVisible()
 
       await page.goto(`/material/geraete/${id}`)
       const entry = historyEntry(page, 'Übung')

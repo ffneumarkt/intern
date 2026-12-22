@@ -132,7 +132,7 @@ function ItemLine({ item, where, action }: { item: Item; where?: string; action?
         <DueStateBadge state={item.dueState} />
       )}
       {action && (
-        <AppButton size="small" fill="outline" color={isUnusable(item) ? 'danger' : 'check'} slot="end" onClick={action.run}>
+        <AppButton size="small" fill="outline" color={isUnusable(item) ? 'danger' : 'check'} slot="end" className="item-row-check" onClick={action.run}>
           {action.label}
         </AppButton>
       )}

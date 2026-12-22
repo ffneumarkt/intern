@@ -13,10 +13,10 @@ async function logIn(page: Page, user: SeedUser, withPassword = password) {
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
 
-test('logs in with the password and shows the due list', async ({ page }) => {
+test('logs in with the password and shows the stock of the vehicles', async ({ page }) => {
   await page.goto('/login')
   await logIn(page, 'verwendung')
-  await expect(heading(page, 'Fällig')).toBeVisible()
+  await expect(heading(page, 'Bestand')).toBeVisible()
 })
 
 test('shows an error for a wrong password', async ({ page }) => {
@@ -27,17 +27,17 @@ test('shows an error for a wrong password', async ({ page }) => {
 })
 
 // Regression of PR #14: the second login left the login page on top of the due list.
-test('opens the due list again after logging out and back in', async ({ page }) => {
+test('opens the material tool again after logging out and back in', async ({ page }) => {
   await page.goto('/login')
   await logIn(page, 'verwendung')
-  await expect(heading(page, 'Fällig')).toBeVisible()
+  await expect(heading(page, 'Bestand')).toBeVisible()
 
   await page.getByRole('navigation', { name: 'Hauptmenü' }).getByRole('link', { name: 'Einstellungen' }).click()
   await page.getByRole('button', { name: 'Abmelden' }).click()
   await expect(heading(page, 'Anmelden')).toBeVisible()
 
   await logIn(page, 'verwendung')
-  await expect(heading(page, 'Fällig')).toBeVisible()
+  await expect(heading(page, 'Bestand')).toBeVisible()
   await expect(heading(page, 'Anmelden')).toHaveCount(0)
 })
 

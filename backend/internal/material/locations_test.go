@@ -199,3 +199,13 @@ func TestLocationOfAMoveCannotBeDeleted(t *testing.T) {
 		}
 	}
 }
+
+func TestItemWithAMoveCannotBeDeleted(t *testing.T) {
+	app := testenv.New(t)
+	w := testenv.Seed(t, app)
+	rlf := newLocation(t, app, "RLF")
+	testenv.Create(t, app, "moves", map[string]any{"item": w.ItemA.Id, "to_location": rlf.Id, "moved_by": w.Use.Id})
+	if err := app.Delete(w.ItemA); err == nil {
+		t.Error("an item with a move was deleted; a move is history")
+	}
+}

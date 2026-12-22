@@ -11,7 +11,7 @@ test.describe('signed in with the use level', () => {
   })
 
   test('lists what is due in one list, by urgency', async ({ page }) => {
-    await page.goto('/material')
+    await page.goto('/material/faellig')
     await expect(page.getByRole('heading', { name: 'Fällig', exact: true })).toBeVisible()
     const rows = page.getByRole('region', { name: 'Fällige Geräte' }).locator('.item-row')
     await expect(rows.first()).toHaveAttribute('data-state', 'overdue')

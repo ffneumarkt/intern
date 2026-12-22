@@ -27,7 +27,8 @@ func addMoves(app core.App) error {
 	}
 	moves := core.NewBaseCollection("moves")
 	moves.Fields.Add(
-		ownedBy("item", items),
+		// Like uses and checks, a move is history: it keeps its item from being deleted.
+		reference("item", items),
 		&core.RelationField{Name: "from_location", CollectionId: locations.Id, MaxSelect: 1},
 		reference("to_location", locations),
 		reference("moved_by", users),

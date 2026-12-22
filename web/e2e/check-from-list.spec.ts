@@ -37,7 +37,7 @@ test.describe('as pruefung', () => {
     const name = `E2E Zeile ${randomBytes(3).toString('hex')}`
     const id = await createMask(request, name)
     try {
-      await page.goto('/material')
+      await page.goto('/material/faellig')
       const row = page.locator('[data-slot="row"]').filter({ visible: true, hasText: name })
       await expect(row).toBeVisible()
       await row.getByRole('button', { name: 'Prüfen' }).click()
@@ -53,7 +53,7 @@ test.describe('as pruefung', () => {
       await page.getByRole('button', { name: 'Speichern' }).click()
 
       await expect(heading(page, 'Fällig')).toBeVisible()
-      await expect(page).toHaveURL(/\/material$/)
+      await expect(page).toHaveURL(/\/material\/faellig$/)
     } finally {
       await removeItemWithHistory(request, id)
     }
@@ -63,7 +63,7 @@ test.describe('as pruefung', () => {
     const name = `E2E Zeile ${randomBytes(3).toString('hex')}`
     const id = await createMask(request, name)
     try {
-      await page.goto('/material')
+      await page.goto('/material/faellig')
       await page.locator('[data-slot="row"]').filter({ visible: true, hasText: name }).getByText(name, { exact: true }).click()
       // The item page's own title (the list row behind it has an h2, not the page heading).
       await expect(page.locator('h1.page-heading').filter({ hasText: name })).toBeVisible()

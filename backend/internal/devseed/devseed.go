@@ -92,6 +92,8 @@ func (s *seeder) run() {
 	defective := mask("05", material.Variant5Point, -3, workshop)
 	s.check(defective, maskCheck, s.day(0, -3), "defect", "Ausatemventil undicht")
 	s.check(mask("06", material.Variant2Point, 30, workshop), maskCheck, s.day(0, -30), "retired", "Lebensdauer erreicht")
+	// Overdue but still on the RLF: Bestand warns that it must not be used.
+	mask("07", material.Variant5Point, -2, rlf)
 
 	// Example per-location mask targets (RLF: 7 per mount type, LAST: 3 per mount type).
 	for _, g := range []struct {

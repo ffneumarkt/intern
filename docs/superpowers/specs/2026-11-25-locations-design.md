@@ -36,8 +36,8 @@ Replaces the „Standort“ column of the paper Betriebsnachweis. Extends §3 (d
 
 ## Out of scope
 
-Locations per category, moving an item without a check or use (the item form does that), a location history page,
-stock counts per location.
+Locations per category, a location history page, stock counts per location. Moving an item without a check or use
+was out of scope here; `2026-12-22-material-views-design.md` adds it (the `moves` collection, „Umlagern“).
 
 ## Testing
 

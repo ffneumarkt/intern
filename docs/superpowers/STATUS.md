@@ -179,6 +179,16 @@ Last updated: 2026-11-05. Read this first, then the spec
   (Docker, tunnel, hostname, users), the NAS job, the post-deploy checks on real devices.
 - Nothing is deployed to the VPS yet.
 
+- **Material views (branch `feature/material-views`)**: spec `specs/2026-12-22-material-views-design.md`, plan
+  `plans/2026-12-22-material-views.md`. Fällig (`/material/faellig`), Zeitplan (`/material/zeitplan`) and Bestand
+  (`/material/bestand`) are equal views behind a sticky switcher with counts; `/material` opens Fällig for `check`
+  and above and Bestand for `use` only (with a „Verwendung erfassen“ card); notifications link to Fällig, older
+  `/material?geraete=` links are forwarded. Bestand is per vehicle; only valid items (not defective, not overdue)
+  count to the Soll, an unusable item on a vehicle raises a warning. The vehicle page (`/material/bestand/:id`)
+  moves unusable masks to the workshop and valid ones onto the vehicle; the item page has „Umlagern“. Moves are
+  history (`moves` collection, any level in the category, never changed or deleted, they keep an item and a
+  location from being deleted). Not done: correcting moves, moving several items at once.
+
 ## How the process works here
 
 The user works with the superpowers skills: brainstorming → spec → writing-plans → execution, with
