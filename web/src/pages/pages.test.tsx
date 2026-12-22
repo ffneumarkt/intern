@@ -2497,11 +2497,16 @@ describe('Bestand', () => {
     expect(workshop).not.toHaveAttribute('data-tone', 'danger')
   })
 
-  it('counts the vehicles that need attention on the Bestand switch', async () => {
-    goals()
+  it('counts every missing and every unusable mask on the switch, over all vehicles', async () => {
+    data.stockGoals = [
+      { id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 4 },
+      { id: 'g2', categoryId: 'masken', locationId: 'last', variant: '2-Punkt', target: 3 },
+    ]
+    // Maske 01 is overdue on the RLF. Maske 05 is defective in the workshop, where it belongs.
+    data.items = data.items.map((i) => (i.id === 'm01' ? { ...i, locationId: 'rlf' } : i))
     renderAt(paths.materialStock, 'check')
-    await card('RLF')
-    expect(ionSegmentButton('Bestand')).toHaveAttribute('data-count', '1')
+    // RLF: 3 of 4 missing and one unusable; LAST: 2 of 3 missing.
+    await waitFor(() => expect(ionSegmentButton('Bestand')).toHaveAttribute('data-count', '6'))
   })
 
   it('says when a vehicle has items but no goal', async () => {
