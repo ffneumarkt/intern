@@ -67,7 +67,7 @@ func BuildMessage(items []MessageItem) Message {
 		switch it.State {
 		case due.StateOverdue:
 			c[0]++
-		case due.StateDueToday:
+		case due.StateDueToday, due.StateToCheck:
 			c[1]++
 		default:
 			c[2]++

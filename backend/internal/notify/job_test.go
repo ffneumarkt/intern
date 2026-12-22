@@ -13,6 +13,7 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 
+	"github.com/ffneumarkt/intern/backend/internal/material"
 	"github.com/ffneumarkt/intern/backend/internal/notify"
 	"github.com/ffneumarkt/intern/backend/internal/testenv"
 )
@@ -694,4 +695,30 @@ func TestRunSummaryLeavesOutUnsubscribedCategories(t *testing.T) {
 	if m[0].Body != "A: 1 bald fällig" {
 		t.Errorf("body %q", m[0].Body)
 	}
+}
+
+// A used item with care steps notifies once the steps are done and it is ready to be checked.
+func TestRunWaitsForCareBeforeTheCheck(t *testing.T) {
+	e := setup(t)
+	e.afterUse()
+	e.w.CategoryA.Set("care_steps", material.MaskCareSteps())
+	if err := e.app.Save(e.w.CategoryA); err != nil {
+		t.Fatal(err)
+	}
+	e.check(e.w.ItemA, e.w.CheckTypeA, "2026-06-01", "passed")
+	e.use(e.w.ItemA, "2026-06-10")
+
+	e.job.Run(at("2026-06-10 15:00"))
+	e.wantMessages(e.w.Check, 0)
+
+	testenv.Create(t, e.app, "care", map[string]any{"item": e.w.ItemA.Id, "step": "waschen", "date": "2026-06-10", "done_by": e.w.Use.Id})
+	e.job.Run(at("2026-06-10 16:00"))
+	e.wantMessages(e.w.Check, 0)
+
+	e.job.Run(at("2026-06-11 15:00"))
+	m := e.wantMessages(e.w.Check, 1)
+	if m[0].Body != "A: 1 heute fällig" {
+		t.Errorf("body %q", m[0].Body)
+	}
+	e.wantLog(e.w.Check, "check:"+e.w.CheckTypeA.Id, "2026-06-11", "0", "2026-06-11")
 }

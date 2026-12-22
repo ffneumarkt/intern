@@ -1296,13 +1296,16 @@
             "type": "string"
           },
           "state": {
-            "$ref": "#/components/schemas/DueState"
+            "$ref": "#/components/schemas/ItemState"
           },
           "dues": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Due"
             }
+          },
+          "care": {
+            "$ref": "#/components/schemas/OpenCare"
           }
         },
         "required": [
@@ -1388,6 +1391,45 @@
         "required": [
           "sessionId",
           "options"
+        ],
+        "additionalProperties": false
+      },
+      "ItemState": {
+        "description": "An item's state: a due state, or one of the care states between a use and its passed after-use check (care: an action step is open, waiting: a wait step runs, toCheck: ready for the check).",
+        "type": "string",
+        "enum": [
+          "ok",
+          "dueSoon",
+          "dueToday",
+          "overdue",
+          "care",
+          "waiting",
+          "toCheck"
+        ]
+      },
+      "OpenCare": {
+        "description": "The care step the item waits on (state care or waiting).",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "done": {
+            "type": "string",
+            "description": "Text of an action step once done, e.g. Gewaschen."
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "description": "Day a wait step ends."
+          }
+        },
+        "required": [
+          "id",
+          "label"
         ],
         "additionalProperties": false
       }

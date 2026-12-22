@@ -50,7 +50,7 @@ func TestSeedCoversEveryState(t *testing.T) {
 				states[item.State]++
 				statuses[item.Status]++
 			}
-			for _, state := range []string{"overdue", "dueToday", "dueSoon", "ok"} {
+			for _, state := range []string{"overdue", "dueToday", "dueSoon", "ok", "care"} {
 				if states[state] == 0 {
 					t.Errorf("no item is %s: %+v", state, body.Items)
 				}

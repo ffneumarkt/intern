@@ -39,6 +39,15 @@ type itemJSON struct {
 	LocationID     string    `json:"locationId,omitempty"`
 	State          due.State `json:"state"`
 	Dues           []dueJSON `json:"dues"`
+	Care           *careJSON `json:"care,omitempty"`
+}
+
+// careJSON is the care step an item waits on; until is set for a wait.
+type careJSON struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	Done  string `json:"done,omitempty"`
+	Until string `json:"until,omitempty"`
 }
 
 // RegisterRoutes adds material API routes:
@@ -232,6 +241,12 @@ func toItemJSON(r *core.Record, computed due.Result) itemJSON {
 		LocationID: r.GetString("location"),
 		State:      computed.State,
 		Dues:       dues,
+	}
+	if c := computed.Care; c != nil {
+		item.Care = &careJSON{ID: c.Step.ID, Label: c.Step.Label, Done: c.Step.Done}
+		if !c.Until.IsZero() {
+			item.Care.Until = c.Until.Format(dateFormat)
+		}
 	}
 	if manufactured := calendarDate(r, "manufactured_on"); !manufactured.IsZero() {
 		item.ManufacturedOn = manufactured.Format(dateFormat)
