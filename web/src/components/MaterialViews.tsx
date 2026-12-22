@@ -4,6 +4,7 @@ import { listCategories, listItems, listLocations, listStockGoals, type Category
 import { content, format } from '../content'
 import { stockByLocation } from '../material/stock'
 import { paths } from '../routes'
+import { useSession } from '../session'
 
 export type MaterialView = 'due' | 'timeline' | 'stock'
 
@@ -31,14 +32,17 @@ export const vehiclesNeedingAttention = ({ categories, items, locations, stockGo
 const copy = content.material.views
 const targets: Record<MaterialView, string> = { due: paths.materialDue, timeline: paths.materialTimeline, stock: paths.materialStock }
 
-// The switch between Fällig, Zeitplan and Bestand, sticky under the navigation bar. Counts appear once the data is loaded.
+// The switch between Fällig, Zeitplan and Bestand, sticky under the navigation bar. Zeitplan is for
+// planning checks, so members who only record uses do not get it. Counts appear once the data is loaded.
 export default function MaterialViews({ active, data }: { active: MaterialView; data?: MaterialData }) {
   const navigate = useNavigate()
+  const { canAnywhere } = useSession()
+  const views = (['due', 'timeline', 'stock'] as const).filter((view) => view !== 'timeline' || canAnywhere('check'))
   const counts: Partial<Record<MaterialView, number>> = data ? { due: dueNowCount(data.items), stock: vehiclesNeedingAttention(data) } : {}
   return (
     <div className="material-views">
       <Segment value={active} aria-label={copy.ariaLabel}>
-        {(['due', 'timeline', 'stock'] as const).map((view) => {
+        {views.map((view) => {
           const count = counts[view]
           return (
             <SegmentButton

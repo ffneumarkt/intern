@@ -641,17 +641,82 @@ describe('recording a check with measurements', () => {
   it('shows both tests with their printed criteria, the start pressure prefilled', async () => {
     await open()
     expect(screen.getByText('Dichtprüfung')).toBeInTheDocument()
-    expect(screen.getByText(/−10 mbar → höchstens 1 mbar in 60 s/)).toBeInTheDocument()
+    expect(screen.getByText(/max. 1 mbar in 60 s/)).toBeInTheDocument()
     expect(screen.getByText('Öffnungsdruck Ausatemventil')).toBeInTheDocument()
-    expect(screen.getByText(/4,2–6,0 mbar bei 10 l\/min/)).toBeInTheDocument()
+    expect(screen.getByText(/4,2–6,0 mbar/)).toBeInTheDocument()
     expect(field('Startdruck (mbar)')).toHaveValue('-10')
+    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-10')
+    expect(field('Öffnungsdruck (mbar)')).toHaveValue('5')
+  })
+
+  const step = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+  it('changes each value in steps of 0,5 and 0,1', async () => {
+    await open()
+    step('Druck nach 60 s +0,5')
+    step('Druck nach 60 s +0,1')
+    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-9,4')
+    step('Startdruck −0,5')
+    step('Startdruck −0,1')
+    expect(field('Startdruck (mbar)')).toHaveValue('-10,6')
+    step('Öffnungsdruck +0,1')
+    step('Öffnungsdruck +0,1')
+    step('Öffnungsdruck +0,1')
+    expect(field('Öffnungsdruck (mbar)')).toHaveValue('5,3')
+  })
+
+  it('cannot step from something that is not a number', async () => {
+    await open()
+    typeInto(field('Öffnungsdruck (mbar)'), 'x')
+    expect(screen.getByRole('button', { name: 'Öffnungsdruck +0,1' })).toBeDisabled()
+  })
+
+  it('lets the pressure after 60 s follow the start until it is changed', async () => {
+    await open()
+    step('Startdruck +0,5')
+    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-9,5')
+    step('Druck nach 60 s +0,1')
+    step('Startdruck −0,5')
+    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-9,4')
+  })
+
+  it('starts the opening pressure at the latest check that has one', async () => {
+    const reading = (id: string, date: string, opening?: number) => ({
+      id, itemId: 'm01', date, kind: 'check' as const, title: 'Maskenprüfung', detail: '',
+      check: { result: 'passed' as const, note: '', readings: opening ? { start: -10, end: -9, opening } : undefined },
+    })
+    data.history = [reading('c3', '2026-10-02'), reading('c2', '2026-05-02', 4.6), reading('c1', '2025-05-02', 5.8)]
+    await open()
+    expect(field('Öffnungsdruck (mbar)')).toHaveValue('4,6')
+  })
+
+  it('asks before it saves values nobody changed', async () => {
+    await open()
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await screen.findByText('Werte unverändert übernehmen?')).toBeInTheDocument()
+    fireEvent.click(await findIon(() => alertButton('Abbrechen')))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(calls.checks).toEqual([])
+
+    fireEvent.click(ionButton('Speichern')!)
+    fireEvent.click(await findIon(() => alertButton('Übernehmen')))
+    await waitFor(() => expect(calls.checks).toHaveLength(1))
+    expect(calls.checks[0].input).toMatchObject({ result: 'passed', leakStartMbar: -10, leakEndMbar: -10, openingPressureMbar: 5 })
+  })
+
+  it('does not ask once a value was changed', async () => {
+    await open()
+    step('Druck nach 60 s +0,1')
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(calls.checks).toHaveLength(1))
+    expect(screen.queryByText('Werte unverändert übernehmen?')).toBeNull()
   })
 
   it('sets the criteria and verdicts as rows, so they follow the list padding like the header and fields', async () => {
     await open()
     const items = [
-      screen.getByText(/−10 mbar → höchstens 1 mbar in 60 s/),
-      screen.getByText(/4,2–6,0 mbar bei 10 l\/min/),
+      screen.getByText(/max. 1 mbar in 60 s/),
+      screen.getByText(/4,2–6,0 mbar/),
     ].map((el) => el.closest('[data-slot="row"]'))
     expect(items.every(Boolean)).toBe(true)
     enter('-10', '-9,5', '5,1')
@@ -1058,6 +1123,7 @@ describe('required fields', () => {
 
     it('marks every empty reading when Speichern is pressed, keeps the filled one clean and saves nothing', async () => {
       await open()
+      for (const label of readings.slice(1)) set(label, '')
       fireEvent.click(ionButton('Speichern')!)
       expect(await screen.findByText('Bitte alle Messwerte eintragen.')).toBeInTheDocument()
       // The start pressure has its default value of -10.
@@ -1080,6 +1146,7 @@ describe('required fields', () => {
     it('shows no errors before Speichern, and takes each away as it is filled in', async () => {
       await open()
       for (const label of readings) expect(field(label)).not.toHaveAttribute('aria-invalid')
+      for (const label of readings.slice(1)) set(label, '')
       fireEvent.click(ionButton('Speichern')!)
       await waitFor(() => expect(field('Öffnungsdruck (mbar)')).toHaveAttribute('aria-invalid', 'true'))
       set('Öffnungsdruck (mbar)', '5,1')
@@ -2319,6 +2386,18 @@ describe('material views', () => {
     renderAt(paths.dueList, 'use')
     expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
     expect(ionSegmentButton('Bestand')).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('offers no Zeitplan to a member who only records uses', async () => {
+    renderAt(paths.materialStock, 'use')
+    await findIon(() => ionButton('Verwendung erfassen'))
+    expect(ionSegmentButton('Fällig')).not.toBeNull()
+    expect(ionSegmentButton('Zeitplan')).toBeNull()
+  })
+
+  it('sends such a member from the address of Zeitplan to Bestand', async () => {
+    renderAt(paths.materialTimeline, 'use')
+    expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
   })
 
   it('forwards an old notification link to Fällig with its filter', async () => {

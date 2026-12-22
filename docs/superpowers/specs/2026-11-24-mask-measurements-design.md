@@ -14,6 +14,9 @@ Ausatemventil“ with entered values. Extends §3 (data model) and §8 (record c
     60 s (mbar)“. The app shows „Verlust: x mbar“ = how far the pressure moved toward 0 (|start| − |end|), ✓ at 1 mbar or less, otherwise a red hint. A reading that is further from 0 than the start, or on the other side of 0, is impossible for a leak: it is marked invalid at once, shows no verdict and cannot be saved.
   - **Öffnungsdruck Ausatemventil** („4,2–6,0 mbar bei 10 l/min, EN 137“): one value in mbar; ✓ within
     4,2–6,0, otherwise a hint naming the missed limit.
+- **Quick entry** (2026-12-22): every value has −0,5 / −0,1 / +0,1 / +0,5 buttons around it. „Druck nach 60 s“ follows
+  the start pressure until it is changed; the Öffnungsdruck starts at that of the item's latest check with readings,
+  else 5. Saving without having changed any value asks „Werte unverändert übernehmen?“.
 - Numbers accept comma or dot (`-0,5`, `5.1`) and show with a comma.
 - **Countdown:** based on a start timestamp (not on counting ticks), so a locked screen or a throttled tab
   does not slow it; it asks the browser to keep the screen awake (Wake Lock) where supported and vibrates at 0

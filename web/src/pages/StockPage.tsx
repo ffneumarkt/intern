@@ -6,7 +6,7 @@ import MaterialViews, { loadMaterial } from '../components/MaterialViews'
 import Page from '../components/Page'
 import ScanAction from '../components/ScanAction'
 import StockBars from '../components/StockBars'
-import { AppButton, BlockButton, Card, Hint } from '../components/ui'
+import { AppButton, BlockButton, Card } from '../components/ui'
 import { content, format } from '../content'
 import { stockByLocation, type VehicleStock } from '../material/stock'
 import { paths } from '../routes'
@@ -34,7 +34,6 @@ export default function StockPage() {
             <>
               {recordsOnly && (
                 <Card>
-                  <Hint>{copy.recordUseHint}</Hint>
                   <BlockButton routerLink={paths.recordUse}>{copy.recordUse}</BlockButton>
                 </Card>
               )}

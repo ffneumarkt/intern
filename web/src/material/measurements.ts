@@ -6,6 +6,8 @@ import { content, format } from '../content'
 export const leakSeconds = 60
 export const leakStartMbar = -10
 export const leakLimitMbar = 1
+// What the Öffnungsdruck starts at for an item without an earlier reading.
+export const openingStartMbar = 5
 export const openingMinMbar = 4.2
 export const openingMaxMbar = 6.0
 
@@ -48,6 +50,12 @@ export function measurementsPass(start: number | null, end: number | null, openi
   return leakOk(leakLoss(start, end)) && openingOk(opening)
 }
 
+// The quick-entry steps around a value.
+export const stepsDown = [-0.5, -0.1]
+export const stepsUp = [0.1, 0.5]
+export const stepMbar = (value: number, step: number): number => round(value + step)
+export const formatStep = (step: number): string => `${step < 0 ? '−' : '+'}${formatMbar(Math.abs(step))}`
+
 export interface CheckReadings {
   start: number
   end: number
@@ -58,6 +66,10 @@ export interface CheckReadings {
 // at 0 has no readings.
 export const checkReadings = (start?: number, end?: number, opening?: number): CheckReadings | undefined =>
   start || end || opening ? { start: start ?? 0, end: end ?? 0, opening: opening ?? 0 } : undefined
+
+// The Öffnungsdruck of the latest check that has one; `history` is newest first.
+export const latestOpening = (history: { check?: { readings?: CheckReadings } }[]): number =>
+  history.find((h) => h.check?.readings?.opening)?.check?.readings?.opening ?? openingStartMbar
 
 // The readings of a check for its history entry.
 export function measurementDetail(start?: number, end?: number, opening?: number): string | null {

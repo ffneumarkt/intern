@@ -81,7 +81,6 @@
     "categoriesHeading": "Kategorien",
     "empty": "Noch kein Bestand eingerichtet.",
     "manage": "Verwalten",
-    "recordUseHint": "Gerät verwendet? Hier erfassen, dann geht es zur Prüfung in die Werkstatt.",
     "recordUse": "Verwendung erfassen"
   },
   "vehicleStock": {
@@ -232,7 +231,9 @@
     "locationLabel": "Standort",
     "noteLabel": "Notiz",
     "missingReadings": "Bitte alle Messwerte eintragen.",
-    "invalidReadings": "Bitte die Messwerte prüfen."
+    "invalidReadings": "Bitte die Messwerte prüfen.",
+    "unchangedConfirm": "Werte unverändert übernehmen?",
+    "unchangedConfirmButton": "Übernehmen"
   },
   "measurements": {
     "readings": {
@@ -244,7 +245,8 @@
       "value": "{value} mbar"
     },
     "leakHeader": "Dichtprüfung",
-    "leakSpec": "−10 mbar → höchstens {limit} mbar in {seconds} s, trocken",
+    "leakSpec": "max. {limit} mbar in {seconds} s",
+    "stepAria": "{name} {step}",
     "startPressureLabel": "Startdruck (mbar)",
     "remainingSeconds": "{seconds} s",
     "countdownDone": "Zeit abgelaufen: Druck jetzt ablesen.",
@@ -256,7 +258,7 @@
     "leakTooHigh": "Verlust {loss} mbar: mehr als {limit} mbar",
     "impossibleReading": "Nach {seconds} s kann der Druck nicht weiter von 0 entfernt sein als am Start.",
     "openingHeader": "Öffnungsdruck Ausatemventil",
-    "openingSpec": "4,2–6,0 mbar bei 10 l/min (EN 137)",
+    "openingSpec": "4,2–6,0 mbar",
     "openingPressureLabel": "Öffnungsdruck (mbar)",
     "openingOk": "Öffnungsdruck {value} mbar ✓",
     "openingBad": "Öffnungsdruck {value} mbar: {reason}",

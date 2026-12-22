@@ -114,6 +114,8 @@ its row („im RLF“).
 
 ## Zeitplan (`/material/zeitplan`)
 
+Only for members who may check in some category; others do not see the switch and are sent to Bestand.
+
 Today's timeline with the due-kind chips and „Mehr anzeigen“, unchanged.
 
 ## Code layout

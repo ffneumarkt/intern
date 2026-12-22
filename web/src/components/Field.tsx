@@ -133,6 +133,32 @@ export function Field({ label, value, onChange, type = 'text', autoComplete, req
   )
 }
 
+// A number with buttons left and right of it that change it in fixed steps; it can still be typed. `before` and
+// `after` hold the buttons, so the caller decides the steps.
+export function StepField({ label, value, onChange, required, error, before, after }: Pick<FieldProps, 'label' | 'value' | 'onChange' | 'required' | 'error'> & { before: ReactNode; after: ReactNode }) {
+  return (
+    <FieldFrame label={label} required={required} error={error} stacked>
+      {(control) => (
+        <div className="flex items-center gap-1 pb-1">
+          {before}
+          <Input
+            {...control}
+            type="text"
+            className="min-w-0 flex-1 border-border bg-muted px-0 text-center font-semibold tabular-nums"
+            value={value}
+            autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          {after}
+        </div>
+      )}
+    </FieldFrame>
+  )
+}
+
 export function TextAreaField({ label, value, onChange, required, error }: Pick<FieldProps, 'label' | 'value' | 'onChange' | 'required' | 'error'>) {
   return (
     <FieldFrame label={label} required={required} error={error} stacked>

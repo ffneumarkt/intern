@@ -1,6 +1,7 @@
 import { List, ListHeader, Row, RowLabel } from '@/components/ui/list'
 import { Chip } from '@/components/ui/chip'
 import { useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import type { Due, Item } from '../api/material'
 import DueStateBadge from '../components/DueStateBadge'
 import Loaded from '../components/Loaded'
@@ -10,6 +11,7 @@ import { groupTimeline, monthsToReveal, type Entry } from '../material/timeline'
 import Page from '../components/Page'
 import { content, format } from '../content'
 import { paths } from '../routes'
+import { useSession } from '../session'
 import { today } from '../today'
 import { useResource } from '../useResource'
 import { BlockButton } from '../components/ui'
@@ -33,7 +35,14 @@ function dueKinds(items: Item[]): { key: string; label: string }[] {
   return [...kinds].map(([key, label]) => ({ key, label })).sort((a, b) => a.label.localeCompare(b.label, content.site.app.sortLocale))
 }
 
+// Only for those who check: members who only record uses are sent to Bestand, their start.
 export default function TimelinePage() {
+  const { canAnywhere, levelsLoaded } = useSession()
+  if (!levelsLoaded) return null
+  return canAnywhere('check') ? <TimelineView /> : <Navigate to={paths.materialStock} replace />
+}
+
+function TimelineView() {
   const [months, setMonths] = useState(timelineMonths)
   // The filter: a check type id, 'endOfLife', or null for everything.
   const [dueKey, setDueKey] = useState<string | null>(null)
