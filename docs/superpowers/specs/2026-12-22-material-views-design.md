@@ -70,10 +70,12 @@ scope now. Extends §8 (screens) of `2026-10-29-intern-platform-design.md`.
 
 One section per stock category with:
 
+- „Im Fahrzeug“ and „Verfügbar“ have one list per Ausführung; every item shows its next due date.
+  „Verfügbar“ is ordered by it, the nearest first.
 - **Im Fahrzeug**: every non-retired item at the location with its name (code, e.g. N28), variant and state.
   Unusable ones first, marked red, with the button **„In Werkstatt“** (moves to the default location).
 - **Fehlt**: „2 × 5-Punkt“ per variant with a gap.
-- **Verfügbar**: valid items of a missing variant at other locations: first the default location, then vehicles
+- **Verfügbar**: valid items of a missing variant at the default location and on other vehicles
   with excess for that variant. Items another vehicle needs to reach its own Soll are not offered. Button
   **„Ins Fahrzeug“**.
 - Every move asks first through `useDialogs` („N28 von AS-Werkstatt nach RLF verschieben?“), then the page

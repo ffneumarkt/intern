@@ -2579,6 +2579,41 @@ describe('vehicle stock', () => {
   const section = (name: string) => screen.findByRole('region', { name })
   const rowNames = (el: HTMLElement) => [...el.querySelectorAll('[data-slot="row"] h3')].map((h) => h.textContent)
 
+  // The rows of each list in a section, by the header of the list.
+  const groupsOf = (el: HTMLElement) =>
+    [...el.querySelectorAll<HTMLElement>('[data-slot="list"]')].map((list) => [list.querySelector('[data-slot="list-header"]')?.textContent, rowNames(list)])
+
+  it('groups what is on the vehicle and what is available by Ausführung', async () => {
+    setUp()
+    data.stockGoals = data.stockGoals.map((g) => ({ ...g, target: 5 }))
+    data.items = data.items.map((i) => (i.id === 'm02' ? { ...i, locationId: 'werkstatt' } : i))
+    data.items.push({ ...data.items[2], id: 'm08', name: 'Maske 08', variant: '' })
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    expect(groupsOf(await section('Im Fahrzeug: Atemschutzmasken'))).toEqual([
+      ['Im Fahrzeug · 5-Punkt', ['Maske 01', 'Maske 03']],
+      ['Im Fahrzeug · 2-Punkt', ['Maske 04']],
+      ['Im Fahrzeug · Ohne Ausführung', ['Maske 08']],
+    ])
+    expect(groupsOf(await section('Verfügbar: Atemschutzmasken'))).toEqual([
+      ['Verfügbar · 5-Punkt', ['Maske 07']],
+      ['Verfügbar · 2-Punkt', ['Maske 02']],
+    ])
+  })
+
+  it('lists what is available by the next due date, the nearest first', async () => {
+    setUp()
+    data.stockGoals = [{ id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 9 }, { id: 'g2', categoryId: 'masken', locationId: 'last', variant: '5-Punkt', target: 1 }]
+    const spare = (id: string, locationId: string, date?: string) => ({
+      ...data.items[2], id, name: `Reserve ${id}`, locationId, dueState: 'ok' as const,
+      dues: date ? [{ kind: 'check' as const, checkTypeId: 'maskenpruefung', label: 'Maskenprüfung', date, state: 'ok' as const }] : [],
+    })
+    data.items = data.items.filter((i) => i.id !== 'm07')
+    // LAST has one more than its goal: it offers the one due first.
+    data.items.push(spare('a', 'werkstatt'), spare('b', 'werkstatt', '2027-09-01'), spare('c', 'last', '2027-08-01'), spare('d', 'last', '2027-05-01'), spare('e', 'werkstatt', '2027-03-01'))
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    expect(rowNames(await section('Verfügbar: Atemschutzmasken'))).toEqual(['Reserve e', 'Reserve d', 'Reserve b', 'Reserve a'])
+  })
+
   it('shows a state under Verfügbar only when it is not OK', async () => {
     data.stockGoals = [{ id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '2-Punkt', target: 4 }]
     data.items = data.items.map((i) => {

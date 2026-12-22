@@ -88,6 +88,8 @@
     "notFound": "Standort nicht gefunden.",
     "here": "Im Fahrzeug",
     "hereAria": "Im Fahrzeug: {category}",
+    "groupHeader": "{section} · {variant}",
+    "withoutVariant": "Ohne Ausführung",
     "nothingHere": "Nichts im Fahrzeug.",
     "missing": "Fehlt",
     "missingAria": "Fehlt: {category}",
