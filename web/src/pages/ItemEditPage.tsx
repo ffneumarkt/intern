@@ -52,7 +52,7 @@ export default function ItemEditPage() {
   return (
     <Page
       title={itemId ? copy.editTitle : copy.newTitle}
-      back={itemId ? paths.item(itemId) : paths.manageCategory(presetCategory)}
+      back={itemId ? paths.item(itemId) : paths.adminItems(presetCategory)}
     >
       <Loaded resource={resource}>
         {({ categories, items, locations, checkTypes, hasHistory }) => {

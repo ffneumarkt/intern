@@ -140,11 +140,11 @@ Last updated: 2026-11-05. Read this first, then the spec
 - **Check from the due list:** a „Prüfen“ button on every due row (for users who may check that category) opens the
   check form of the item directly (`/material/geraete/<id>/pruefung?von=liste`); back and saving return to the list,
   with its filter. The rest of the row still opens the item page. The measurement fields only show for check types
-  with „Messwerte erfassen“ switched on in Verwalten; a database that was not created by `make seed` has it off
+  with „Messwerte erfassen“ switched on in Verwaltung → Prüfarten; a database that was not created by `make seed` has it off
   everywhere.
 - **Locations done** (branch `feature/locations`, PR pending; spec `specs/2026-11-25-locations-design.md`, plan
   `plans/2026-11-25-locations.md`): every item has a current location from a managed list (`locations`: AS-Werkstatt
-  is the default and created by the migration; trucks such as RLF and LAST are added in Verwalten → Standorte).
+  is the default and created by the migration; trucks such as RLF and LAST are added in Verwaltung → Standorte).
   The server keeps it: a use moves the item to the default location, a check with a location moves it there, a
   check without one records where the item is; the location is also stored on every use and check for the history
   („Standort: RLF“). „Prüfung erfassen“ offers a „Standort“ select (workshop preselected) when the result is

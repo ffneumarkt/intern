@@ -4,7 +4,7 @@ import MaterialViews, { loadMaterial } from '../components/MaterialViews'
 import Page from '../components/Page'
 import ScanAction from '../components/ScanAction'
 import VehicleCard, { plural } from '../components/VehicleCard'
-import { AppButton, BlockButton, Card } from '../components/ui'
+import { BlockButton, Card } from '../components/ui'
 import { content } from '../content'
 import { stockByLocation } from '../material/stock'
 import { paths } from '../routes'
@@ -36,11 +36,6 @@ export default function StockPage() {
               {vehicles.length === 0 && (
                 <div className="ui-empty">
                   <p>{copy.empty}</p>
-                  {canAnywhere('manage') && (
-                    <AppButton color="medium" fill="outline" size="small" routerLink={paths.manage}>
-                      {copy.manage}
-                    </AppButton>
-                  )}
                 </div>
               )}
               {vehicles.map((v) => (

@@ -81,11 +81,6 @@ export default function CategoryPage() {
                     <AppButton color="medium" fill="outline" size="small" onClick={() => setShowRetired((v) => !v)}>
                       {showRetired ? copy.hideRetired : copy.showRetired}
                     </AppButton>
-                    {can(categoryId, 'manage') && (
-                      <AppButton color="medium" fill="outline" size="small" routerLink={paths.manageCategory(categoryId)}>
-                        {copy.manage}
-                      </AppButton>
-                    )}
                   </div>
                   <LocationFilter locations={locations} value={location} onChange={setLocation} />
                   {location !== null && shown.length === 0 && <p className="ui-empty">{copy.emptyAtLocation}</p>}

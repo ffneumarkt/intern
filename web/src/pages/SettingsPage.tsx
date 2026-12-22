@@ -27,7 +27,7 @@ import { useResource } from '../useResource'
 import { AppButton, BlockButton } from '../components/ui'
 
 export default function SettingsPage() {
-  const { user, logout, areas } = useSession()
+  const { user, logout, areas, canAnywhere } = useSession()
   const resource = useResource(listPasskeys)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
@@ -113,7 +113,7 @@ export default function SettingsPage() {
           </RowLabel>
         </Row>
       </List>
-      {areas.length > 0 && (
+      {(areas.length > 0 || canAnywhere('manage')) && (
         <List inset>
           <Row to={paths.admin} detail>
             <ShieldCheck aria-hidden="true" />

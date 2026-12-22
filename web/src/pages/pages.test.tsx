@@ -1104,8 +1104,7 @@ describe('required fields', () => {
 
   describe('Standort form', () => {
     it('marks Name as required and an empty one with a message', async () => {
-      renderAt(paths.manage, 'manage')
-      fireEvent.click(await screen.findByText('Standorte'))
+      renderAt(paths.adminLocations, 'manage')
       await findIon(() => ionButton('Standort anlegen'))
       expect(field('Name')).toBeRequired()
       fireEvent.click(ionButton('Standort anlegen')!)
@@ -1275,10 +1274,9 @@ describe('locations in the forms', () => {
     })
   })
 
-  describe('Standorte in Verwalten', () => {
+  describe('Standorte in Verwaltung', () => {
     const openTab = async () => {
-      renderAt(paths.manage, 'manage')
-      fireEvent.click(await screen.findByText('Standorte'))
+      renderAt(paths.adminLocations, 'manage')
       await findIon(() => ionButton('Standort anlegen'))
     }
 
@@ -1349,7 +1347,7 @@ describe('manage', () => {
   const set = (label: string, value: string) => typeInto(screen.getByLabelText(label), value)
   // The check types of a category as a list; clicking one opens its edit page.
   const openCheckTypes = async () => {
-    renderAt(paths.manageCategory('masken', 'checkTypes'), 'manage')
+    renderAt(paths.adminCheckTypes('masken'), 'manage')
     await findIon(() => ionItem('Maskenprüfung'))
   }
   const openNewCheckType = async () => {
@@ -1359,20 +1357,20 @@ describe('manage', () => {
 
   it('lists only categories at manage level', async () => {
     signInAs('use', { masken: 'manage', lungenautomaten: 'use' })
-    render(<App initialPath={paths.manage} />)
+    render(<App initialPath={paths.adminItems()} />)
     const select = await findIon(() => ionSelect('Kategorie'))
     expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Atemschutzmasken'])
   })
 
   it('preselects the category from the link', async () => {
-    renderAt(paths.manageCategory('lungenautomaten'), 'manage')
+    renderAt(paths.adminItems('lungenautomaten'), 'manage')
     expect(await findIon(() => ionSelect('Kategorie'))).toHaveValue('lungenautomaten')
     expect(await findIon(() => ionItem('LA 01'))).toBeInTheDocument()
     expect(ionItem('Maske 01')).toBeNull()
   })
 
   it('refuses a user without manage anywhere', async () => {
-    renderAt(paths.manage, 'check')
+    renderAt(paths.adminItems(), 'check')
     expect(await screen.findByText('Keine Berechtigung.')).toBeInTheDocument()
   })
 
@@ -1732,15 +1730,10 @@ describe('category', () => {
     expect(await screen.findByText('LA 02')).toBeInTheDocument()
   })
 
-  it('links to manage only at manage level', async () => {
-    renderAt(paths.category('masken'), 'check')
+  it('leaves the setup to Verwaltung, also at manage level', async () => {
+    renderAt(paths.category('masken'), 'manage')
     await screen.findByText('Maske 01')
     expect(button('Verwalten')).not.toBeInTheDocument()
-  })
-
-  it('offers manage at manage level', async () => {
-    renderAt(paths.category('masken'), 'manage')
-    expect(await findIon(() => ionButton('Verwalten'))).toBeInTheDocument()
   })
 
   it('hides retired items until toggled', async () => {
@@ -2063,11 +2056,59 @@ describe('notification settings', () => {
   })
 })
 
-describe('Verwalten: lists and the pages behind them', () => {
+describe('the setup of the material in Verwaltung', () => {
+  it('is reached from Einstellungen by those who manage a category, without an admin area', async () => {
+    signInAs('use', { masken: 'manage', lungenautomaten: 'use' })
+    render(<App initialPath={paths.settings} />)
+    fireEvent.click(await findIon(() => ionItem('Verwaltung')))
+    await screen.findByRole('heading', { name: 'Verwaltung' })
+    for (const [name, to] of [
+      ['Geräte', paths.adminItems()],
+      ['Prüfarten', paths.adminCheckTypes()],
+      ['Standorte', paths.adminLocations],
+    ]) expect(await findIon(() => ionItem(name))).toHaveAttribute('href', to)
+    expect(ionItem('Mitglieder')).toBeNull()
+  })
+
+  it('is not offered below manage', async () => {
+    signInAs('check', undefined, ['transport'])
+    render(<App initialPath={paths.admin} />)
+    await findIon(() => ionItem('Beförderungspapier'))
+    for (const name of ['Geräte', 'Prüfarten', 'Standorte']) expect(ionItem(name)).toBeNull()
+  })
+
+  it('refuses each page below manage', async () => {
+    for (const path of [paths.admin, paths.adminItems(), paths.adminCheckTypes(), paths.adminLocations]) {
+      renderAt(path, 'check')
+      expect(await screen.findByText('Keine Berechtigung.'), path).toBeInTheDocument()
+      cleanup()
+    }
+  })
+
+  it.each([
+    ['/material/verwalten', 'Geräte'],
+    ['/material/verwalten?kategorie=lungenautomaten&tab=pruefarten', 'Prüfarten'],
+    ['/material/verwalten?tab=standorte', 'Standorte'],
+  ])('leads from the old address %s to %s', async (path, title) => {
+    renderAt(path, 'manage')
+    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument()
+    if (title === 'Prüfarten') expect(await findIon(() => ionSelect('Kategorie'))).toHaveValue('lungenautomaten')
+  })
+
+  it('switches the category of a list', async () => {
+    renderAt(paths.adminItems(), 'manage')
+    await findIon(() => ionItem('Maske 01'))
+    choose(ionSelect('Kategorie')!, 'lungenautomaten')
+    expect(await findIon(() => ionItem('LA 01'))).toBeInTheDocument()
+    expect(ionItem('Maske 01')).toBeNull()
+  })
+})
+
+describe('Verwaltung: lists and the pages behind them', () => {
   const set = (label: string, value: string) => typeInto(screen.getByLabelText(label), value)
 
   it('shows the devices as a list with a button for a new one, not the form', async () => {
-    renderAt(paths.manage, 'manage')
+    renderAt(paths.adminItems(), 'manage')
     await findIon(() => ionItem('Maske 01'))
     expect(screen.queryByLabelText('Bezeichnung')).not.toBeInTheDocument()
     fireEvent.click(ionButton('Neues Gerät')!)
@@ -2076,14 +2117,14 @@ describe('Verwalten: lists and the pages behind them', () => {
   })
 
   it('opens the edit page of a device from the list', async () => {
-    renderAt(paths.manage, 'manage')
+    renderAt(paths.adminItems(), 'manage')
     fireEvent.click(await findIon(() => ionItem('Maske 01')))
     expect(await screen.findByLabelText('Bezeichnung')).toHaveValue('Maske 01')
     expect(ionButton('Speichern')).not.toBeNull()
   })
 
   it('takes the category of the list to the new device page', async () => {
-    renderAt(paths.manageCategory('lungenautomaten'), 'manage')
+    renderAt(paths.adminItems('lungenautomaten'), 'manage')
     await findIon(() => ionItem('LA 01'))
     fireEvent.click(ionButton('Neues Gerät')!)
     expect(await screen.findByLabelText('Zuletzt geprüft am (Jahresprüfung)')).toBeInTheDocument()
@@ -2096,7 +2137,7 @@ describe('Verwalten: lists and the pages behind them', () => {
   })
 
   it('shows the check types as a list with a button for a new one', async () => {
-    renderAt(paths.manageCategory('masken', 'checkTypes'), 'manage')
+    renderAt(paths.adminCheckTypes('masken'), 'manage')
     await findIon(() => ionItem('Maskenprüfung'))
     expect(screen.queryByLabelText('Intervall in Monaten')).not.toBeInTheDocument()
     fireEvent.click(ionButton('Neue Prüfart')!)
@@ -2105,7 +2146,7 @@ describe('Verwalten: lists and the pages behind them', () => {
   })
 
   it('opens the edit page of a check type from the list', async () => {
-    renderAt(paths.manageCategory('masken', 'checkTypes'), 'manage')
+    renderAt(paths.adminCheckTypes('masken'), 'manage')
     fireEvent.click(await findIon(() => ionItem('Maskenprüfung')))
     expect(await screen.findByLabelText('Name')).toHaveValue('Maskenprüfung')
     expect(ionButton('Prüfart löschen')).not.toBeNull()
@@ -2533,17 +2574,10 @@ describe('Bestand', () => {
     expect(screen.getByRole('link', { name: 'Lungenautomaten' })).toHaveAttribute('href', paths.category('lungenautomaten'))
   })
 
-  it('explains an empty Bestand and offers Verwalten to managers', async () => {
+  it('explains an empty Bestand', async () => {
     data.categories = data.categories.map(({ variants: _, ...c }) => c)
     renderAt(paths.materialStock, 'manage')
     expect(await screen.findByText('Noch kein Bestand eingerichtet.')).toBeInTheDocument()
-    expect(ionButton('Verwalten')).not.toBeNull()
-  })
-
-  it('offers no Verwalten on an empty Bestand to others', async () => {
-    data.categories = data.categories.map(({ variants: _, ...c }) => c)
-    renderAt(paths.materialStock, 'check')
-    await screen.findByText('Noch kein Bestand eingerichtet.')
     expect(ionButton('Verwalten')).toBeNull()
   })
 

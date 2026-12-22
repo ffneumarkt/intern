@@ -80,7 +80,6 @@
     "noLocationMany": "{count} Geräte ohne Standort",
     "categoriesHeading": "Kategorien",
     "empty": "Noch kein Bestand eingerichtet.",
-    "manage": "Verwalten",
     "recordUse": "Verwendung erfassen"
   },
   "vehicleStock": {
@@ -112,7 +111,6 @@
     "fallbackTitle": "Kategorie",
     "showRetired": "Ausgeschiedene anzeigen",
     "hideRetired": "Ausgeschiedene ausblenden",
-    "manage": "Verwalten",
     "emptyAtLocation": "Nichts in diesem Standort.",
     "views": {
       "items": "Geräte",
@@ -268,13 +266,10 @@
     "openingTooHigh": "zu hoch (höchstens {max} mbar)"
   },
   "manage": {
-    "title": "Verwalten",
+    "itemsTitle": "Geräte",
+    "checkTypesTitle": "Prüfarten",
+    "locationsTitle": "Standorte",
     "categoryLabel": "Kategorie",
-    "tabs": {
-      "items": "Geräte",
-      "checkTypes": "Prüfarten",
-      "locations": "Standorte"
-    },
     "newItem": "Neues Gerät",
     "newCheckType": "Neue Prüfart",
     "defaultBadge": "Standard",

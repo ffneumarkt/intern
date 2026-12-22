@@ -1,6 +1,6 @@
 import { FileText, GearSix, House, Info, Wrench, type Icon as PhosphorIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
-import { BrowserRouter, Link, MemoryRouter, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { BrowserRouter, Link, MemoryRouter, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import AdminPage from './pages/AdminPage'
 import CategoriesPage from './pages/CategoriesPage'
 import CategoryEditPage from './pages/CategoryEditPage'
@@ -18,7 +18,9 @@ import ItemEditPage from './pages/ItemEditPage'
 import ItemPage from './pages/ItemPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
-import ManagePage from './pages/ManagePage'
+import AdminCheckTypesPage from './pages/AdminCheckTypesPage'
+import AdminItemsPage from './pages/AdminItemsPage'
+import AdminLocationsPage from './pages/AdminLocationsPage'
 import MemberEditPage from './pages/MemberEditPage'
 import MembersPage from './pages/MembersPage'
 import PrivacyPage from './pages/PrivacyPage'
@@ -100,6 +102,15 @@ function TabBar({ onReselect }: { onReselect(): void }) {
       })}
     </nav>
   )
+}
+
+// A bookmark of the former Verwalten page, with its tab and category.
+function OldManage() {
+  const query = new URLSearchParams(useLocation().search)
+  const category = query.get('kategorie') ?? undefined
+  const tab = query.get('tab')
+  const to = tab === 'standorte' ? paths.adminLocations : tab === 'pruefarten' ? paths.adminCheckTypes(category) : paths.adminItems(category)
+  return <Navigate to={to} replace />
 }
 
 function Shell() {
@@ -260,7 +271,7 @@ function Shell() {
           {material(paths.checkTypeNew(), <CheckTypeEditPage />)}
           {material(paths.recordUse, <RecordUsePage />)}
           {material(paths.recordCheck(), <RecordCheckPage />)}
-          {material(paths.manage, <ManagePage />)}
+          {material(paths.oldManage, <OldManage />)}
           {material(paths.settings, <SettingsPage />)}
           {material(paths.correction(), <CorrectionPage />)}
           {material(paths.admin, <AdminPage />)}
@@ -270,6 +281,9 @@ function Shell() {
           {material(paths.adminCategories, <CategoriesPage />)}
           {material(paths.adminCategoryNew, <CategoryEditPage />)}
           {material(paths.adminCategory(), <CategoryEditPage />)}
+          {material(paths.adminItems(), <AdminItemsPage />)}
+          {material(paths.adminCheckTypes(), <AdminCheckTypesPage />)}
+          {material(paths.adminLocations, <AdminLocationsPage />)}
           {material(paths.adminTransport, <TransportSettingsPage />)}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

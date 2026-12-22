@@ -128,8 +128,7 @@ test.describe('verwaltung', () => {
       category,
     })
     try {
-      await page.goto(`/material/verwalten?kategorie=${category}`)
-      await page.getByRole('tab', { name: 'Prüfarten' }).click()
+      await page.goto(`/verwaltung/pruefarten?kategorie=${category}`)
       await page.locator('[data-slot="row"]', { hasText: name }).first().click()
       await page.getByRole('button', { name: 'Prüfart löschen' }).click()
       await expect(alert(page).getByText(`${name} löschen?`)).toBeVisible()
