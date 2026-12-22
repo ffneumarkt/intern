@@ -47,6 +47,7 @@ func Seed(app core.App, today time.Time) error {
 func (s *seeder) run() {
 	masks := s.create("categories", map[string]any{
 		"name": "Atemschutzmasken", "max_service_life_years": 15, "variants": material.MaskVariants(),
+		"care_steps": material.MaskCareSteps(),
 	})
 	regulators := s.create("categories", map[string]any{"name": "Lungenautomaten"})
 
@@ -94,6 +95,7 @@ func (s *seeder) run() {
 	s.check(mask("06", material.Variant2Point, 30, workshop), maskCheck, s.day(0, -30), "retired", "Lebensdauer erreicht")
 	// Overdue but still on the RLF: Bestand warns that it must not be used.
 	mask("07", material.Variant5Point, -2, rlf)
+	dirty := mask("08", material.Variant2Point, 100, rlf)
 
 	// Example per-location mask targets (RLF: 7 per mount type, LAST: 3 per mount type).
 	for _, g := range []struct {
@@ -112,6 +114,9 @@ func (s *seeder) run() {
 
 	s.create("uses", map[string]any{"item": s.id(overdue), "date": s.day(0, -9), "kind": "operation",
 		"recorded_by_name": "Stationsrechner", "note": "Brand Wohnhaus", "created_by": s.id(s.checker)})
+	// Used today and not washed yet: it waits for its care steps.
+	s.create("uses", map[string]any{"item": s.id(dirty), "date": s.day(0, 0), "kind": "exercise",
+		"recorded_by_name": "Stationsrechner", "created_by": s.id(s.checker)})
 
 	regulator := s.create("items", map[string]any{"category": s.id(regulators), "name": "LA 01", "barcode": "L-001", "status": "active", "location": s.id(rlf)})
 	s.check(regulator, regulatorCheck, s.day(-1, 6), "passed", "")
