@@ -23,5 +23,6 @@ export function backLabel(path: string): string {
   if (exact[pathname]) return exact[pathname]
   if (/^\/material\/geraete\/[^/]+$/.test(pathname)) return backCopy.item
   if (/^\/material\/kategorien\/[^/]+$/.test(pathname)) return backCopy.category
+  if (/^\/material\/bestand\/[^/]+$/.test(pathname)) return backCopy.vehicle
   return backCopy.fallback
 }

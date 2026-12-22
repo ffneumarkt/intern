@@ -1584,3 +1584,13 @@ p.settings-summary {
   font-size: 13px;
   color: var(--app-danger);
 }
+
+.vehicle-stock + .vehicle-stock {
+  margin-top: 24px;
+}
+
+.vehicle-stock-category {
+  margin: 8px 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+}

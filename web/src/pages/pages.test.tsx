@@ -2385,3 +2385,96 @@ describe('Bestand', () => {
     expect(ionButton('Verwendung erfassen')).toBeNull()
   })
 })
+
+describe('vehicle stock', () => {
+  const setUp = () => {
+    data.stockGoals = [
+      { id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 2 },
+      { id: 'g2', categoryId: 'masken', locationId: 'rlf', variant: '2-Punkt', target: 1 },
+    ]
+    // Maske 01 is overdue and on the vehicle; Maske 07 is valid and waits in the workshop.
+    data.items[0] = { ...data.items[0], locationId: 'rlf' }
+    data.items.push({ ...data.items[2], id: 'm07', name: 'Maske 07', locationId: 'werkstatt', dueState: 'ok' })
+  }
+  const section = (name: string) => screen.findByRole('region', { name })
+  const rowNames = (el: HTMLElement) => [...el.querySelectorAll('[data-slot="row"] h3')].map((h) => h.textContent)
+
+  it('lists the masks on the vehicle with their state, unusable ones first', async () => {
+    setUp()
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    expect(await screen.findByRole('heading', { name: 'RLF' })).toBeInTheDocument()
+    const here = await section('Im Fahrzeug: Atemschutzmasken')
+    expect(rowNames(here)).toEqual(['Maske 01', 'Maske 03', 'Maske 04'])
+    expect(within(here).getByText('Überfällig')).toBeInTheDocument()
+  })
+
+  it('takes an unusable mask to the workshop after asking', async () => {
+    setUp()
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    const here = await section('Im Fahrzeug: Atemschutzmasken')
+    fireEvent.click(within(here).getByRole('button', { name: 'In Werkstatt' }))
+    expect(await screen.findByText('Maske 01 von RLF nach AS-Werkstatt verschieben?')).toBeInTheDocument()
+    fireEvent.click(alertButton('Verschieben')!)
+    await waitFor(() => expect(calls.moves).toEqual([{ itemId: 'm01', toLocationId: 'werkstatt' }]))
+    await waitFor(async () => expect(rowNames(await section('Im Fahrzeug: Atemschutzmasken'))).toEqual(['Maske 03', 'Maske 04']))
+  })
+
+  it('offers no workshop move for a valid mask', async () => {
+    setUp()
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    const here = await section('Im Fahrzeug: Atemschutzmasken')
+    expect(within(here).getAllByRole('button', { name: 'In Werkstatt' })).toHaveLength(1)
+  })
+
+  it('says what is missing and loads a valid mask from the workshop', async () => {
+    setUp()
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    expect(within(await section('Fehlt: Atemschutzmasken')).getByText('1 × 5-Punkt')).toBeInTheDocument()
+    const offer = await section('Verfügbar: Atemschutzmasken')
+    expect(rowNames(offer)).toEqual(['Maske 07'])
+    fireEvent.click(within(offer).getByRole('button', { name: 'Ins Fahrzeug' }))
+    expect(await screen.findByText('Maske 07 von AS-Werkstatt nach RLF verschieben?')).toBeInTheDocument()
+    fireEvent.click(alertButton('Verschieben')!)
+    await waitFor(() => expect(calls.moves).toEqual([{ itemId: 'm07', toLocationId: 'rlf' }]))
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Fehlt: Atemschutzmasken' })).not.toBeInTheDocument())
+  })
+
+  it('shows an error when a move fails', async () => {
+    setUp()
+    failing.move = true
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    fireEvent.click(within(await section('Im Fahrzeug: Atemschutzmasken')).getByRole('button', { name: 'In Werkstatt' }))
+    fireEvent.click(await findIon(() => alertButton('Verschieben')))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Speichern fehlgeschlagen.')
+  })
+
+  it('offers no move without a level in the category', async () => {
+    setUp()
+    signInAs('use', { lungenautomaten: 'use' })
+    render(<App initialPath={paths.vehicleStock('rlf')} />)
+    await section('Im Fahrzeug: Atemschutzmasken')
+    expect(screen.queryByRole('button', { name: 'In Werkstatt' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ins Fahrzeug' })).not.toBeInTheDocument()
+  })
+
+  it('opens a mask from its row', async () => {
+    setUp()
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    fireEvent.click(within(await section('Im Fahrzeug: Atemschutzmasken')).getByText('Maske 04'))
+    expect(await screen.findByRole('heading', { name: 'Maske 04' })).toBeInTheDocument()
+  })
+
+  it('says when the location does not exist', async () => {
+    renderAt(paths.vehicleStock('gibt-es-nicht'), 'use')
+    expect(await screen.findByText('Standort nicht gefunden.')).toBeInTheDocument()
+  })
+
+  it('opens from its card and leads back to Bestand', async () => {
+    setUp()
+    renderAt(paths.materialStock, 'use')
+    fireEvent.click(within(await section('RLF')).getByRole('link', { name: 'RLF' }))
+    expect(await screen.findByRole('heading', { name: 'RLF' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }))
+    expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
+  })
+})

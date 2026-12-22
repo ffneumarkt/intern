@@ -10,6 +10,7 @@ import DuePage from './pages/DuePage'
 import MaterialStart from './pages/MaterialStart'
 import StockPage from './pages/StockPage'
 import TimelinePage from './pages/TimelinePage'
+import VehicleStockPage from './pages/VehicleStockPage'
 import ImprintPage from './pages/ImprintPage'
 import InfoPage from './pages/InfoPage'
 import CheckTypeEditPage from './pages/CheckTypeEditPage'
@@ -249,6 +250,7 @@ function Shell() {
           {material(paths.materialDue, <DuePage />)}
           {material(paths.materialTimeline, <TimelinePage />)}
           {material(paths.materialStock, <StockPage />)}
+          {material(paths.vehicleStock(), <VehicleStockPage />)}
           {material(paths.category(), <CategoryPage />)}
           {material(paths.item(), <ItemPage />)}
           {material(paths.itemEdit(), <ItemEditPage />)}

@@ -40,7 +40,8 @@
       "manage": "Verwalten",
       "info": "Info",
       "item": "Gerät",
-      "category": "Kategorie"
+      "category": "Kategorie",
+      "vehicle": "Fahrzeug"
     }
   },
   "common": {
