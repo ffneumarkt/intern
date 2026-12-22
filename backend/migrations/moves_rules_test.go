@@ -57,3 +57,16 @@ func TestCheckLevelCannotMoveWhileRetiring(t *testing.T) {
 	e.run(t, "retires", request{as: w.Check, method: "PATCH", url: record("items", w.ItemA.Id), body: `{"status":"retired"}`, status: 200})
 	e.run(t, "no move of a retired item", request{as: w.Check, method: "PATCH", url: record("items", w.ItemA.Id), body: moved, status: 404})
 }
+
+// A location change is history: it goes through a move (or a use or check), never a plain edit.
+func TestManageLevelMovesOnlyThroughAMove(t *testing.T) {
+	e := newRulesEnv(t)
+	w := e.w
+	rlf := testenv.Create(t, e.app, "locations", map[string]any{"name": "RLF"})
+	item := record("items", w.ItemA.Id)
+
+	e.run(t, "no location change in an edit", request{as: w.Manage, method: "PATCH", url: item, body: fmt.Sprintf(`{"location":%q}`, rlf.Id), status: 404})
+	e.run(t, "an edit that keeps the location", request{as: w.Manage, method: "PATCH", url: item, body: fmt.Sprintf(`{"name":"Umbenannt","location":%q}`, w.ItemA.GetString("location")), status: 200})
+	e.run(t, "moves instead", request{as: w.Manage, method: "POST", url: records("moves"), body: moveBody(w.ItemA, rlf, w.Manage), status: 200})
+	e.run(t, "no clearing the location", request{as: w.Manage, method: "PATCH", url: item, body: `{"location":""}`, status: 404})
+}

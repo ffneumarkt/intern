@@ -183,7 +183,7 @@ Last updated: 2026-11-05. Read this first, then the spec
   `TestTheDocumentDescribesEveryOwnRoute` fails when a custom route and the document disagree.
 - Nothing is deployed to the VPS yet.
 
-- **Material views (branch `feature/material-views`)**: spec `specs/2026-12-22-material-views-design.md`, plan
+- **Material views (PR #105, merged)**: spec `specs/2026-12-22-material-views-design.md`, plan
   `plans/2026-12-22-material-views.md`. Fällig (`/material/faellig`), Zeitplan (`/material/zeitplan`) and Bestand
   (`/material/bestand`) are equal views behind a sticky switcher with counts; `/material` opens Fällig for `check`
   and above and Bestand for `use` only (with a „Verwendung erfassen“ card); notifications link to Fällig, older
@@ -191,7 +191,10 @@ Last updated: 2026-11-05. Read this first, then the spec
   count to the Soll, an unusable item on a vehicle raises a warning. The vehicle page (`/material/bestand/:id`)
   moves unusable masks to the workshop and valid ones onto the vehicle; the item page has „Umlagern“. Moves are
   history (`moves` collection, any level in the category, never changed or deleted, they keep an item and a
-  location from being deleted). Not done: correcting moves, moving several items at once.
+  location from being deleted). An item's location changes only through a move, a use or a check: the edit form
+  saves a new Standort as a move, and no level may change it in a plain edit. The workshop is always on Bestand
+  (last, without a warning: unusable items belong there). Not done: correcting moves, moving several items at
+  once.
 
 ## How the process works here
 

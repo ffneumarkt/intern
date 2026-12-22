@@ -76,7 +76,9 @@ export default function StockPage() {
 }
 
 function VehicleCard({ vehicle }: { vehicle: VehicleStock }) {
-  const { location, categories, missing, unusable, hasGoals } = vehicle
+  const { location, categories, missing, hasGoals } = vehicle
+  // Unusable items belong in the workshop, where they wait for a check; only on a vehicle are they a danger.
+  const unusable = location.isDefault ? 0 : vehicle.unusable
   const tone = unusable > 0 || missing > 0 ? 'danger' : hasGoals ? 'ok' : 'muted'
   const pillTone = missing > 0 ? 'danger' : hasGoals ? 'ok' : 'muted'
   const status = missing > 0 ? plural(missing, copy.missingOne, copy.missingMany) : hasGoals ? copy.complete : copy.noGoal

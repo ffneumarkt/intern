@@ -26,7 +26,7 @@ export const dueNowCount = (items: Item[]) =>
 
 // Vehicles with a gap or an unusable item.
 export const vehiclesNeedingAttention = ({ categories, items, locations, stockGoals }: MaterialData) =>
-  stockByLocation(categories, items, locations, stockGoals).vehicles.filter((v) => v.missing > 0 || v.unusable > 0).length
+  stockByLocation(categories, items, locations, stockGoals).vehicles.filter((v) => v.missing > 0 || (v.unusable > 0 && !v.location.isDefault)).length
 
 const copy = content.material.views
 const targets: Record<MaterialView, string> = { due: paths.materialDue, timeline: paths.materialTimeline, stock: paths.materialStock }

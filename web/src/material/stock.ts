@@ -205,7 +205,7 @@ export function stockByLocation(
         hasGoals: parts.some((p) => p.stock.totalTarget > 0),
       }
     })
-    .filter((v) => v.categories.length > 0 && (!v.location.isDefault || v.hasGoals))
+    .filter((v) => v.categories.length > 0)
     .sort((a, b) =>
       a.location.isDefault !== b.location.isDefault
         ? Number(a.location.isDefault) - Number(b.location.isDefault)
