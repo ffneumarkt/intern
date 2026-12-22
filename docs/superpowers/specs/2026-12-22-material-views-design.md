@@ -55,7 +55,7 @@ scope now. Extends §8 (screens) of `2026-10-29-intern-platform-design.md`.
 ## Bestand view (`/material/bestand`)
 
 - One card per vehicle. Header: name and status, in this order of precedence:
-  1. Warning box „N überfällig/defekt im Fahrzeug – nicht verwenden“ (red, red card edge).
+  1. Warning box „N überfällig/defekt im Fahrzeug“ (red, red card edge).
   2. „N fehlen“ (red).
   3. „Vollständig“ (green).
   4. „Kein Soll“ (grey) when items are there but no goal is set.

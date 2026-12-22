@@ -13,7 +13,7 @@ Decided with the user:
 - A step is either an **action** that someone records (e.g. washing) or a **wait** of a number of days (e.g. drying).
 - Anyone with a level in the category (`use` and above) may record an action step.
 - Every state between a use and the passed check is unusable: it does not count towards the Soll, and on a vehicle
-  it raises the "nicht verwenden" warning.
+  it raises the "überfällig oder defekt im Fahrzeug" warning.
 - Colours: open action, zu prüfen, überfällig and Mangel are red; a wait is amber; gültig is green; ausgeschieden
   is grey everywhere.
 

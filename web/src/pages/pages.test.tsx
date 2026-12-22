@@ -2473,7 +2473,7 @@ describe('Bestand', () => {
     data.items[0] = { ...data.items[0], locationId: 'rlf' }
     renderAt(paths.materialStock, 'check')
     const rlf = await card('RLF')
-    const warning = within(rlf).getByText('1 überfällig oder defekt im Fahrzeug – nicht verwenden')
+    const warning = within(rlf).getByText('1 überfällig oder defekt im Fahrzeug')
     expect(warning.compareDocumentPosition(within(rlf).getByText('1 fehlt')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(rlf).toHaveAttribute('data-tone', 'danger')
     expect(within(rlf).getByText('1 überfällig')).toBeInTheDocument()
@@ -2484,7 +2484,7 @@ describe('Bestand', () => {
     const workshop = await card('AS-Werkstatt') // Maske 01 is overdue and in the workshop
     expect(within(workshop).getByText('Kein Soll')).toBeInTheDocument()
     expect(within(workshop).getByText(/1 überfällig/)).toBeInTheDocument()
-    expect(within(workshop).queryByText(/nicht verwenden/)).not.toBeInTheDocument()
+    expect(within(workshop).queryByText(/überfällig oder defekt im Fahrzeug/)).not.toBeInTheDocument()
     expect(workshop).not.toHaveAttribute('data-tone', 'danger')
   })
 

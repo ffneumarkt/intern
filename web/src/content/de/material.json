@@ -74,7 +74,7 @@
     "missingMany": "{count} fehlen",
     "complete": "Vollständig",
     "noGoal": "Kein Soll",
-    "unusableWarning": "{count} überfällig oder defekt im Fahrzeug – nicht verwenden",
+    "unusableWarning": "{count} überfällig oder defekt im Fahrzeug",
     "noLocationTitle": "Ohne Standort",
     "noLocationOne": "1 Gerät ohne Standort",
     "noLocationMany": "{count} Geräte ohne Standort",
