@@ -4,7 +4,7 @@ import { explainRateLimit } from './errors'
 
 export type Level = 'use' | 'check' | 'manage'
 // What an admin may do in the app; each is a row of admin_rights.
-export type Area = 'members' | 'categories' | 'transport' | 'corrections'
+export type Area = 'members' | 'categories' | 'transport' | 'corrections' | 'audit'
 
 export interface User {
   id: string
@@ -60,5 +60,5 @@ export async function listAreas(): Promise<Area[]> {
   if (!user) return []
   const rows = await pb.collection('admin_rights').getFullList({ filter: pb.filter('user = {:user}', { user: user.id }) })
   const held = new Set(rows.map((r) => r.area as Area))
-  return (['members', 'categories', 'transport', 'corrections'] as Area[]).filter((a) => held.has(a))
+  return (['members', 'categories', 'transport', 'corrections', 'audit'] as Area[]).filter((a) => held.has(a))
 }

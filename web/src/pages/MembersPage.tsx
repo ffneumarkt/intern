@@ -24,10 +24,7 @@ export default function MembersPage() {
               <List>
                 {members.map((m) => (
                   <Row key={m.id} to={paths.adminMember(m.id)} detail>
-                    <RowLabel>
-                      {m.name}
-                      <p>{m.email}</p>
-                    </RowLabel>
+                    <RowLabel>{m.name}</RowLabel>
                     {m.deactivated && (
                       <span className="ui-pill" data-tone="muted" slot="end">
                         {copy.deactivatedPill}

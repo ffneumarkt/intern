@@ -13,8 +13,8 @@ func TestAreas(t *testing.T) {
 	if !admin.Valid("members") || admin.Valid("x") {
 		t.Fatal("Valid must accept the four areas and nothing else")
 	}
-	if len(admin.Areas) != 4 {
-		t.Fatalf("want 4 areas, got %v", admin.Areas)
+	if len(admin.Areas) != 5 {
+		t.Fatalf("want 5 areas, got %v", admin.Areas)
 	}
 }
 

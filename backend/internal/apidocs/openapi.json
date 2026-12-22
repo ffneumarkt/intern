@@ -220,13 +220,114 @@
         }
       }
     },
+    "/api/admin/log": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Read the log",
+        "description": "Who changed what: members, rights, permissions, categories, check types, locations, stock goals, the transport settings, and corrections of uses and checks; newest first, about 50 per page. Names the changed fields, not their values (except a permission's level: from, to). Needs the audit right.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "admin": {
+                            "type": "string"
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "create",
+                              "update",
+                              "delete",
+                              "view"
+                            ]
+                          },
+                          "collection": {
+                            "type": "string"
+                          },
+                          "target": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "area": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          },
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "before": {
+                      "type": "string",
+                      "description": "Cursor for the next page; empty on the last one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/admin/members": {
       "get": {
         "tags": [
           "admin"
         ],
         "summary": "List members",
-        "description": "All users with name, email, deactivation and admin areas. Needs the members right.",
+        "description": "All users with name, deactivation and admin areas, without email addresses. Needs the members right.",
         "responses": {
           "200": {
             "description": "OK",
@@ -316,6 +417,52 @@
       }
     },
     "/api/admin/members/{id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Read a member's details",
+        "description": "One member with the email address, which no other route returns. Opening the details of another member is written to the log (action view). Needs the members right.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
       "patch": {
         "tags": [
           "admin"
@@ -1378,7 +1525,8 @@
             "type": "string"
           },
           "email": {
-            "type": "string"
+            "type": "string",
+            "description": "Only in the details of one member (GET /api/admin/members/{id})."
           },
           "deactivated": {
             "type": "boolean"
@@ -1391,7 +1539,8 @@
                 "members",
                 "categories",
                 "transport",
-                "corrections"
+                "corrections",
+                "audit"
               ]
             }
           }
@@ -1399,7 +1548,6 @@
         "required": [
           "id",
           "name",
-          "email",
           "deactivated",
           "areas"
         ],

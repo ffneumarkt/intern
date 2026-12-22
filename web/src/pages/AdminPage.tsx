@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileText, FolderOpen, MapPin, Target, Users, Wrench, type LucideIcon } from 'lucide-react'
+import { ClipboardCheck, FileText, FolderOpen, History, MapPin, Target, Users, Wrench, type LucideIcon } from 'lucide-react'
 import { List, ListHeader, Row, RowLabel } from '@/components/ui/list'
 import Page from '../components/Page'
 import { Hint, NoAccess } from '../components/ui'
@@ -25,7 +25,10 @@ export default function AdminPage() {
   const groups: { title: string; entries: Entry[] }[] = [
     {
       title: copy.groups.members,
-      entries: [{ shown: holds('members'), to: paths.adminMembers, icon: Users, title: areaNames.members, subtitle: copy.membersSubtitle }],
+      entries: [
+        { shown: holds('members'), to: paths.adminMembers, icon: Users, title: areaNames.members, subtitle: copy.membersSubtitle },
+        { shown: holds('audit'), to: paths.adminLog, icon: History, title: areaNames.audit, subtitle: copy.auditSubtitle },
+      ],
     },
     {
       title: copy.groups.material,

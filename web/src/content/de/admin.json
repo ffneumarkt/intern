@@ -3,12 +3,14 @@
     "members": "Mitglieder",
     "categories": "Kategorien",
     "transport": "Beförderungspapier",
-    "corrections": "Korrekturen"
+    "corrections": "Korrekturen",
+    "audit": "Protokoll"
   },
   "hub": {
     "title": "Verwaltung",
     "groups": { "members": "Mitglieder", "material": "Material", "documents": "Dokumente" },
     "membersSubtitle": "Konten, Berechtigungen und Einrichtungslinks",
+    "auditSubtitle": "Wer wann was geändert hat",
     "categoriesSubtitle": "Anlegen, umbenennen, löschen",
     "itemsSubtitle": "Anlegen, bearbeiten, löschen",
     "checkTypesSubtitle": "Intervalle, Messwerte, Standardprüfung",
@@ -16,6 +18,50 @@
     "goalsSubtitle": "Wie viele Geräte wohin gehören",
     "transportSubtitle": "Station, Flasche, Abfüllstation, Checkliste",
     "correctionsHint": "Korrekturen: im Verlauf eines Geräts auf einen Eintrag tippen."
+  },
+  "log": {
+    "title": "Protokoll",
+    "empty": "Noch keine Einträge.",
+    "more": "Ältere Einträge",
+    "byline": "{admin} · {time}",
+    "unknown": "Gelöscht",
+    "actions": { "create": "{what} angelegt", "update": "{what} geändert", "delete": "{what} gelöscht", "view": "{what}: Details mit E-Mail angesehen" },
+    "grant": "Recht {area} vergeben",
+    "revoke": "Recht {area} entzogen",
+    "permission": "Berechtigung {category}: {from} → {to}",
+    "setupLink": "Neuer Einrichtungslink",
+    "deactivated": "Mitglied deaktiviert",
+    "reactivated": "Mitglied wieder aktiviert",
+    "order": "Reihenfolge der Standorte geändert",
+    "collections": {
+      "users": "Mitglied",
+      "categories": "Kategorie",
+      "check_types": "Prüfart",
+      "locations": "Standort",
+      "stock_goals": "Sollbestand",
+      "transport_document_settings": "Beförderungspapier",
+      "uses": "Verwendung",
+      "checks": "Prüfung",
+      "other": "Eintrag"
+    },
+    "fields": {
+      "name": "Name",
+      "email": "E-Mail",
+      "max_service_life_years": "Lebensdauer",
+      "variants": "Ausführungen",
+      "care_steps": "Schritte nach Verwendung",
+      "interval_months": "Intervall",
+      "after_use": "nach Verwendung",
+      "is_default": "Standardprüfung",
+      "measurements": "Messwerte",
+      "also_satisfies": "gilt auch als",
+      "date": "Datum",
+      "kind": "Art",
+      "recorded_by_name": "Erfasst von",
+      "note": "Notiz",
+      "result": "Ergebnis",
+      "checklist": "Checkliste"
+    }
   },
   "members": {
     "title": "Mitglieder",
@@ -36,6 +82,7 @@
       "manage": "Verwaltung"
     },
     "adminAreasHeader": "Verwaltung in der App",
+    "viewLoggedHint": "Wer die Details eines anderen Mitglieds öffnet, wird im Protokoll vermerkt.",
     "membersAdminHint": "Wer Mitglieder verwalten darf, kann sich selbst jedes Recht geben.",
     "lastAdminRefused": "Nicht möglich: Der letzte Verwalter der Mitglieder muss bleiben.",
     "setupLinkRefused": "Mitglieder mit Rechten zuerst deaktivieren, dann gibt es einen Link.",
