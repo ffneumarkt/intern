@@ -29,7 +29,7 @@ export function tokenOf(user: SeedUser): string {
 // Today's calendar date in Europe/Vienna (the configured timezone) as yyyy-mm-dd.
 export const viennaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vienna' }).format(new Date())
 
-// Removes a throwaway item together with its uses, checks and moves. Nobody but the superuser may delete
+// Removes a throwaway item together with its uses, checks, moves and care. Nobody but the superuser may delete
 // history rows, and an item with history cannot be deleted, so this logs in as the e2e superuser.
 export async function removeItemWithHistory(request: APIRequestContext, itemId: string): Promise<void> {
   const login = await request.post('/api/collections/_superusers/auth-with-password', {
@@ -37,7 +37,7 @@ export async function removeItemWithHistory(request: APIRequestContext, itemId: 
   })
   expect(login.ok(), 'superuser login').toBe(true)
   const headers = { Authorization: (await login.json()).token }
-  for (const collection of ['uses', 'checks', 'moves']) {
+  for (const collection of ['uses', 'checks', 'moves', 'care']) {
     const list = await request.get(`/api/collections/${collection}/records`, {
       headers,
       params: { perPage: 500, fields: 'id', filter: `item="${itemId}"` },

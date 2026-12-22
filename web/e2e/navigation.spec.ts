@@ -10,13 +10,14 @@ test.describe('signed in with the use level', () => {
     }
   })
 
-  test('lists what is due in one list, by urgency', async ({ page }) => {
+  test('lists what a use left to do first, then what is due by urgency', async ({ page }) => {
     await page.goto('/material/faellig')
     await expect(page.getByRole('heading', { name: 'Fällig', exact: true })).toBeVisible()
     const rows = page.getByRole('region', { name: 'Fällige Geräte' }).locator('.item-row')
-    await expect(rows.first()).toHaveAttribute('data-state', 'overdue')
+    // The seed's Maske 08 was used today and is not washed yet.
+    await expect(rows.first()).toHaveAttribute('data-state', 'care')
     const states = await rows.evaluateAll((all) => all.map((r) => r.getAttribute('data-state')))
-    const order = ['overdue', 'dueToday', 'dueSoon']
+    const order = ['care', 'overdue', 'dueToday', 'dueSoon']
     expect(states).toEqual([...states].sort((a, b) => order.indexOf(a!) - order.indexOf(b!)))
     expect(new Set(states)).toEqual(new Set(order))
   })
