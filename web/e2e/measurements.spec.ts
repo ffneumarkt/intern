@@ -49,14 +49,17 @@ test.describe('as pruefung', () => {
       await expect(page.getByRole('timer')).toHaveText(/^(60|59) s$/)
       await expect(page.getByRole('button', { name: 'Neu starten' })).toBeVisible()
 
-      await field(page, 'Druck nach 60 s (mbar)').fill('-9,5')
-      await field(page, 'Öffnungsdruck (mbar)').fill('5,1')
+      await page.getByRole('button', { name: 'Druck nach 60 s +0,5' }).click()
+      await page.getByRole('button', { name: 'Öffnungsdruck +0,1' }).click()
+      await expect(field(page, 'Druck nach 60 s (mbar)')).toHaveValue('-9,5')
+      await page.screenshot({ path: test.info().outputPath('quick-entry.png'), fullPage: true })
       await expect(page.getByText('Verlust 0,5 mbar ✓')).toBeVisible()
       await expect(page.getByText('Öffnungsdruck 5,1 mbar ✓')).toBeVisible()
       await expect(select(page, 'Ergebnis').locator('option:checked')).toHaveText('Bestanden')
 
       await page.getByRole('button', { name: 'Speichern' }).click()
       await expect(heading(page, name)).toBeVisible()
+      await page.getByRole('tab', { name: 'Verlauf' }).click()
       await expect(page.getByText(/Dichtheit -10 → -9,5 mbar \(Verlust 0,5\), Öffnungsdruck 5,1 mbar/)).toBeVisible()
       await expect(page.getByText('Maskenprüfung: bestanden')).toBeVisible()
     } finally {
@@ -98,6 +101,12 @@ test.describe('as pruefung', () => {
     const id = await createMask(request, name)
     try {
       await page.goto(`/material/geraete/${id}/pruefung`)
+      // Untouched defaults are saved only after a question.
+      await page.getByRole('button', { name: 'Speichern' }).click()
+      await expect(page.getByText('Werte unverändert übernehmen?')).toBeVisible()
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Abbrechen' }).click()
+
+      await field(page, 'Druck nach 60 s (mbar)').fill('')
       await page.getByRole('button', { name: 'Speichern' }).click()
       await expect(page.getByText('Bitte alle Messwerte eintragen.')).toBeVisible()
 

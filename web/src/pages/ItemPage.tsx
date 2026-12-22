@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { List, ListHeader, Note, Row, RowLabel } from '@/components/ui/list'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { Segment, SegmentButton } from '@/components/ui/segment'
 import { listCorrections } from '../api/admin'
 import { listCategories, listHistory, listItems, listLocations, moveItem, retireItem, type Item, type Location } from '../api/material'
 import DueStateBadge, { ItemStateBadge } from '../components/DueStateBadge'
@@ -9,7 +10,6 @@ import { requiredMessage, showFirstInvalid } from '../components/required'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { useDialogs } from '../components/useDialogs'
-import { canRecordCare, useRecordCare } from '../material/useRecordCare'
 import { content, format } from '../content'
 import { locationName } from '../material/locations'
 import { variantLabel } from '../material/variants'
@@ -21,6 +21,10 @@ import { ActionBar, AppButton, BlockButton, ErrorText } from '../components/ui'
 const statusLabel = content.material.itemStatus
 const copy = content.material.item
 const common = content.site.common
+
+// Übersicht is what a mask needs day to day; Verlauf and Einstellungen hold what is looked at rarely.
+const itemTabs = ['uebersicht', 'verlauf', 'einstellungen'] as const
+type ItemTab = (typeof itemTabs)[number]
 
 export default function ItemPage() {
   const { itemId = '' } = useParams()
@@ -35,7 +39,13 @@ export default function ItemPage() {
       listCorrections(itemId).catch(() => []),
     ])
     const item = items.find((i) => i.id === itemId)
-    return { item, category: categories.find((c) => c.id === item?.categoryId), history, locations, corrections }
+    return {
+      item,
+      category: categories.find((c) => c.id === item?.categoryId),
+      history,
+      locations,
+      corrections,
+    }
   })
   const [failed, setFailed] = useState(false)
   // Umlagern: whether its form is open, the chosen location and whether saving was tried without one.
@@ -43,11 +53,25 @@ export default function ItemPage() {
   const [target, setTarget] = useState('')
   const [triedMove, setTriedMove] = useState(false)
   const { confirm } = useDialogs()
-  const care = useRecordCare(resource.reload)
+  // The tab lives in the address, so coming back from a correction opens Verlauf again.
+  const [params, setParams] = useSearchParams()
+  const wanted = params.get('ansicht')
+  const tab: ItemTab = itemTabs.find((t) => t === wanted) ?? 'uebersicht'
+  const setTab = (next: ItemTab) =>
+    setParams(next === 'uebersicht' ? {} : { ansicht: next }, {
+      replace: true,
+    })
   const item = resource.data?.item
 
   const retire = async (target: Item) => {
-    if (!(await confirm({ message: format(copy.retireConfirm, { name: target.name }), confirmText: copy.retire, destructive: true }))) return
+    if (
+      !(await confirm({
+        message: format(copy.retireConfirm, { name: target.name }),
+        confirmText: copy.retire,
+        destructive: true,
+      }))
+    )
+      return
     setFailed(false)
     try {
       await retireItem(target.id)
@@ -66,7 +90,17 @@ export default function ItemPage() {
     }
     const from = locations.find((l) => l.id === target.locationId)?.name ?? common.status.emptyDash
     const moveCopy = content.material.vehicleStock
-    if (!(await confirm({ message: format(moveCopy.moveConfirm, { name: target.name, from, to: destination.name }), confirmText: moveCopy.moveConfirmButton }))) return
+    if (
+      !(await confirm({
+        message: format(moveCopy.moveConfirm, {
+          name: target.name,
+          from,
+          to: destination.name,
+        }),
+        confirmText: moveCopy.moveConfirmButton,
+      }))
+    )
+      return
     setFailed(false)
     try {
       await moveItem(target.id, destination.id)
@@ -90,44 +124,90 @@ export default function ItemPage() {
           const showVariant = (category?.variants?.length ?? 0) > 0 || Boolean(item.variant)
           return (
             <>
+              <Segment value={tab} aria-label={copy.tabsAria} className="item-tabs">
+                {itemTabs.map((t) => (
+                  <SegmentButton key={t} value={t} onClick={() => setTab(t)}>
+                    {copy.tabs[t]}
+                  </SegmentButton>
+                ))}
+              </Segment>
               <section className="ui-card" aria-label={copy.factsAria}>
                 <div className="item-head">
                   <p className="item-name">{item.name}</p>
                   <ItemStateBadge item={item} />
                 </div>
-                <div className="item-facts">
-                  {showVariant && <p>{format(copy.facts.variant, { value: item.variant ? variantLabel(item.variant) : dash })}</p>}
-                  <p>{format(copy.facts.serial, { value: item.serial ?? dash })}</p>
-                  <p>{format(copy.facts.barcode, { value: item.barcode ?? dash })}</p>
-                  <p>{format(copy.facts.manufacturedOn, { value: item.manufacturedOn ?? dash })}</p>
-                  <p>{format(copy.facts.location, { value: locationName(locations, item.locationId) ?? dash })}</p>
-                  <p>{format(copy.facts.status, { value: statusLabel[item.status] })}</p>
-                  {item.note && <p>{format(copy.facts.note, { value: item.note })}</p>}
-                </div>
+                {tab !== 'verlauf' && (
+                  <div className="item-facts">
+                    {showVariant && (
+                      <p>
+                        {format(copy.facts.variant, {
+                          value: item.variant ? variantLabel(item.variant) : dash,
+                        })}
+                      </p>
+                    )}
+                    <p>
+                      {format(copy.facts.location, {
+                        value: locationName(locations, item.locationId) ?? dash,
+                      })}
+                    </p>
+                    {tab === 'einstellungen' && (
+                      <>
+                        <p>
+                          {format(copy.facts.serial, {
+                            value: item.serial ?? dash,
+                          })}
+                        </p>
+                        <p>
+                          {format(copy.facts.barcode, {
+                            value: item.barcode ?? dash,
+                          })}
+                        </p>
+                        <p>
+                          {format(copy.facts.manufacturedOn, {
+                            value: item.manufacturedOn ?? dash,
+                          })}
+                        </p>
+                        <p>
+                          {format(copy.facts.status, {
+                            value: statusLabel[item.status],
+                          })}
+                        </p>
+                        {item.note && <p>{format(copy.facts.note, { value: item.note })}</p>}
+                      </>
+                    )}
+                  </div>
+                )}
               </section>
-              {(failed || care.failed) && <ErrorText role="alert">{common.errors.saveFailed}</ErrorText>}
-              <div className="ui-actionrow">
-                {canRecordCare(item, can) && <AppButton onClick={() => care.record(item)}>{item.care?.done}</AppButton>}
-                {can(item.categoryId, 'manage') && (
-                  <AppButton color="medium" fill="outline" routerLink={paths.itemEdit(item.id)}>
-                    {common.actions.edit}
-                  </AppButton>
-                )}
-                {active && can(item.categoryId, 'use') && !moving && locations.some((l) => l.id !== item.locationId) && (
-                  <AppButton color="medium" fill="outline" onClick={() => setMoving(true)}>
-                    {copy.move}
-                  </AppButton>
-                )}
-                {active && can(item.categoryId, 'check') && (
-                  <AppButton color="danger" fill="outline" onClick={() => retire(item)}>
-                    {copy.retire}
-                  </AppButton>
-                )}
-              </div>
-              {moving && active && (
+              {failed && <ErrorText role="alert">{common.errors.saveFailed}</ErrorText>}
+              {tab === 'einstellungen' && (
+                <div className="ui-actionrow">
+                  {can(item.categoryId, 'manage') && (
+                    <AppButton color="medium" fill="outline" routerLink={paths.itemEdit(item.id)}>
+                      {common.actions.edit}
+                    </AppButton>
+                  )}
+                  {active && can(item.categoryId, 'use') && !moving && locations.some((l) => l.id !== item.locationId) && (
+                    <AppButton color="medium" fill="outline" onClick={() => setMoving(true)}>
+                      {copy.move}
+                    </AppButton>
+                  )}
+                  {active && can(item.categoryId, 'check') && (
+                    <AppButton color="danger" fill="outline" onClick={() => retire(item)}>
+                      {copy.retire}
+                    </AppButton>
+                  )}
+                </div>
+              )}
+              {tab === 'einstellungen' && moving && active && (
                 <section aria-label={copy.move}>
                   <List>
-                    <SelectField label={copy.moveTo} value={target} onChange={setTarget} required error={triedMove && !target ? requiredMessage : undefined}>
+                    <SelectField
+                      label={copy.moveTo}
+                      value={target}
+                      onChange={setTarget}
+                      required
+                      error={triedMove && !target ? requiredMessage : undefined}
+                    >
                       {locations
                         .filter((l) => l.id !== item.locationId)
                         .map((l) => (
@@ -145,35 +225,39 @@ export default function ItemPage() {
                   </div>
                 </section>
               )}
-              <List>
-                <ListHeader>{copy.duesHeader}</ListHeader>
-                {item.dues.map((d) => (
-                  <Row key={`${d.kind}-${d.checkTypeId}`}>
-                    <RowLabel>
-                      <h3>{d.label}</h3>
-                      <p>{d.date}</p>
-                    </RowLabel>
-                    <DueStateBadge state={d.state} />
-                  </Row>
-                ))}
-              </List>
-              <List>
-                <ListHeader>{copy.historyHeader}</ListHeader>
-                {history.map((h, index) => {
-                  // Moves are not corrected; uses and checks are.
-                  const correctable = holds('corrections') && h.kind !== 'move'
-                  return (
-                    <Row key={index} to={correctable ? paths.correction(item.id, h.kind, h.id) : undefined} detail={correctable}>
+              {tab === 'uebersicht' && (
+                <List>
+                  <ListHeader>{copy.duesHeader}</ListHeader>
+                  {item.dues.map((d) => (
+                    <Row key={`${d.kind}-${d.checkTypeId}`}>
                       <RowLabel>
-                        <h3>{h.title}</h3>
-                        <p>{h.detail}</p>
+                        <h3>{d.label}</h3>
+                        <p>{d.date}</p>
                       </RowLabel>
-                      <Note slot="end">{h.date}</Note>
+                      <DueStateBadge state={d.state} />
                     </Row>
-                  )
-                })}
-              </List>
-              {corrections.length > 0 && (
+                  ))}
+                </List>
+              )}
+              {tab === 'verlauf' && (
+                <List>
+                  <ListHeader>{copy.historyHeader}</ListHeader>
+                  {history.map((h, index) => {
+                    // Moves are not corrected; uses and checks are.
+                    const correctable = holds('corrections') && h.kind !== 'move'
+                    return (
+                      <Row key={index} to={correctable ? paths.correction(item.id, h.kind, h.id) : undefined} detail={correctable}>
+                        <RowLabel>
+                          <h3>{h.title}</h3>
+                          <p>{h.detail}</p>
+                        </RowLabel>
+                        <Note slot="end">{h.date}</Note>
+                      </Row>
+                    )
+                  })}
+                </List>
+              )}
+              {tab === 'verlauf' && corrections.length > 0 && (
                 <List>
                   <ListHeader>{copy.correctionsHeader}</ListHeader>
                   {corrections.map((c) => (
@@ -187,7 +271,7 @@ export default function ItemPage() {
                   ))}
                 </List>
               )}
-              {active && (
+              {tab === 'uebersicht' && active && (
                 // The two main actions, one above the other and equally prominent; the check in its own green, the use in the red of the app.
                 <ActionBar>
                   {can(item.categoryId, 'check') && (

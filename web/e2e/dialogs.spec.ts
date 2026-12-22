@@ -100,7 +100,7 @@ test.describe('verwaltung', () => {
     const name = `E2E Ausscheiden ${randomBytes(3).toString('hex')}`
     const id = await createItem(request, name)
     try {
-      await page.goto(`/material/geraete/${id}`)
+      await page.goto(`/material/geraete/${id}?ansicht=einstellungen`)
       await page.getByRole('button', { name: 'Ausscheiden' }).click()
       await expect(alert(page).getByText(`${name} ausscheiden?`)).toBeVisible()
 

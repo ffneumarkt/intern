@@ -1595,3 +1595,8 @@ p.settings-summary {
   font-size: 22px;
   font-weight: 700;
 }
+
+/* The tabs of an item page: Übersicht, Verlauf, Einstellungen. */
+.item-tabs {
+  margin-bottom: 12px;
+}

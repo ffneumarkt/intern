@@ -53,8 +53,23 @@ test.describe('as verwendung', () => {
       await expect(row.getByText(`Trocknet bis ${dayMonth(tomorrow.toISOString().slice(0, 10))}`)).toBeVisible()
       await expect(row.getByRole('button')).toHaveCount(0)
 
-      await page.goto(`/material/geraete/${id}`)
+      await page.goto(`/material/geraete/${id}?ansicht=verlauf`)
       await expect(page.getByText('Gewaschen', { exact: true })).toBeVisible()
+    } finally {
+      await removeItemWithHistory(request, id)
+    }
+  })
+
+  test('records a use as washed, so the mask dries at once', async ({ page, request }) => {
+    const name = `E2E Verwendet ${randomBytes(3).toString('hex')}`
+    const id = await usedMask(request, name, dayBefore(viennaToday()))
+    try {
+      await page.goto(`/material/verwendung?geraet=${id}`)
+      await expect(page.getByLabel('Umfang').locator('option:checked')).toHaveText('Verwendung + Gewaschen')
+      await page.getByRole('button', { name: 'Speichern' }).click()
+      await expect(page.getByRole('heading', { name: 'Bestand' })).toBeVisible()
+      await page.goto(`/material/geraete/${id}`)
+      await expect(page.getByText(/^Trocknet bis/)).toBeVisible()
     } finally {
       await removeItemWithHistory(request, id)
     }

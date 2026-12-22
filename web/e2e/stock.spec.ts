@@ -75,8 +75,9 @@ test.describe('as verwendung', () => {
       await expect(row).toHaveCount(0)
 
       await page.goto(`/material/geraete/${id}`)
-      await expect(page.getByText('Umgelagert: RLF → AS-Werkstatt')).toBeVisible()
       await expect(page.getByText('Standort: AS-Werkstatt')).toBeVisible()
+      await page.getByRole('tab', { name: 'Verlauf' }).click()
+      await expect(page.getByText('Umgelagert: RLF → AS-Werkstatt')).toBeVisible()
     } finally {
       await removeItemWithHistory(request, id)
     }

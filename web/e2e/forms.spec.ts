@@ -118,7 +118,7 @@ test.describe('as verwendung', () => {
       await page.getByRole('button', { name: 'Speichern' }).click()
       await expect(heading(page, 'Bestand')).toBeVisible()
 
-      await page.goto(`/material/geraete/${id}`)
+      await page.goto(`/material/geraete/${id}?ansicht=verlauf`)
       const entry = historyEntry(page, 'Übung')
       // A use puts the mask in the workshop (the server does it), and the history says so.
       await expect(entry).toContainText('Erfasst von E2E Gruppenführer · Standort: AS-Werkstatt · Atemschutzübung Halle')
@@ -145,6 +145,7 @@ test.describe('as pruefung', () => {
       await page.getByRole('button', { name: 'Speichern' }).click()
 
       await expect(heading(page, name)).toBeVisible()
+      await page.getByRole('tab', { name: 'Verlauf' }).click()
       const entry = historyEntry(page, '5-Jahres-Prüfung: Mangel')
       await expect(entry).toContainText('Prüfer · Bänderung porös')
       await expect(entry).toContainText(viennaToday())
@@ -172,7 +173,9 @@ test.describe('as verwaltung, creating', () => {
 
       await expect(heading(page, name)).toBeVisible()
       const id = new URL(page.url()).pathname.split('/').pop()
+      await page.getByRole('tab', { name: 'Einstellungen' }).last().click()
       await expect(page.getByText(`Seriennummer: ${serial}`)).toBeVisible()
+      await page.getByRole('tab', { name: 'Verlauf' }).click()
       await expect(historyEntry(page, 'Jahresprüfung: bestanden')).toContainText('2026-01-15')
 
       const saved = await request.get(`/api/collections/items/records/${id}`, {

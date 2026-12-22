@@ -1,24 +1,25 @@
 import { List } from '@/components/ui/list'
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { listCheckTypes, listItems, listLocations, recordCheck, type CheckInput } from '../api/material'
+import { listCheckTypes, listHistory, listItems, listLocations, recordCheck, type CheckInput } from '../api/material'
 import { Field, SelectField, TextAreaField } from '../components/Field'
 import Loaded from '../components/Loaded'
 import Measurements, { type Readings } from '../components/Measurements'
 import { showFirstInvalid } from '../components/required'
 import Page from '../components/Page'
+import { useDialogs } from '../components/useDialogs'
 import { useGoBack } from '../components/useGoBack'
 import { content } from '../content'
-import { leakReadingProblem, measurementsPass } from '../material/measurements'
+import { latestOpening, leakReadingProblem, measurementsPass } from '../material/measurements'
 import { paths } from '../routes'
 import { futureDateMessage, isFuture, today } from '../today'
 import { useBusy } from '../useBusy'
 import { useResource } from '../useResource'
 import { ActionBar, BlockButton, ErrorText, Hint } from '../components/ui'
 
-const load = async () => {
-  const [items, checkTypes, locations] = await Promise.all([listItems(), listCheckTypes(), listLocations()])
-  return { items, checkTypes, locations }
+const load = async (itemId: string) => {
+  const [items, checkTypes, locations, history] = await Promise.all([listItems(), listCheckTypes(), listLocations(), listHistory(itemId)])
+  return { items, checkTypes, locations, openingDefault: latestOpening(history) }
 }
 
 export default function RecordCheckPage() {
@@ -27,7 +28,7 @@ export default function RecordCheckPage() {
   const goBack = useGoBack(paths.materialDue)
   // Opened from a row of the due list: back and saving return there (with its filter), not to the item page.
   const fromList = new URLSearchParams(useLocation().search).get('von') === 'liste'
-  const resource = useResource(load)
+  const resource = useResource(() => load(itemId))
   const [selectedType, setSelectedType] = useState('')
   const [date, setDate] = useState(today)
   const [result, setResult] = useState<CheckInput['result']>('passed')
@@ -36,14 +37,14 @@ export default function RecordCheckPage() {
   const [resultPicked, setResultPicked] = useState(false)
   // The truck picked after a passed check; null means the default location.
   const [locationId, setLocationId] = useState<string | null>(null)
-  const [readings, setReadings] = useState<Readings>({ start: null, end: null, opening: null })
+  const [readings, setReadings] = useState<Readings>({ start: null, end: null, opening: null, touched: false })
   // A new key starts the readings (fields, countdown) over.
   const [readingsKey, setReadingsKey] = useState(0)
   // Set by a Speichern with readings missing: only then do the empty ones show their error.
   const [triedSave, setTriedSave] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { busy, once } = useBusy()
-
+  const { confirm } = useDialogs()
 
   const copy = content.material.recordCheck
   const results = content.material.checkResults
@@ -52,7 +53,7 @@ export default function RecordCheckPage() {
   return (
     <Page title={copy.title} back={fromList ? paths.materialDue : paths.item(itemId)}>
       <Loaded resource={resource}>
-        {({ items, checkTypes, locations }) => {
+        {({ items, checkTypes, locations, openingDefault }) => {
           const item = items.find((i) => i.id === itemId)
           const types = checkTypes.filter((t) => t.categoryId === item?.categoryId)
           const checkTypeId = selectedType || (types.find((t) => t.isDefault) ?? types[0])?.id || ''
@@ -82,6 +83,8 @@ export default function RecordCheckPage() {
               return
             }
             setError(null)
+            // The defaults look like a passed check, so saving them without a change is asked first.
+            if (measured && !readings.touched && !(await confirm({ message: copy.unchangedConfirm, confirmText: copy.unchangedConfirmButton }))) return
             try {
               await recordCheck(itemId, {
                 checkTypeId,
@@ -121,7 +124,7 @@ export default function RecordCheckPage() {
                 </SelectField>
                 <Field label={copy.dateLabel} type="date" max={today()} value={date} onChange={setDate} />
               </List>
-              {measured && <Measurements key={`${checkTypeId}:${readingsKey}`} onChange={setReadings} showErrors={triedSave} />}
+              {measured && <Measurements key={`${checkTypeId}:${readingsKey}`} openingDefault={openingDefault} onChange={setReadings} showErrors={triedSave} />}
               <List>
                 <SelectField
                   label={copy.resultLabel}

@@ -4,7 +4,7 @@ import type { DueState } from '../components/DueStateBadge'
 import { pb } from './client'
 import { today } from '../today'
 import { place } from '../material/locations'
-import { measurementDetail } from '../material/measurements'
+import { checkReadings, measurementDetail, type CheckReadings } from '../material/measurements'
 import { BarcodeTakenError, CheckTypeInUseError, ItemHasHistoryError, ItemPartlySavedError, LocationInUseError, LocationNameTakenError } from './errors'
 
 export interface Category {
@@ -102,7 +102,7 @@ export interface HistoryEntry {
   detail: string
   // What a correction can change.
   use?: { kind: UseInput['kind']; recordedByName: string; note: string }
-  check?: { result: CheckInput['result']; note: string }
+  check?: { result: CheckInput['result']; note: string; readings?: CheckReadings }
 }
 
 interface DueResponse {
@@ -247,7 +247,11 @@ export async function listHistory(itemId: string): Promise<HistoryEntry[]> {
     })),
     ...checks.map((c) => ({
       id: c.id,
-      check: { result: c.result as CheckInput['result'], note: c.note ?? '' },
+      check: {
+        result: c.result as CheckInput['result'],
+        note: c.note ?? '',
+        readings: checkReadings(c.leak_start_mbar, c.leak_end_mbar, c.opening_pressure_mbar),
+      },
       itemId,
       created: c.created,
       date: calendarDate(c.date),
@@ -336,9 +340,9 @@ export async function moveItem(itemId: string, toLocationId: string): Promise<vo
   await pb.collection('moves').create({ item: itemId, to_location: toLocationId, moved_by: pb.authStore.record?.id })
 }
 
-// Records an action step of the item's care as done today, in the user's own name.
-export async function recordCare(itemId: string, stepId: string): Promise<void> {
-  await pb.collection('care').create({ item: itemId, step: stepId, date: today(), done_by: pb.authStore.record?.id })
+// Records an action step of the item's care as done on a day, in the user's own name.
+export async function recordCare(itemId: string, stepId: string, date: string = today()): Promise<void> {
+  await pb.collection('care').create({ item: itemId, step: stepId, date, done_by: pb.authStore.record?.id })
 }
 
 export async function retireItem(itemId: string): Promise<void> {

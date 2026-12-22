@@ -152,7 +152,7 @@ describe('due list', () => {
       renderAt(paths.materialDue, 'check')
       await screen.findByRole('region', { name: 'Fällige Geräte' })
       fireEvent.click(ionItem('Maske 02')!)
-      expect(await screen.findByText('Status: Aktiv')).toBeInTheDocument()
+      expect(await screen.findByText('Fälligkeiten')).toBeInTheDocument()
     })
   })
 
@@ -289,7 +289,41 @@ describe('item', () => {
   it('shows dues and history', async () => {
     renderAt(paths.item('m01'), 'use')
     expect(await screen.findByText('Lebensdauer')).toBeInTheDocument()
+    fireEvent.click(ionSegmentButton('Verlauf')!)
     expect(await screen.findByText('Maskenprüfung: bestanden')).toBeInTheDocument()
+  })
+
+  describe('tabs', () => {
+    it('shows what is needed daily on Übersicht and keeps the rest out of the way', async () => {
+      renderAt(paths.item('m01'), 'manage')
+      expect(await screen.findByText('Lebensdauer')).toBeInTheDocument()
+      expect(ionSegmentButton('Übersicht')).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByText('Standort: AS-Werkstatt')).toBeInTheDocument()
+      expect(button('Verwendung erfassen')).toBeInTheDocument()
+      expect(button('Prüfung erfassen')).toBeInTheDocument()
+      expect(screen.queryByText('Maskenprüfung: bestanden')).not.toBeInTheDocument()
+      expect(screen.queryByText('Seriennummer: DR-4711-01')).not.toBeInTheDocument()
+      expect(button('Bearbeiten')).not.toBeInTheDocument()
+      expect(button('Ausscheiden')).not.toBeInTheDocument()
+      expect(button('Umlagern')).not.toBeInTheDocument()
+    })
+
+    it('holds the facts and the rare actions under Einstellungen', async () => {
+      renderAt(paths.item('m01'), 'manage')
+      fireEvent.click(await findIon(() => ionSegmentButton('Einstellungen')))
+      expect(await screen.findByText('Seriennummer: DR-4711-01')).toBeInTheDocument()
+      expect(screen.getByText('Code: M-001')).toBeInTheDocument()
+      for (const name of ['Bearbeiten', 'Umlagern', 'Ausscheiden']) expect(button(name)).toBeInTheDocument()
+      expect(screen.queryByText('Lebensdauer')).not.toBeInTheDocument()
+      expect(button('Verwendung erfassen')).not.toBeInTheDocument()
+    })
+
+    it('opens a tab from the address, so coming back keeps it', async () => {
+      renderAt(`${paths.item('m01')}?ansicht=verlauf`, 'use')
+      expect(await screen.findByText('Maskenprüfung: bestanden')).toBeInTheDocument()
+      expect(ionSegmentButton('Verlauf')).toHaveAttribute('aria-selected', 'true')
+      expect(screen.queryByText('Lebensdauer')).not.toBeInTheDocument()
+    })
   })
 
   it('recovers its actions after permissions failed to load at start', async () => {
@@ -331,12 +365,13 @@ describe('item actions follow level', () => {
   it('check', async () => {
     renderAt(paths.item('m01'), 'check')
     expect(await findIon(() => ionButton('Prüfung erfassen'))).toBeInTheDocument()
-    expect(button('Ausscheiden')).toBeInTheDocument()
+    fireEvent.click(ionSegmentButton('Einstellungen')!)
+    expect(await findIon(() => ionButton('Ausscheiden'))).toBeInTheDocument()
     expect(button('Bearbeiten')).not.toBeInTheDocument()
   })
 
   it('manage', async () => {
-    renderAt(paths.item('m01'), 'manage')
+    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'manage')
     expect(await findIon(() => ionButton('Bearbeiten'))).toBeInTheDocument()
     expect(button('Etikett drucken')).not.toBeInTheDocument()
   })
@@ -375,8 +410,8 @@ describe('the two main actions of an item', () => {
   })
 
   it('leave the row of smaller actions to Bearbeiten and Ausscheiden', async () => {
-    renderAt(paths.item('m01'), 'check')
-    await findIon(() => ionButton('Verwendung erfassen'))
+    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'check')
+    await findIon(() => ionButton('Ausscheiden'))
     const row = document.querySelector('.ui-actionrow')!
     expect(row.textContent).not.toContain('Prüfung erfassen')
     expect(row.textContent).toContain('Ausscheiden')
@@ -405,7 +440,7 @@ describe('the two main actions of an item', () => {
 
   it('are gone for an item that was retired', async () => {
     renderAt(paths.item('m06'), 'manage')
-    await screen.findByText('Status: Ausgeschieden')
+    await screen.findByText('Fälligkeiten')
     expect(bar()).toBeNull()
     expect(button('Prüfung erfassen')).toBeNull()
   })
@@ -606,17 +641,82 @@ describe('recording a check with measurements', () => {
   it('shows both tests with their printed criteria, the start pressure prefilled', async () => {
     await open()
     expect(screen.getByText('Dichtprüfung')).toBeInTheDocument()
-    expect(screen.getByText(/−10 mbar → höchstens 1 mbar in 60 s/)).toBeInTheDocument()
+    expect(screen.getByText(/max. 1 mbar in 60 s/)).toBeInTheDocument()
     expect(screen.getByText('Öffnungsdruck Ausatemventil')).toBeInTheDocument()
-    expect(screen.getByText(/4,2–6,0 mbar bei 10 l\/min/)).toBeInTheDocument()
+    expect(screen.getByText(/4,2–6,0 mbar/)).toBeInTheDocument()
     expect(field('Startdruck (mbar)')).toHaveValue('-10')
+    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-10')
+    expect(field('Öffnungsdruck (mbar)')).toHaveValue('5')
+  })
+
+  const step = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+  it('changes each value in steps of 0,5 and 0,1', async () => {
+    await open()
+    step('Druck nach 60 s +0,5')
+    step('Druck nach 60 s +0,1')
+    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-9,4')
+    step('Startdruck −0,5')
+    step('Startdruck −0,1')
+    expect(field('Startdruck (mbar)')).toHaveValue('-10,6')
+    step('Öffnungsdruck +0,1')
+    step('Öffnungsdruck +0,1')
+    step('Öffnungsdruck +0,1')
+    expect(field('Öffnungsdruck (mbar)')).toHaveValue('5,3')
+  })
+
+  it('cannot step from something that is not a number', async () => {
+    await open()
+    typeInto(field('Öffnungsdruck (mbar)'), 'x')
+    expect(screen.getByRole('button', { name: 'Öffnungsdruck +0,1' })).toBeDisabled()
+  })
+
+  it('lets the pressure after 60 s follow the start until it is changed', async () => {
+    await open()
+    step('Startdruck +0,5')
+    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-9,5')
+    step('Druck nach 60 s +0,1')
+    step('Startdruck −0,5')
+    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-9,4')
+  })
+
+  it('starts the opening pressure at the latest check that has one', async () => {
+    const reading = (id: string, date: string, opening?: number) => ({
+      id, itemId: 'm01', date, kind: 'check' as const, title: 'Maskenprüfung', detail: '',
+      check: { result: 'passed' as const, note: '', readings: opening ? { start: -10, end: -9, opening } : undefined },
+    })
+    data.history = [reading('c3', '2026-10-02'), reading('c2', '2026-05-02', 4.6), reading('c1', '2025-05-02', 5.8)]
+    await open()
+    expect(field('Öffnungsdruck (mbar)')).toHaveValue('4,6')
+  })
+
+  it('asks before it saves values nobody changed', async () => {
+    await open()
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await screen.findByText('Werte unverändert übernehmen?')).toBeInTheDocument()
+    fireEvent.click(await findIon(() => alertButton('Abbrechen')))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(calls.checks).toEqual([])
+
+    fireEvent.click(ionButton('Speichern')!)
+    fireEvent.click(await findIon(() => alertButton('Übernehmen')))
+    await waitFor(() => expect(calls.checks).toHaveLength(1))
+    expect(calls.checks[0].input).toMatchObject({ result: 'passed', leakStartMbar: -10, leakEndMbar: -10, openingPressureMbar: 5 })
+  })
+
+  it('does not ask once a value was changed', async () => {
+    await open()
+    step('Druck nach 60 s +0,1')
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(calls.checks).toHaveLength(1))
+    expect(screen.queryByText('Werte unverändert übernehmen?')).toBeNull()
   })
 
   it('sets the criteria and verdicts as rows, so they follow the list padding like the header and fields', async () => {
     await open()
     const items = [
-      screen.getByText(/−10 mbar → höchstens 1 mbar in 60 s/),
-      screen.getByText(/4,2–6,0 mbar bei 10 l\/min/),
+      screen.getByText(/max. 1 mbar in 60 s/),
+      screen.getByText(/4,2–6,0 mbar/),
     ].map((el) => el.closest('[data-slot="row"]'))
     expect(items.every(Boolean)).toBe(true)
     enter('-10', '-9,5', '5,1')
@@ -735,6 +835,7 @@ describe('recording a check with measurements', () => {
     await open()
     enter('-10', '-9', '5,1')
     fireEvent.click(ionButton('Speichern')!)
+    fireEvent.click(await findIon(() => ionSegmentButton('Verlauf')))
     expect(await screen.findByText(/Dichtheit -10 → -9 mbar \(Verlust 1\), Öffnungsdruck 5,1 mbar/)).toBeInTheDocument()
   })
 
@@ -835,6 +936,7 @@ describe('recording a check', () => {
     choose(ionSelect('Ergebnis')!, 'defect')
     typeInto(screen.getByLabelText('Notiz'), 'Riss')
     fireEvent.click(ionButton('Speichern')!)
+    fireEvent.click(await findIon(() => ionSegmentButton('Verlauf')))
     expect(await screen.findByText('5-Jahres-Prüfung: Mangel')).toBeInTheDocument()
     expect(calls.checks).toEqual([
       { itemId: 'm01', input: { checkTypeId: 'fuenfjahr', date: '2026-10-20', result: 'defect', note: 'Riss' } },
@@ -881,7 +983,7 @@ describe('retiring', () => {
   })
 
   it('retires after confirmation', async () => {
-    renderAt(paths.item('m01'), 'check')
+    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'check')
     fireEvent.click(await findIon(() => ionButton('Ausscheiden')))
     expect(await screen.findByText('Maske 01 ausscheiden?')).toBeInTheDocument()
     fireEvent.click(await findIon(() => alertButton('Ausscheiden')))
@@ -889,7 +991,7 @@ describe('retiring', () => {
   })
 
   it('does nothing when dismissed', async () => {
-    renderAt(paths.item('m01'), 'check')
+    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'check')
     fireEvent.click(await findIon(() => ionButton('Ausscheiden')))
     fireEvent.click(await findIon(() => alertButton('Abbrechen')))
     await waitFor(() => expect(document.querySelector('[role="alertdialog"]')).not.toBeInTheDocument())
@@ -897,7 +999,7 @@ describe('retiring', () => {
   })
 
   it('offers nothing on an item already retired', async () => {
-    renderAt(paths.item('m06'), 'manage')
+    renderAt(`${paths.item('m06')}?ansicht=einstellungen`, 'manage')
     await findIon(() => ionButton('Bearbeiten'))
     expect(button('Ausscheiden')).not.toBeInTheDocument()
     expect(button('Prüfung erfassen')).not.toBeInTheDocument()
@@ -1021,6 +1123,7 @@ describe('required fields', () => {
 
     it('marks every empty reading when Speichern is pressed, keeps the filled one clean and saves nothing', async () => {
       await open()
+      for (const label of readings.slice(1)) set(label, '')
       fireEvent.click(ionButton('Speichern')!)
       expect(await screen.findByText('Bitte alle Messwerte eintragen.')).toBeInTheDocument()
       // The start pressure has its default value of -10.
@@ -1043,6 +1146,7 @@ describe('required fields', () => {
     it('shows no errors before Speichern, and takes each away as it is filled in', async () => {
       await open()
       for (const label of readings) expect(field(label)).not.toHaveAttribute('aria-invalid')
+      for (const label of readings.slice(1)) set(label, '')
       fireEvent.click(ionButton('Speichern')!)
       await waitFor(() => expect(field('Öffnungsdruck (mbar)')).toHaveAttribute('aria-invalid', 'true'))
       set('Öffnungsdruck (mbar)', '5,1')
@@ -1122,7 +1226,9 @@ describe('locations in the forms', () => {
       await waitFor(() => expect(calls.checks).toHaveLength(1))
       expect(calls.checks[0].input.locationId).toBe('rlf')
       // On the item page, as a fact and in the new history entry.
-      expect(await screen.findAllByText('Standort: RLF')).toHaveLength(2)
+      expect(await screen.findByText('Standort: RLF')).toBeInTheDocument()
+      fireEvent.click(ionSegmentButton('Verlauf')!)
+      expect(await screen.findByText('Standort: RLF')).toBeInTheDocument()
     })
 
     it('saves the workshop when nothing else is picked', async () => {
@@ -1324,7 +1430,7 @@ describe('manage', () => {
   })
 
   it('edits an item from its page', async () => {
-    renderAt(paths.item('m01'), 'manage')
+    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'manage')
     fireEvent.click(await findIon(() => ionButton('Bearbeiten')))
     const name = await screen.findByLabelText('Bezeichnung')
     expect(name).toHaveValue('Maske 01')
@@ -2262,7 +2368,7 @@ describe('moves in the history', () => {
   it('shows a move without a correction link', async () => {
     data.history.unshift({ id: 'move1', itemId: 'm01', date: '2026-10-22', kind: 'move', title: 'Umgelagert: RLF → AS-Werkstatt', detail: 'Hans' })
     signInAs('manage', undefined, ['corrections'])
-    render(<App initialPath={paths.item('m01')} />)
+    render(<App initialPath={`${paths.item('m01')}?ansicht=verlauf`} />)
     const title = await screen.findByText('Umgelagert: RLF → AS-Werkstatt')
     expect(title.closest('a')).toBeNull()
     expect(screen.getByText('Einsatz').closest('a')).not.toBeNull()
@@ -2280,6 +2386,18 @@ describe('material views', () => {
     renderAt(paths.dueList, 'use')
     expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
     expect(ionSegmentButton('Bestand')).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('offers no Zeitplan to a member who only records uses', async () => {
+    renderAt(paths.materialStock, 'use')
+    await findIon(() => ionButton('Verwendung erfassen'))
+    expect(ionSegmentButton('Fällig')).not.toBeNull()
+    expect(ionSegmentButton('Zeitplan')).toBeNull()
+  })
+
+  it('sends such a member from the address of Zeitplan to Bestand', async () => {
+    renderAt(paths.materialTimeline, 'use')
+    expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
   })
 
   it('forwards an old notification link to Fällig with its filter', async () => {
@@ -2560,7 +2678,7 @@ describe('vehicle stock', () => {
 
 describe('moving an item from its page', () => {
   it('moves the item to another location after asking', async () => {
-    renderAt(paths.item('m01'), 'use')
+    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'use')
     fireEvent.click(await findIon(() => ionButton('Umlagern')))
     const target = await findIon(() => ionSelect('Nach'))
     expect([...target.querySelectorAll('option')].filter((o) => o.value).map((o) => o.textContent)).toEqual(['LAST', 'RLF'])
@@ -2570,11 +2688,12 @@ describe('moving an item from its page', () => {
     fireEvent.click(alertButton('Verschieben')!)
     await waitFor(() => expect(calls.moves).toEqual([{ itemId: 'm01', toLocationId: 'rlf' }]))
     expect(await screen.findByText('Standort: RLF')).toBeInTheDocument()
-    expect(screen.getByText('Umgelagert: AS-Werkstatt → RLF')).toBeInTheDocument()
+    fireEvent.click(ionSegmentButton('Verlauf')!)
+    expect(await screen.findByText('Umgelagert: AS-Werkstatt → RLF')).toBeInTheDocument()
   })
 
   it('asks for a location before moving', async () => {
-    renderAt(paths.item('m01'), 'use')
+    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'use')
     fireEvent.click(await findIon(() => ionButton('Umlagern')))
     fireEvent.click(await findIon(() => ionButton('Verschieben')))
     expect(await screen.findByText('Bitte ausfüllen.')).toBeInTheDocument()
@@ -2590,7 +2709,7 @@ describe('moving an item from its page', () => {
 
   it('announces a failed move', async () => {
     failing.move = true
-    renderAt(paths.item('m01'), 'use')
+    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'use')
     fireEvent.click(await findIon(() => ionButton('Umlagern')))
     choose(await findIon(() => ionSelect('Nach')), 'rlf')
     fireEvent.click(ionButton('Verschieben')!)
@@ -2672,22 +2791,64 @@ describe('care steps', () => {
     await waitFor(() => expect(ionSegmentButton('Fällig')).toHaveAttribute('data-count', '5'))
   })
 
-  it('records an open action from the item page', async () => {
+  it('does not offer the open action on the item page', async () => {
     setUp()
     renderAt(paths.item('m03'), 'use')
     expect(await screen.findByText('Zu waschen')).toBeInTheDocument()
-    fireEvent.click(await findIon(() => ionButton('Gewaschen')))
-    fireEvent.click(await findIon(() => alertButton('Gewaschen')))
-    await waitFor(() => expect(calls.care).toEqual([{ itemId: 'm03', stepId: 'waschen' }]))
+    expect(ionButton('Gewaschen')).toBeNull()
   })
 
   it('says when recording fails', async () => {
     setUp()
     failing.care = true
-    renderAt(paths.item('m03'), 'use')
-    fireEvent.click(await findIon(() => ionButton('Gewaschen')))
+    renderAt(paths.materialDue, 'use')
+    await group()
+    fireEvent.click(within(rowOf('Maske 03')).getByRole('button', { name: 'Gewaschen' }))
     fireEvent.click(await findIon(() => alertButton('Gewaschen')))
     expect(await screen.findByRole('alert')).toHaveTextContent('Speichern fehlgeschlagen.')
+  })
+
+  it('records a use as washed by default, on the date of the use', async () => {
+    setUp()
+    renderAt(paths.recordUseFor('m01'), 'use')
+    expect(selectedText(await findIon(() => ionSelect('Umfang')))).toBe('Verwendung + Gewaschen')
+    typeInto(screen.getByLabelText('Datum'), '2026-10-20')
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(calls.care).toEqual([{ itemId: 'm01', stepId: 'waschen', date: '2026-10-20' }]))
+    expect(calls.uses.map((u) => [u.itemId, u.input.date])).toEqual([['m01', '2026-10-20']])
+  })
+
+  it('records only the use when chosen, so the mask is left to wash', async () => {
+    setUp()
+    renderAt(paths.recordUseFor('m01'), 'use')
+    choose(await findIon(() => ionSelect('Umfang')), 'useOnly')
+    fireEvent.click(ionButton('Speichern')!)
+    await screen.findByRole('heading', { name: 'Bestand' })
+    expect(calls.uses).toHaveLength(1)
+    expect(calls.care).toEqual([])
+  })
+
+  it('does not ask in a category without a first action', async () => {
+    setUp()
+    renderAt(paths.recordUseFor('l02'), 'use')
+    await findIon(() => ionSelect('Art'))
+    expect(ionSelect('Umfang')).toBeNull()
+    fireEvent.click(ionButton('Speichern')!)
+    await screen.findByRole('heading', { name: 'Bestand' })
+    expect(calls.uses).toHaveLength(1)
+    expect(calls.care).toEqual([])
+  })
+
+  it('does not record the use twice when only the washing failed', async () => {
+    setUp()
+    failing.care = true
+    renderAt(paths.recordUseFor('m01'), 'use')
+    fireEvent.click(await findIon(() => ionButton('Speichern')))
+    expect(await screen.findByText('Speichern fehlgeschlagen.')).toBeInTheDocument()
+    failing.care = false
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(calls.care).toHaveLength(1))
+    expect(calls.uses).toHaveLength(1)
   })
 
   it('shows a wait on its end date in Zeitplan', async () => {

@@ -2,7 +2,7 @@ import { List, Row, RowLabel } from '@/components/ui/list'
 import { CircleX } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { listItems, recordUse, type Item, type UseInput } from '../api/material'
+import { listCategories, listItems, recordCare, recordUse, type CareStep, type Category, type Item, type UseInput } from '../api/material'
 import AssignCode from '../components/AssignCode'
 import { Field, SelectField, TextAreaField } from '../components/Field'
 import Loaded from '../components/Loaded'
@@ -36,10 +36,21 @@ function rememberRecordedBy(userId: string | undefined, name: string) {
   }
 }
 
+// The action a category starts its care with, such as washing: it can be recorded together with the use.
+function firstAction(categories: Category[], item: Item): CareStep | undefined {
+  const step = categories.find((c) => c.id === item.categoryId)?.careSteps?.[0]
+  return step?.kind === 'action' ? step : undefined
+}
+
+async function loadForm() {
+  const [items, categories] = await Promise.all([listItems(), listCategories()])
+  return { items, categories }
+}
+
 export default function RecordUsePage() {
   const { canAnywhere, user } = useSession()
   const navigate = useNavigate()
-  const resource = useResource(listItems)
+  const resource = useResource(loadForm)
   const [scanned, setScanned] = useState<Item[]>([])
   const [code, setCode] = useState('')
   const [unknown, setUnknown] = useState<string | null>(null)
@@ -51,10 +62,13 @@ export default function RecordUsePage() {
   const [typedRecordedBy, setRecordedBy] = useState<string | null>(null)
   const recordedBy = typedRecordedBy ?? readRecordedBy(user?.id) ?? user?.name ?? ''
   const [note, setNote] = useState('')
+  const [scope, setScope] = useState<'withCare' | 'useOnly'>('withCare')
+  // Items whose use is saved but whose care step is not: a retry must not record the use again.
+  const [usedIds, setUsedIds] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const { busy, once } = useBusy()
   const preselectedId = new URLSearchParams(useLocation().search).get('geraet')
-  const items = resource.data
+  const items = resource.data?.items
   const preselected = items?.find((i) => i.id === preselectedId)
   // Decided while rendering: a scan step shown even once would already ask for the camera.
   const step = chosenStep ?? (preselected ? 'form' : 'scan')
@@ -96,7 +110,7 @@ export default function RecordUsePage() {
   const useKinds = content.material.useKinds
 
   // Saved items leave the list one by one, so a retry after a failure writes only the rest.
-  const save = async () => {
+  const save = async (categories: Category[]) => {
     if (isFuture(date)) {
       setError(futureDateMessage)
       return
@@ -106,7 +120,12 @@ export default function RecordUsePage() {
     let remaining = scanned
     try {
       for (const item of scanned) {
-        await recordUse(item.id, { date, kind, recordedByName: recordedBy, note })
+        if (!usedIds.includes(item.id)) {
+          await recordUse(item.id, { date, kind, recordedByName: recordedBy, note })
+          setUsedIds((ids) => [...ids, item.id])
+        }
+        const step = firstAction(categories, item)
+        if (step && scope === 'withCare') await recordCare(item.id, step.id, date)
         remaining = remaining.filter((i) => i.id !== item.id)
         setScanned(remaining)
       }
@@ -120,8 +139,9 @@ export default function RecordUsePage() {
   return (
     <Page title={copy.title} back={paths.dueList}>
       <Loaded resource={resource}>
-        {(items) =>
-          step === 'scan' ? (
+        {({ items, categories }) => {
+          const careTexts = [...new Set(scanned.map((i) => firstAction(categories, i)?.done).filter(Boolean))]
+          return step === 'scan' ? (
             <>
               <Card>
                 {/* The field stays above the camera preview: on iOS, Ionic's input shim swaps in a cloned input
@@ -175,18 +195,24 @@ export default function RecordUsePage() {
                   <option value="exercise">{useKinds.exercise}</option>
                   <option value="other">{useKinds.other}</option>
                 </SelectField>
+                {careTexts.length > 0 && (
+                  <SelectField label={copy.scopeLabel} value={scope} onChange={(value) => setScope(value as typeof scope)}>
+                    <option value="withCare">{format(copy.scopeWithCare, { done: careTexts.join(', ') })}</option>
+                    <option value="useOnly">{copy.scopeUseOnly}</option>
+                  </SelectField>
+                )}
                 <Field label={copy.recordedByLabel} value={recordedBy} onChange={setRecordedBy} />
                 <TextAreaField label={copy.noteLabel} value={note} onChange={setNote} />
               </List>
               {error && <ErrorText>{error}</ErrorText>}
               <ActionBar>
-                <BlockButton disabled={busy} onClick={() => once(save)}>
+                <BlockButton disabled={busy} onClick={() => once(() => save(categories))}>
                   {common.actions.save}
                 </BlockButton>
               </ActionBar>
             </>
           )
-        }
+        }}
       </Loaded>
     </Page>
   )

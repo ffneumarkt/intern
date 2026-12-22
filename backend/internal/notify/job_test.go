@@ -717,8 +717,8 @@ func TestRunWaitsForCareBeforeTheCheck(t *testing.T) {
 
 	e.job.Run(at("2026-06-11 15:00"))
 	m := e.wantMessages(e.w.Check, 1)
-	if m[0].Body != "A: 1 heute fällig" {
-		t.Errorf("body %q", m[0].Body)
+	if m[0].Title != "Trocknen beendet" || m[0].Body != "A: 1 zu prüfen" {
+		t.Errorf("message %q: %q", m[0].Title, m[0].Body)
 	}
 	e.wantLog(e.w.Check, "check:"+e.w.CheckTypeA.Id, "2026-06-11", "0", "2026-06-11")
 }

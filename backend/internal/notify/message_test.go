@@ -27,6 +27,9 @@ func TestBuildMessage(t *testing.T) {
 
 func TestBuildMessageTitleFollowsWhatFired(t *testing.T) {
 	check := func(s due.State) due.Due { return due.Due{Kind: due.KindCheck, State: s} }
+	ready := func(after string, s due.State) due.Due {
+		return due.Due{Kind: due.KindCheck, State: s, ReadyAfter: after}
+	}
 	endOfLife := due.Due{Kind: due.KindEndOfLife, State: due.StateOverdue}
 	defect := due.Due{Kind: due.KindDefect, State: due.StateOverdue}
 	item := func(fired ...due.Due) MessageItem { return MessageItem{ID: "a", Category: "X", Fired: fired} }
@@ -39,6 +42,10 @@ func TestBuildMessageTitleFollowsWhatFired(t *testing.T) {
 		{"check coming up", []MessageItem{item(check(due.StateDueSoon))}, "Prüfung fällig"},
 		{"check due today", []MessageItem{item(check(due.StateDueToday))}, "Prüfung fällig"},
 		{"one check overdue", []MessageItem{item(check(due.StateDueSoon)), item(check(due.StateOverdue))}, "Prüfung überfällig"},
+		{"dried", []MessageItem{item(ready("Trocknet", due.StateDueToday))}, "Trocknen beendet"},
+		{"ready after another step", []MessageItem{item(ready("Zu waschen", due.StateDueToday))}, "Bereit zur Prüfung"},
+		{"dried and another check due", []MessageItem{item(ready("Trocknet", due.StateDueToday)), item(check(due.StateDueToday))}, "Prüfung fällig"},
+		{"dried a week ago", []MessageItem{item(ready("Trocknet", due.StateOverdue))}, "Prüfung überfällig"},
 		{"end of life", []MessageItem{item(endOfLife)}, "Ausscheiden fällig"},
 		{"defect", []MessageItem{item(defect)}, "Defekt offen"},
 		{"kinds mixed across items", []MessageItem{item(check(due.StateOverdue)), item(defect)}, "Material fällig"},
@@ -73,9 +80,9 @@ func TestBuildMessageURLLimit(t *testing.T) {
 	}
 }
 
-func TestBuildMessageCountsToCheckAsDueToday(t *testing.T) {
+func TestBuildMessageCountsToCheckOnItsOwn(t *testing.T) {
 	m := BuildMessage([]MessageItem{{ID: "a", Category: "Masken", State: due.StateToCheck}})
-	if want := "Masken: 1 heute fällig"; m.Body != want {
+	if want := "Masken: 1 zu prüfen"; m.Body != want {
 		t.Errorf("body %q, want %q", m.Body, want)
 	}
 }

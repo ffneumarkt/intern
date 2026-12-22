@@ -98,12 +98,15 @@ The API's item state (`state` in the material route, `dueState` in the web app) 
 - Fällig: a group "Nach Verwendung" comes first. It lists the open actions with a button labelled with the step's
   `done` text ("Gewaschen", confirmed with `useDialogs` and recorded for today), zu prüfen with the existing Prüfen
   action, and the waits as information without a button.
-- Item page: the state, and the same button for an open action.
+- Item page: the state, without a button.
+- Verwendung erfassen: when a category's first step is an action, „Umfang“ offers „Verwendung + {done}“ (default,
+  records the step on the date of the use) or „Nur Verwendung“ (the item goes to the open action).
 - Zeitplan: a wait shows on its `until` date.
 
 ## Notifications
 
-`toCheck` notifies like a check that is due today (from the day it is ready). `care` and `waiting` do not notify.
+`toCheck` notifies like a check that is due today (from the day it is ready), titled „Trocknen beendet“ after a
+„Trocknet“ step and „Bereit zur Prüfung“ otherwise, and counted as „zu prüfen“. `care` and `waiting` do not notify.
 Everything else is unchanged.
 
 ## API document

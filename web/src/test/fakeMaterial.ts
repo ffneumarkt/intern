@@ -2,7 +2,7 @@
 import { BarcodeTakenError, CheckTypeInUseError, ItemHasHistoryError, ItemPartlySavedError, LocationInUseError, LocationNameTakenError } from '../api/errors'
 import type { CheckInput, CheckTypeInput, ItemInput, StockGoalInput, UseInput } from '../api/material'
 import { place } from '../material/locations'
-import { measurementDetail } from '../material/measurements'
+import { checkReadings, measurementDetail } from '../material/measurements'
 import { freshData } from './fixtures'
 
 export type * from '../api/material'
@@ -36,7 +36,7 @@ export const calls = {
   updatedCheckTypes: [] as { id: string; input: Omit<CheckTypeInput, 'categoryId'> }[],
   savedStockGoals: [] as { categoryId: string; goals: StockGoalInput[] }[],
   moves: [] as { itemId: string; toLocationId: string }[],
-  care: [] as { itemId: string; stepId: string }[],
+  care: [] as { itemId: string; stepId: string; date?: string }[],
 }
 
 export function resetMaterial() {
@@ -133,7 +133,11 @@ export async function recordCheck(itemId: string, input: CheckInput) {
   const where = data.locations.find((l) => l.id === (input.locationId ?? data.items.find((i) => i.id === itemId)?.locationId))
   data.history.unshift({
     id: `check${data.history.length + 100}`,
-    check: { result: input.result, note: input.note ?? '' },
+    check: {
+      result: input.result,
+      note: input.note ?? '',
+      readings: checkReadings(input.leakStartMbar, input.leakEndMbar, input.openingPressureMbar),
+    },
     itemId,
     date: input.date,
     kind: 'check',
@@ -158,12 +162,12 @@ export async function moveItem(itemId: string, toLocationId: string) {
   })
 }
 
-export async function recordCare(itemId: string, stepId: string) {
+export async function recordCare(itemId: string, stepId: string, date?: string) {
   if (failing.care) throw new TypeError('Failed to fetch')
-  calls.care.push({ itemId, stepId })
+  calls.care.push({ itemId, stepId, date })
   const item = data.items.find((i) => i.id === itemId)
   const step = data.categories.find((c) => c.id === item?.categoryId)?.careSteps?.find((s) => s.id === stepId)
-  data.history.unshift({ id: `care${data.history.length + 100}`, itemId, date: '2026-10-29', kind: 'care', title: step?.done ?? '', detail: '' })
+  data.history.unshift({ id: `care${data.history.length + 100}`, itemId, date: date ?? '2026-10-29', kind: 'care', title: step?.done ?? '', detail: '' })
 }
 
 export async function retireItem(itemId: string) {
