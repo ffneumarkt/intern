@@ -8,8 +8,13 @@ export const paths = {
   // Opened with the setup link; the token is in the fragment (#token), which never reaches a server.
   setup: '/einrichtung',
   transportDocument: '/befoerderungspapier',
+  // The start of the material tool: it opens the view that fits the user (MaterialStart).
   dueList: '/material',
-  dueListOf: (ids: string[]) => `/material?geraete=${ids.join(',')}`,
+  materialDue: '/material/faellig',
+  materialTimeline: '/material/zeitplan',
+  materialStock: '/material/bestand',
+  vehicleStock: (id = ':locationId') => `/material/bestand/${id}`,
+  dueListOf: (ids: string[]) => `/material/faellig?geraete=${ids.join(',')}`,
   category: (id = ':categoryId') => `/material/kategorien/${id}`,
   categoryStock: (id = ':categoryId') => `/material/kategorien/${id}?ansicht=bestand`,
   item: (id = ':itemId') => `/material/geraete/${id}`,

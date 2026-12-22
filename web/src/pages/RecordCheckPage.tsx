@@ -24,7 +24,7 @@ const load = async () => {
 export default function RecordCheckPage() {
   const { itemId = '' } = useParams()
   const navigate = useNavigate()
-  const goBack = useGoBack(paths.dueList)
+  const goBack = useGoBack(paths.materialDue)
   // Opened from a row of the due list: back and saving return there (with its filter), not to the item page.
   const fromList = new URLSearchParams(useLocation().search).get('von') === 'liste'
   const resource = useResource(load)
@@ -50,7 +50,7 @@ export default function RecordCheckPage() {
   const common = content.site.common
 
   return (
-    <Page title={copy.title} back={fromList ? paths.dueList : paths.item(itemId)}>
+    <Page title={copy.title} back={fromList ? paths.materialDue : paths.item(itemId)}>
       <Loaded resource={resource}>
         {({ items, checkTypes, locations }) => {
           const item = items.find((i) => i.id === itemId)

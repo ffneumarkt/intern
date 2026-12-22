@@ -93,7 +93,7 @@ func BuildMessage(items []MessageItem) Message {
 		lines = append(lines, name+": "+strings.Join(parts, ", "))
 	}
 
-	url := "/material"
+	url := "/material/faellig"
 	if len(ids) > 0 && len(ids) <= maxFilterIDs {
 		slices.Sort(ids)
 		url += "?geraete=" + strings.Join(ids, ",")

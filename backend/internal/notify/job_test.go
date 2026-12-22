@@ -197,7 +197,7 @@ func TestRunSendsReminderAtTiming(t *testing.T) {
 	e.job.Run(at("2026-06-01 07:00"))
 
 	m := e.wantMessages(e.w.Check, 1)
-	if m[0].Body != "A: 1 bald fällig" || m[0].URL != "/material?geraete="+e.w.ItemA.Id {
+	if m[0].Body != "A: 1 bald fällig" || m[0].URL != "/material/faellig?geraete="+e.w.ItemA.Id {
 		t.Errorf("message %+v", m[0])
 	}
 	e.wantLog(e.w.Check, "check:"+e.w.CheckTypeA.Id, "2026-06-15", "14", "2026-06-01")
@@ -470,7 +470,7 @@ func TestGroupsOnePushPerUser(t *testing.T) {
 	}
 	ids := []string{e.w.ItemA.Id, e.w.ItemB.Id}
 	slices.Sort(ids)
-	if want := "/material?geraete=" + strings.Join(ids, ","); m[0].URL != want {
+	if want := "/material/faellig?geraete=" + strings.Join(ids, ","); m[0].URL != want {
 		t.Errorf("url %q, want %q", m[0].URL, want)
 	}
 	if n := len(e.logRows(e.w.Check)); n != 2 {
@@ -674,7 +674,7 @@ func TestRunSummarisesEverythingDueWhenSomethingFires(t *testing.T) {
 	}
 	ids := []string{e.w.ItemA.Id, e.w.ItemB.Id}
 	slices.Sort(ids)
-	if want := "/material?geraete=" + strings.Join(ids, ","); m[0].URL != want {
+	if want := "/material/faellig?geraete=" + strings.Join(ids, ","); m[0].URL != want {
 		t.Errorf("url %q, want %q", m[0].URL, want)
 	}
 	if n := len(e.logRows(e.w.Check)); n != 2 {

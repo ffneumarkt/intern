@@ -115,26 +115,26 @@ describe('App shell', () => {
 })
 
 describe('login', () => {
-  it('opens the due list after logging in', async () => {
+  it('opens the material tool after logging in', async () => {
     signOutWithLogin('use')
     render(<App initialPath={paths.login} />)
     await submitLogin('richtig')
-    expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
     expect(await findTab('Material')).toBeInTheDocument()
   })
 
-  it('opens the due list again after logging out and back in', async () => {
+  it('opens the material tool again after logging out and back in', async () => {
     signOutWithLogin('use')
     render(<App initialPath={paths.login} />)
     await submitLogin('richtig')
-    expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
 
     fireEvent.click(await findTab('Einstellungen'))
     fireEvent.click(await findIon(() => ionButton('Abmelden')))
     expect(await screen.findByRole('heading', { name: 'Anmelden' })).toBeInTheDocument()
 
     await submitLogin('richtig')
-    expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
     // The login page is gone, not merely behind the due list.
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Anmelden' })).not.toBeInTheDocument())
   })
@@ -147,7 +147,7 @@ describe('login', () => {
     typeInto(await screen.findByLabelText('E-Mail'), 'test@example.com')
     typeInto(screen.getByLabelText('Passwort'), 'richtig')
     fireEvent.click(screen.getByTestId('enter-submit'))
-    expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
   })
 
   it('still submits when Ionic\'s iOS input shim has added an empty copy of a required field', async () => {
@@ -167,7 +167,7 @@ describe('login', () => {
     expect(copy.required).toBe(true)
     expect(copy.value).toBe('')
     fireEvent.click(screen.getByTestId('enter-submit'))
-    expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
   })
 
   it('marks E-Mail and Passwort as required, and both when the form is sent empty', async () => {
@@ -223,7 +223,7 @@ describe('login', () => {
     signOutWithLogin('use')
     render(<App initialPath={paths.login} />)
     fireEvent.click(await findIon(() => ionButton('Mit Passkey anmelden')))
-    expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
     expect(await findTab('Material')).toBeInTheDocument()
   })
 

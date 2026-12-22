@@ -55,7 +55,18 @@
     "upcomingHeading": "Demnächst",
     "categoriesHeading": "Kategorien",
     "timelineSectionAria": "Zeitplan: {name}",
-    "timelineEmpty": "Keine Fälligkeiten."
+    "timelineEmpty": "Keine Fälligkeiten.",
+    "onVehicle": "im {name}"
+  },
+  "views": {
+    "ariaLabel": "Ansicht",
+    "due": "Fällig",
+    "timeline": "Zeitplan",
+    "stock": "Bestand",
+    "withCount": "{name}, {count}"
+  },
+  "stockView": {
+    "title": "Bestand"
   },
   "itemRow": {
     "checkAction": "Prüfen",

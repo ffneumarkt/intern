@@ -20,7 +20,7 @@ func TestBuildMessage(t *testing.T) {
 	if want := "Leitern: 1 bald fällig\nMasken: 2 überfällig, 1 heute fällig"; m.Body != want {
 		t.Errorf("body %q, want %q", m.Body, want)
 	}
-	if want := "/material?geraete=a,b,c,d"; m.URL != want {
+	if want := "/material/faellig?geraete=a,b,c,d"; m.URL != want {
 		t.Errorf("url %q, want %q", m.URL, want)
 	}
 }
@@ -65,10 +65,10 @@ func TestBuildMessageURLLimit(t *testing.T) {
 		}
 		return out
 	}
-	if got := BuildMessage(items(50)).URL; len(got) <= len("/material") {
+	if got := BuildMessage(items(50)).URL; len(got) <= len("/material/faellig") {
 		t.Errorf("50 items lost the filter: %q", got)
 	}
-	if got := BuildMessage(items(51)).URL; got != "/material" {
+	if got := BuildMessage(items(51)).URL; got != "/material/faellig" {
 		t.Errorf("51 items: %q", got)
 	}
 }

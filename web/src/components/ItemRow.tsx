@@ -15,12 +15,15 @@ export default function ItemRow({
   locationName,
   checkAction,
   grouped,
+  warning,
 }: {
   item: Item
   categoryName?: string
   locationName?: string
   checkAction?: boolean
   grouped?: boolean
+  // A red note in the second line, such as where an overdue item is.
+  warning?: string
 }) {
   const { can } = useSession()
   const navigate = useNavigate()
@@ -35,7 +38,13 @@ export default function ItemRow({
       {item.variant ? `${item.variant} · ` : ''}
       {retired ? content.material.itemStatus.retired : next ? `${next.label}: ${next.date}` : ''}
       {item.status === 'defective' ? ` · ${content.material.itemRow.defectSuffix}` : ''}
-      {locationName ? ` · ${locationName}` : ''}
+      {locationName && !warning ? ` · ${locationName}` : ''}
+      {warning && (
+        <>
+          {' · '}
+          <span className="item-row-warning">{warning}</span>
+        </>
+      )}
     </p>
   )
 

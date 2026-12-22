@@ -6,6 +6,9 @@ const backCopy = content.site.nav.back
 const exact: Record<string, string> = {
   [paths.start]: backCopy.start,
   [paths.dueList]: backCopy.dueList,
+  [paths.materialDue]: backCopy.materialDue,
+  [paths.materialTimeline]: backCopy.materialTimeline,
+  [paths.materialStock]: backCopy.materialStock,
   [paths.settings]: backCopy.settings,
   [paths.admin]: backCopy.admin,
   [paths.adminMembers]: backCopy.adminMembers,

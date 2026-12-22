@@ -48,7 +48,7 @@ describe('locations in the lists', () => {
   const visibleNames = () => [...document.querySelectorAll('[data-slot="row"].item-row h2')].map((h) => h.textContent)
 
   it('shows where an item is in its row', async () => {
-    renderAt(paths.dueList, 'use')
+    renderAt(paths.materialDue, 'use')
     await screen.findByRole('region', { name: 'Fällige Geräte' })
     expect(ionItem('Maske 01')).toHaveTextContent('AS-Werkstatt')
     expect(ionItem('Maske 03')).toHaveTextContent('RLF')
@@ -56,7 +56,7 @@ describe('locations in the lists', () => {
   })
 
   it('has no location filter on the due list, only on the category pages', async () => {
-    renderAt(paths.dueList, 'use')
+    renderAt(paths.materialDue, 'use')
     await screen.findByRole('region', { name: 'Fällige Geräte' })
     expect(document.querySelector('[aria-label="Standort"]')).toBeNull()
     expect(ionChip('RLF')).toBeNull()
@@ -106,7 +106,7 @@ describe('due list', () => {
       ionItem(itemName)?.querySelector<HTMLElement>('.item-row-check') ?? null
 
     it('is offered on every due row to someone who may check', async () => {
-      renderAt(paths.dueList, 'check')
+      renderAt(paths.materialDue, 'check')
       await screen.findByRole('region', { name: 'Fällige Geräte' })
       expect(checkButton('Maske 01')).not.toBeNull()
       expect(checkButton('Maske 02')).not.toBeNull()
@@ -114,21 +114,21 @@ describe('due list', () => {
     })
 
     it('is not offered to someone who may only record uses', async () => {
-      renderAt(paths.dueList, 'use')
+      renderAt(paths.materialDue, 'use')
       await screen.findByRole('region', { name: 'Fällige Geräte' })
       expect(checkButton('Maske 01')).toBeNull()
     })
 
     it('is only offered for the categories where the user may check', async () => {
       signInAs('use', { masken: 'check', lungenautomaten: 'use' })
-      render(<App initialPath={paths.dueList} />)
+      render(<App initialPath={paths.materialDue} />)
       await screen.findByRole('region', { name: 'Fällige Geräte' })
       expect(checkButton('Maske 01')).not.toBeNull()
       expect(checkButton('LA 01')).toBeNull()
     })
 
     it('opens the check form of that item without visiting the item page', async () => {
-      renderAt(paths.dueList, 'check')
+      renderAt(paths.materialDue, 'check')
       await screen.findByRole('region', { name: 'Fällige Geräte' })
       fireEvent.click(checkButton('Maske 02')!)
       expect(await screen.findByRole('heading', { name: 'Prüfung erfassen' })).toBeInTheDocument()
@@ -138,7 +138,7 @@ describe('due list', () => {
     })
 
     it('goes back to the due list after saving', async () => {
-      renderAt(paths.dueList, 'check')
+      renderAt(paths.materialDue, 'check')
       await screen.findByRole('region', { name: 'Fällige Geräte' })
       fireEvent.click(checkButton('Maske 02')!)
       await findIon(() => ionSelect('Prüfart'))
@@ -149,7 +149,7 @@ describe('due list', () => {
     })
 
     it('still opens the item page from the rest of the row', async () => {
-      renderAt(paths.dueList, 'check')
+      renderAt(paths.materialDue, 'check')
       await screen.findByRole('region', { name: 'Fällige Geräte' })
       fireEvent.click(ionItem('Maske 02')!)
       expect(await screen.findByText('Status: Aktiv')).toBeInTheDocument()
@@ -157,7 +157,7 @@ describe('due list', () => {
   })
 
   it('places the Scannen pill beside the heading and opens recording a use', async () => {
-    renderAt(paths.dueList, 'manage')
+    renderAt(paths.materialDue, 'manage')
     await screen.findByRole('region', { name: 'Fällige Geräte' })
     const scanAction = screen.getByRole('link', { name: 'Verwendung erfassen' })
     expect(scanAction).toBeInTheDocument()
@@ -167,7 +167,7 @@ describe('due list', () => {
   })
 
   it('groups due items by urgency: overdue first, then due today, then due soon', async () => {
-    renderAt(paths.dueList, 'use')
+    renderAt(paths.materialDue, 'use')
     const list = await screen.findByRole('region', { name: 'Fällige Geräte' })
     const rows = [...list.querySelectorAll('.item-row')]
     expect(rows.map((r) => [r.querySelector('h2')!.textContent, r.getAttribute('data-state')])).toEqual([
@@ -236,7 +236,7 @@ describe('due list', () => {
   it('does not list upcoming items without a notification filter', async () => {
     pinToday('2026-10-29')
     data.items.find((i) => i.id === 'm04')!.dues[0].date = '2026-12-20'
-    renderAt(paths.dueList, 'use')
+    renderAt(paths.materialDue, 'use')
     await screen.findByRole('region', { name: 'Fällige Geräte' })
     expect(screen.queryByRole('region', { name: 'Demnächst' })).not.toBeInTheDocument()
     expect(screen.queryByText('Maske 04')).not.toBeInTheDocument()
@@ -253,7 +253,7 @@ describe('due list', () => {
 describe('loading', () => {
   it('shows the offline notice instead of an empty list', async () => {
     failing.reads = true
-    renderAt(paths.dueList, 'use')
+    renderAt(paths.materialDue, 'use')
     expect(await screen.findByText(offlineNotice)).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Fällige Geräte' })).not.toBeInTheDocument()
   })
@@ -261,13 +261,13 @@ describe('loading', () => {
   it('tells a user without categories why the list is empty', async () => {
     data.categories = []
     data.items = []
-    renderAt(paths.dueList, 'use')
+    renderAt(paths.materialDue, 'use')
     expect(await screen.findByText('Noch keine Kategorie freigegeben.')).toBeInTheDocument()
   })
 
   it('recovers when the connection returns', async () => {
     failing.reads = true
-    renderAt(paths.dueList, 'use')
+    renderAt(paths.materialDue, 'use')
     await screen.findByText(offlineNotice)
     failing.reads = false
     window.dispatchEvent(new Event('online'))
@@ -275,7 +275,7 @@ describe('loading', () => {
   })
 
   it('reloads when coming back to a page', async () => {
-    renderAt(paths.dueList, 'use')
+    renderAt(paths.materialDue, 'check')
     await screen.findByText('Maske 01')
     data.items[0].name = 'Maske Neu'
     fireEvent.click(await findIon(() => ionTab('Start')))
@@ -295,18 +295,19 @@ describe('item', () => {
   it('recovers its actions after permissions failed to load at start', async () => {
     signInAs('check')
     levelsFailing.value = true
-    render(<App initialPath={paths.dueList} />)
+    render(<App initialPath={paths.materialDue} />)
     await screen.findByText('Maske 01')
     fireEvent.click(await findIon(() => ionTab('Start')))
     await screen.findByRole('heading', { name: 'Start' })
     levelsFailing.value = false
     fireEvent.click(ionTab('Material')!)
+    fireEvent.click(await findIon(() => ionSegmentButton('Fällig')))
     fireEvent.click(await screen.findByText('Maske 01'))
     expect(await findIon(() => ionButton('Prüfung erfassen'))).toBeInTheDocument()
   })
 
   it('keeps known permissions when reloading them fails', async () => {
-    renderAt(paths.dueList, 'check')
+    renderAt(paths.materialDue, 'check')
     await screen.findByText('Maske 01')
     levelsFailing.value = true
     fireEvent.click(await screen.findByText('Maske 01'))
@@ -510,7 +511,7 @@ describe('saving a use', () => {
     typeInto(screen.getByLabelText('Erfasst von'), 'Anna')
     typeInto(screen.getByLabelText('Notiz'), 'Atemschutzübung')
     fireEvent.click(ionButton('Speichern')!)
-    await screen.findByRole('heading', { name: 'Fällig' })
+    await screen.findByRole('heading', { name: 'Bestand' })
     const input = { date: today(), kind: 'exercise', recordedByName: 'Anna', note: 'Atemschutzübung' }
     expect(calls.uses).toEqual([
       { itemId: 'm01', input },
@@ -523,7 +524,7 @@ describe('saving a use', () => {
     await scanAndOpenForm('M-001', 'M-002')
     fireEvent.click(ionButton('Speichern')!)
     fireEvent.click(ionButton('Speichern')!)
-    await screen.findByRole('heading', { name: 'Fällig' })
+    await screen.findByRole('heading', { name: 'Bestand' })
     expect(calls.uses.map((u) => u.itemId)).toEqual(['m01', 'm02'])
   })
 
@@ -577,7 +578,7 @@ describe('saving a use', () => {
 
     failing.useFor.clear()
     fireEvent.click(ionButton('Speichern')!)
-    await screen.findByRole('heading', { name: 'Fällig' })
+    await screen.findByRole('heading', { name: 'Bestand' })
     expect(calls.uses.map((u) => u.itemId)).toEqual(['m01', 'm02', 'm03'])
   })
 
@@ -1993,21 +1994,21 @@ describe('due list: nothing due', () => {
 
   it('keeps the Scannen action available when nothing is due', async () => {
     nothingDue()
-    renderAt(paths.dueList, 'use')
+    renderAt(paths.materialDue, 'use')
     expect(await screen.findByText('Nichts fällig.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('link', { name: 'Verwendung erfassen' }))
     expect(await screen.findByLabelText('Code manuell eingeben')).toBeInTheDocument()
   })
 
   it('shows no such card while something is due', async () => {
-    renderAt(paths.dueList, 'use')
+    renderAt(paths.materialDue, 'use')
     await screen.findByRole('region', { name: 'Fällige Geräte' })
     expect(screen.queryByText('Nichts fällig.')).not.toBeInTheDocument()
   })
 
   it('looks only at the chosen category', async () => {
     data.items = data.items.map((i) => (i.categoryId === 'lungenautomaten' ? { ...i, dueState: 'ok' as const } : i))
-    renderAt(paths.dueList, 'use')
+    renderAt(paths.materialDue, 'use')
     await screen.findByRole('region', { name: 'Fällige Geräte' })
     fireEvent.click(await findIon(() => ionChip('Lungenautomaten')))
     expect(await screen.findByText('Nichts fällig.')).toBeInTheDocument()
@@ -2024,7 +2025,7 @@ describe('due list: nothing due', () => {
 describe('due list: timeline', () => {
   const openTimeline = async () => {
     pinToday('2026-10-29')
-    renderAt(paths.dueList, 'check')
+    renderAt(paths.materialDue, 'check')
     fireEvent.click(await findIon(() => ionSegmentButton('Zeitplan')))
   }
   const month = (name: string) => screen.findByRole('region', { name: `Zeitplan: ${name}` })
@@ -2082,18 +2083,17 @@ describe('due list: timeline', () => {
 
   it('shows every category, whatever chip was chosen before', async () => {
     pinToday('2026-10-29')
-    renderAt(paths.dueList, 'check')
+    renderAt(paths.materialDue, 'check')
     fireEvent.click(await findIon(() => ionChip('Atemschutzmasken')))
     fireEvent.click(await findIon(() => ionSegmentButton('Zeitplan')))
     expect(within(await month('November 2026')).getByText('LA 01')).toBeInTheDocument()
   })
 
-  it('brings the chips and the category list back with the due view', async () => {
+  it('brings the chips back with the due view', async () => {
     await openTimeline()
     await month('Überfällig')
     fireEvent.click(await findIon(() => ionSegmentButton('Fällig')))
     expect(await findIon(() => ionChip('Alle'))).toBeInTheDocument()
-    expect(screen.getByText('Kategorien')).toBeInTheDocument()
   })
 
   it('goes back to what is due now', async () => {
@@ -2114,7 +2114,7 @@ describe('due list: timeline', () => {
 describe('due list: title', () => {
   it('follows the open view', async () => {
     pinToday('2026-10-29')
-    renderAt(paths.dueList, 'check')
+    renderAt(paths.materialDue, 'check')
     expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
     fireEvent.click(await findIon(() => ionSegmentButton('Zeitplan')))
     expect(await screen.findByRole('heading', { name: 'Zeitplan' })).toBeInTheDocument()
@@ -2127,7 +2127,7 @@ describe('due list: title', () => {
 // A check is green wherever it is started or saved; recording a use is red.
 describe('the check action', () => {
   it('is green on the row of the due list and on the check form', async () => {
-    renderAt(paths.dueList, 'check')
+    renderAt(paths.materialDue, 'check')
     await screen.findByText('Maske 02')
     const button = ionItem('Maske 02')!.querySelector<HTMLElement>('.item-row-check')!
     expect(button).toHaveClass('text-check-text')
@@ -2212,35 +2212,6 @@ describe('mask mount variants and location stock evaluation', () => {
     expect(ionButton('Sollbestand bearbeiten')).toBeNull()
   })
 
-  it('shows the per-car stacked bar chart on the material dashboard and opens the stock tab from it', async () => {
-    data.stockGoals = [
-      { id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 7 },
-      { id: 'g2', categoryId: 'masken', locationId: 'rlf', variant: '2-Punkt', target: 7 },
-      { id: 'g3', categoryId: 'masken', locationId: 'last', variant: '5-Punkt', target: 3 },
-      { id: 'g4', categoryId: 'masken', locationId: 'last', variant: '2-Punkt', target: 1 },
-    ]
-    // Add an extra 2-Punkt mask on LAST so excess is rendered on the dashboard chart too.
-    data.items.push({ ...data.items[1], id: 'm07', name: 'Maske 07', locationId: 'last', variant: '2-Punkt' })
-
-    renderAt(paths.dueList, 'use')
-    const chart = await screen.findByRole('region', { name: 'Atemschutzmasken pro Fahrzeug' })
-    const last2 = chart.querySelector('[data-location="LAST"] [data-variant="2-Punkt"]')!
-    expect(within(last2 as HTMLElement).getByText('2 / 1 (+1)')).toBeInTheDocument()
-    expect(last2.querySelector('[data-segment="filled"]')).toHaveAttribute('data-count', '1')
-    expect(last2.querySelector('[data-segment="excess"]')).toHaveAttribute('data-count', '1')
-
-    // Filtering to a category without variants hides the mask chart.
-    fireEvent.click(ionChip('Lungenautomaten')!)
-    expect(screen.queryByRole('region', { name: 'Atemschutzmasken pro Fahrzeug' })).not.toBeInTheDocument()
-    fireEvent.click(ionChip('Alle')!)
-
-    // Following the Bestand link lands directly on the category's Bestand view.
-    const chartAgain = await screen.findByRole('region', { name: 'Atemschutzmasken pro Fahrzeug' })
-    fireEvent.click(within(chartAgain).getByRole('link', { name: 'Bestand' }))
-    expect(await screen.findByRole('region', { name: 'RLF' })).toBeInTheDocument()
-    expect(ionSegmentButton('Bestand')).toHaveAttribute('aria-selected', 'true')
-  })
-
   it('allows clearing an orphaned variant when a category no longer uses variants', async () => {
     data.items[6].variant = '5-Punkt' // LA 01 in lungenautomaten (which has no variants)
     renderAt(paths.itemEdit('l01'), 'manage')
@@ -2261,5 +2232,64 @@ describe('moves in the history', () => {
     const title = await screen.findByText('Umgelagert: RLF → AS-Werkstatt')
     expect(title.closest('a')).toBeNull()
     expect(screen.getByText('Einsatz').closest('a')).not.toBeNull()
+  })
+})
+
+describe('material views', () => {
+  it('opens Fällig for a Gerätewart', async () => {
+    renderAt(paths.dueList, 'check')
+    expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
+    expect(ionSegmentButton('Fällig')).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('opens Bestand for a member who only records uses', async () => {
+    renderAt(paths.dueList, 'use')
+    expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
+    expect(ionSegmentButton('Bestand')).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('forwards an old notification link to Fällig with its filter', async () => {
+    renderAt('/material?geraete=m01', 'use')
+    const section = await screen.findByRole('region', { name: 'Fällige Geräte' })
+    expect(within(section).getByText('Maske 01')).toBeInTheDocument()
+    expect(within(section).queryByText('Maske 02')).not.toBeInTheDocument()
+  })
+
+  it('links notifications to Fällig', () => {
+    expect(paths.dueListOf(['a', 'b'])).toBe('/material/faellig?geraete=a,b')
+  })
+
+  it('counts what is overdue or due today on the Fällig switch', async () => {
+    renderAt(paths.materialTimeline, 'check')
+    await screen.findByRole('heading', { name: 'Zeitplan' })
+    // Maske 01 and 05 are overdue, Maske 02 is due today.
+    await waitFor(() => expect(ionSegmentButton('Fällig')).toHaveAttribute('data-count', '3'))
+    expect(ionSegmentButton('Fällig')).toHaveAccessibleName('Fällig, 3')
+    expect(ionSegmentButton('Zeitplan')).not.toHaveAttribute('data-count')
+  })
+
+  it('switches between the views', async () => {
+    renderAt(paths.materialDue, 'check')
+    fireEvent.click(await findIon(() => ionSegmentButton('Bestand')))
+    expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
+    fireEvent.click(ionSegmentButton('Zeitplan')!)
+    expect(await screen.findByRole('heading', { name: 'Zeitplan' })).toBeInTheDocument()
+  })
+
+  it('shows no stock chart and no category list on Fällig', async () => {
+    data.stockGoals = [{ id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 7 }]
+    renderAt(paths.materialDue, 'check')
+    await screen.findByRole('region', { name: 'Fällige Geräte' })
+    expect(screen.queryByRole('region', { name: 'Atemschutzmasken pro Fahrzeug' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Kategorien')).not.toBeInTheDocument()
+  })
+
+  it('flags an overdue item on a vehicle in its row', async () => {
+    data.items[0] = { ...data.items[0], locationId: 'rlf' }
+    renderAt(paths.materialDue, 'check')
+    const section = await screen.findByRole('region', { name: 'Fällige Geräte' })
+    expect(within(section).getByText('im RLF')).toBeInTheDocument()
+    // Maske 05 is overdue too, but in the workshop.
+    expect(within(section).queryAllByText(/^im /)).toHaveLength(1)
   })
 })

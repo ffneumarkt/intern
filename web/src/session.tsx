@@ -15,6 +15,8 @@ interface Session {
   user: User | null
   can(categoryId: string, required: Level): boolean
   canAnywhere(required: Level): boolean
+  // Whether the levels were asked for at least once since the app started (answered or failed).
+  levelsLoaded: boolean
   // The admin areas of the user, and whether they hold one.
   areas: Area[]
   holds(area: Area): boolean
@@ -30,6 +32,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState(auth.currentUser)
   const [levels, setLevels] = useState<Record<string, Level>>({})
   const [areas, setAreas] = useState<Area[]>([])
+  const [levelsLoaded, setLevelsLoaded] = useState(false)
 
   // On failure the last known levels stay; the next page entry tries again.
   const reloadLevels = useCallback(
@@ -38,8 +41,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         auth.listLevels().then(setLevels),
         auth.listAreas().then(setAreas),
       ]).then(
-        () => {},
-        () => {},
+        () => setLevelsLoaded(true),
+        () => setLevelsLoaded(true),
       ),
     [],
   )
@@ -62,6 +65,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     user,
     can: (categoryId, required) => reaches(levels[categoryId], required),
     canAnywhere: (required) => Object.values(levels).some((level) => reaches(level, required)),
+    levelsLoaded,
     areas,
     holds: (area) => areas.includes(area),
     reloadLevels,

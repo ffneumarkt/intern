@@ -1488,3 +1488,34 @@ p.settings-summary {
   border: none;
   border-radius: 8px;
 }
+
+/* The switch between the material views stays under the navigation bar while the page scrolls. */
+.material-views {
+  position: sticky;
+  top: calc(var(--header-height) + max(8px, env(safe-area-inset-top)));
+  z-index: 15;
+  margin: 0 -16px 12px;
+  padding: 4px 16px 8px;
+  background: var(--app-light);
+}
+
+/* A count beside the name of a view, drawn in CSS so the name stays the button's text. */
+.material-views [data-slot='segment-button'][data-count]::after {
+  content: attr(data-count);
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--app-danger);
+  color: var(--app-primary-contrast);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+.item-row-warning {
+  color: var(--app-danger);
+  font-weight: 600;
+}
