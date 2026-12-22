@@ -4,8 +4,8 @@ import { List, ListHeader } from '@/components/ui/list'
 import { useNavigate, useParams } from 'react-router-dom'
 import { createCategory, deleteCategory, updateCategory } from '../api/admin'
 import { AdminRefusedError } from '../api/errors'
-import { listCategories, type Category } from '../api/material'
-import { Field } from '../components/Field'
+import { listCategories, type CareStep, type Category } from '../api/material'
+import { Field, SelectField } from '../components/Field'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { requiredMessage, showFirstInvalid } from '../components/required'
@@ -31,6 +31,31 @@ function variantErrors(names: string[]): (string | undefined)[] {
     return undefined
   })
 }
+
+// A care step while it is edited; the days stay text until saving.
+interface StepDraft {
+  id: string
+  kind: CareStep['kind']
+  label: string
+  done: string
+  days: string
+}
+
+const draftOf = (s: CareStep): StepDraft => ({ id: s.id, kind: s.kind, label: s.label, done: s.done ?? '', days: s.days ? String(s.days) : '' })
+
+const validDays = (days: string) => /^\d+$/.test(days.trim()) && Number(days) >= 1
+
+// The required texts of a step that are missing, by field.
+const stepErrors = (s: StepDraft) => ({
+  label: !s.label.trim(),
+  done: s.kind === 'action' && !s.done.trim(),
+  days: s.kind === 'wait' && !validDays(s.days),
+})
+
+const stepOf = (s: StepDraft): CareStep =>
+  s.kind === 'action'
+    ? { id: s.id, kind: 'action', label: s.label.trim(), done: s.done.trim() }
+    : { id: s.id, kind: 'wait', label: s.label.trim(), days: Number(s.days) }
 
 // One page for a new category (no id) and for an existing one.
 export default function CategoryEditPage() {
@@ -60,6 +85,7 @@ function CategoryForm({ category }: { category?: Category }) {
   const [name, setName] = useState(category?.name ?? '')
   const [years, setYears] = useState(category?.maxServiceLifeYears ? String(category.maxServiceLifeYears) : '')
   const [variants, setVariants] = useState<string[]>(category?.variants ?? [])
+  const [steps, setSteps] = useState<StepDraft[]>((category?.careSteps ?? []).map(draftOf))
   const [tried, setTried] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { busy, once } = useBusy()
@@ -67,7 +93,8 @@ function CategoryForm({ category }: { category?: Category }) {
   const save = () =>
     once(async () => {
       const errors = variantErrors(variants)
-      if (!name.trim() || errors.some(Boolean)) {
+      const stepsInvalid = steps.some((s) => Object.values(stepErrors(s)).some(Boolean))
+      if (!name.trim() || errors.some(Boolean) || stepsInvalid) {
         setTried(true)
         showFirstInvalid()
         return
@@ -92,6 +119,7 @@ function CategoryForm({ category }: { category?: Category }) {
         name: name.trim(),
         maxServiceLifeYears: Number(years) || undefined,
         variants: next,
+        careSteps: steps.map(stepOf),
       }
       try {
         if (category) await updateCategory(category.id, input)
@@ -152,6 +180,7 @@ function CategoryForm({ category }: { category?: Category }) {
         {copy.variantAdd}
       </AppButton>
       <Hint>{copy.variantsHint}</Hint>
+      <CareStepsEditor steps={steps} onChange={setSteps} tried={tried} />
       <ErrorText>{error}</ErrorText>
       <ActionBar>
         <BlockButton disabled={busy} onClick={save}>
@@ -163,6 +192,72 @@ function CategoryForm({ category }: { category?: Category }) {
           </BlockButton>
         )}
       </ActionBar>
+    </>
+  )
+}
+
+// The steps an item goes through after a use, in order: each is something to do or a wait.
+function CareStepsEditor({ steps, onChange, tried }: { steps: StepDraft[]; onChange(steps: StepDraft[]): void; tried: boolean }) {
+  const change = (index: number, patch: Partial<StepDraft>) => onChange(steps.map((s, i) => (i === index ? { ...s, ...patch } : s)))
+  const swap = (a: number, b: number) => {
+    const next = [...steps]
+    ;[next[a], next[b]] = [next[b], next[a]]
+    onChange(next)
+  }
+  const add = () => onChange([...steps, { id: crypto.randomUUID().slice(0, 8), kind: 'action', label: '', done: '', days: '' }])
+  return (
+    <>
+      <List>
+        <ListHeader>{copy.careHeader}</ListHeader>
+      </List>
+      {steps.map((step, index) => {
+        const errors = tried ? stepErrors(step) : { label: false, done: false, days: false }
+        const name = format(copy.careStep, { number: String(index + 1) })
+        return (
+          <section key={step.id} aria-label={name}>
+            <List>
+              <ListHeader>{name}</ListHeader>
+              <SelectField label={copy.careKindLabel} value={step.kind} onChange={(kind) => change(index, { kind: kind as StepDraft['kind'] })}>
+                <option value="action">{copy.careKinds.action}</option>
+                <option value="wait">{copy.careKinds.wait}</option>
+              </SelectField>
+              <Field label={copy.careLabelLabel} value={step.label} onChange={(label) => change(index, { label })} required error={errors.label ? requiredMessage : undefined} />
+              {step.kind === 'action' ? (
+                <Field label={copy.careDoneLabel} value={step.done} onChange={(done) => change(index, { done })} required error={errors.done ? requiredMessage : undefined} />
+              ) : (
+                <Field
+                  label={copy.careDaysLabel}
+                  type="number"
+                  inputMode="numeric"
+                  value={step.days}
+                  onChange={(days) => change(index, { days })}
+                  required
+                  error={errors.days ? requiredMessage : undefined}
+                />
+              )}
+            </List>
+            <div className="ui-actionrow">
+              {index > 0 && (
+                <AppButton size="small" color="medium" fill="outline" onClick={() => swap(index, index - 1)}>
+                  {copy.careUp}
+                </AppButton>
+              )}
+              {index < steps.length - 1 && (
+                <AppButton size="small" color="medium" fill="outline" onClick={() => swap(index, index + 1)}>
+                  {copy.careDown}
+                </AppButton>
+              )}
+              <AppButton size="small" color="danger" fill="outline" onClick={() => onChange(steps.filter((_, i) => i !== index))}>
+                {copy.careRemove}
+              </AppButton>
+            </div>
+          </section>
+        )
+      })}
+      <AppButton fill="clear" onClick={add}>
+        {copy.careAdd}
+      </AppButton>
+      <Hint>{copy.careHint}</Hint>
     </>
   )
 }

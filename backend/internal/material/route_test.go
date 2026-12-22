@@ -260,3 +260,23 @@ func TestPutCategoryGoalsReplacesAtomically(t *testing.T) {
 		t.Fatalf("remaining goals = %+v, want single RLF 5-Punkt=8", remaining)
 	}
 }
+
+func TestDueRouteCarriesTheOpenCareStep(t *testing.T) {
+	app := testenv.New(t)
+	w := testenv.Seed(t, app)
+	w.CategoryA.Set("care_steps", material.MaskCareSteps())
+	if err := app.Save(w.CategoryA); err != nil {
+		t.Fatal(err)
+	}
+	w.CheckTypeA.Set("after_use", true)
+	if err := app.Save(w.CheckTypeA); err != nil {
+		t.Fatal(err)
+	}
+	testenv.Create(t, app, "uses", map[string]any{"item": w.ItemA.Id, "date": "2026-10-30", "kind": "other", "created_by": w.Use.Id})
+	runDue(t, app, dueCase{name: "open action", as: w.Use, status: 200,
+		contains: []string{`"state":"care"`, `"care":{"id":"waschen","label":"Zu waschen","done":"Gewaschen"}`}})
+
+	testenv.Create(t, app, "care", map[string]any{"item": w.ItemA.Id, "step": "waschen", "date": "2026-10-30", "done_by": w.Use.Id})
+	runDue(t, app, dueCase{name: "wait", as: w.Use, status: 200,
+		contains: []string{`"state":"waiting"`, `"care":{"id":"trocknen","label":"Trocknet","until":"2026-10-31"}`}})
+}

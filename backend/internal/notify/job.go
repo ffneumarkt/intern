@@ -149,7 +149,10 @@ func (j *Job) notifyUser(userID string, now time.Time) error {
 		}
 		// The message sums up everything due, besides what triggers it, which may still lie further
 		// ahead. Each item counts once, under its most urgent state, which is that of its earliest due.
-		if len(triggers) > 0 || it.Result.State != due.StateOK {
+		// An item in its care steps waits for people, not for a date: it is summed up only when
+		// something else of it triggers.
+		caring := it.Result.State == due.StateCare || it.Result.State == due.StateWaiting
+		if len(triggers) > 0 || (it.Result.State != due.StateOK && !caring) {
 			items = append(items, MessageItem{ID: it.Record.Id, Category: names[category], State: it.Result.State, Fired: triggers})
 		}
 	}

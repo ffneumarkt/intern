@@ -2,6 +2,7 @@
 import { AdminRefusedError } from '../api/errors'
 import type { Area, Correction, Issued, Member, MemberPermission, Right } from '../api/admin'
 import type { Level } from '../api/auth'
+import type { CareStep } from '../api/material'
 import { data } from './fakeMaterial'
 
 export { allAreas, areaLabels } from '../api/admin'
@@ -93,13 +94,13 @@ export async function revokeArea(rightId: string) {
   adminState.rights = adminState.rights.filter((r) => r.id !== rightId)
 }
 
-export async function createCategory(input: { name: string; maxServiceLifeYears?: number; variants?: string[] }) {
+export async function createCategory(input: { name: string; maxServiceLifeYears?: number; variants?: string[]; careSteps?: CareStep[] }) {
   guard()
   adminState.calls.categories.push({ create: input })
   data.categories = [...data.categories, { id: `k${data.categories.length + 1}`, ...input }]
 }
 
-export async function updateCategory(id: string, input: { name: string; maxServiceLifeYears?: number; variants?: string[] }) {
+export async function updateCategory(id: string, input: { name: string; maxServiceLifeYears?: number; variants?: string[]; careSteps?: CareStep[] }) {
   guard()
   adminState.calls.categories.push({ update: id, input })
   data.categories = data.categories.map((c) => (c.id === id ? { ...c, ...input } : c))

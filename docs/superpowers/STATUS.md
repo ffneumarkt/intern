@@ -195,6 +195,14 @@ Last updated: 2026-11-05. Read this first, then the spec
   saves a new Standort as a move, and no level may change it in a plain edit. The workshop is always on Bestand
   (last, without a warning: unusable items belong there). Not done: correcting moves, moving several items at
   once.
+- **Care steps after a use**: spec `specs/2026-12-22-care-steps-design.md`, plan `plans/2026-12-22-care-steps.md`.
+  A category lists ordered care steps (`categories.care_steps`: an action someone records, or a wait of N days);
+  masks get „Zu waschen“/„Gewaschen“ and 1 day „Trocknet“. After a use the item's computed state runs `care` →
+  `waiting` → `toCheck` until a passed after-use check dated on or after the use closes the cycle; these states are
+  unusable (not counted to the Soll). Actions are recorded in the `care` collection (any level, own name, history
+  only). Fällig has a „Nach Verwendung“ group with the step's button, the item page the same button, Zeitplan shows
+  a wait on its end date, the category form edits the steps. `toCheck` notifies like „heute fällig“; care and
+  waiting do not. Not done: correcting care entries, steps per variant, several items at once.
 
 ## How the process works here
 

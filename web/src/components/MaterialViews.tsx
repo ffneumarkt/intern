@@ -22,7 +22,7 @@ export async function loadMaterial(): Promise<MaterialData> {
 
 // Overdue and due-today items, the ones Fällig asks to handle now.
 export const dueNowCount = (items: Item[]) =>
-  items.filter((i) => i.status !== 'retired' && (i.dueState === 'overdue' || i.dueState === 'dueToday')).length
+  items.filter((i) => i.status !== 'retired' && ['overdue', 'dueToday', 'care', 'toCheck'].includes(i.dueState)).length
 
 // Vehicles with a gap or an unusable item.
 export const vehiclesNeedingAttention = ({ categories, items, locations, stockGoals }: MaterialData) =>

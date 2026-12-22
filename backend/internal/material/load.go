@@ -35,8 +35,10 @@ func LoadDues(app core.App, categoryIDs []string, today time.Time) ([]ItemDues, 
 		return nil, err
 	}
 	serviceLife := map[string]int{}
+	careSteps := map[string][]due.CareStep{}
 	for _, c := range categories {
 		serviceLife[c.Id] = c.GetInt("max_service_life_years")
+		careSteps[c.Id] = CareSteps(c)
 	}
 
 	inCategory := dbx.In("category", toAny(categoryIDs)...)
@@ -89,6 +91,16 @@ func LoadDues(app core.App, categoryIDs []string, today time.Time) ([]ItemDues, 
 		usesByItem[item] = append(usesByItem[item], calendarDate(r, "date"))
 	}
 
+	care, err := app.FindAllRecords("care", ofItems)
+	if err != nil {
+		return nil, err
+	}
+	careByItem := map[string][]due.CareEntry{}
+	for _, r := range care {
+		item := r.GetString("item")
+		careByItem[item] = append(careByItem[item], due.CareEntry{StepID: r.GetString("step"), Date: calendarDate(r, "date")})
+	}
+
 	result := make([]ItemDues, 0, len(items))
 	for _, r := range items {
 		category := r.GetString("category")
@@ -102,6 +114,8 @@ func LoadDues(app core.App, categoryIDs []string, today time.Time) ([]ItemDues, 
 			CheckTypes: typesByCategory[category],
 			Checks:     checksByItem[r.Id],
 			Uses:       usesByItem[r.Id],
+			CareSteps:  careSteps[category],
+			Care:       careByItem[r.Id],
 		}, today)
 		result = append(result, ItemDues{Record: r, Result: computed})
 	}

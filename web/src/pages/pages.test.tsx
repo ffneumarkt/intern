@@ -2611,3 +2611,90 @@ describe('moving an item from its page', () => {
     expect(ionButton('Umlagern')).toBeNull()
   })
 })
+
+describe('care steps', () => {
+  const wash = { id: 'waschen', label: 'Zu waschen', done: 'Gewaschen' }
+  const setUp = () => {
+    data.categories = data.categories.map((c) =>
+      c.id === 'masken'
+        ? { ...c, careSteps: [{ id: 'waschen', kind: 'action', label: 'Zu waschen', done: 'Gewaschen' }, { id: 'trocknen', kind: 'wait', label: 'Trocknet', days: 1 }] }
+        : c,
+    )
+    data.items = data.items.map((i) => {
+      if (i.id === 'm03') return { ...i, dueState: 'care', care: wash }
+      if (i.id === 'm04') return { ...i, dueState: 'waiting', care: { id: 'trocknen', label: 'Trocknet', until: '2026-10-30' } }
+      if (i.id === 'l02') return { ...i, dueState: 'toCheck', dues: [{ kind: 'check', checkTypeId: 'la-jahr', label: 'Jahresprüfung', date: '2026-10-29', state: 'dueToday' }] }
+      return i
+    })
+  }
+  const group = async () => {
+    const section = await screen.findByRole('region', { name: 'Fällige Geräte' })
+    const header = within(section).getByText(/^Nach Verwendung/)
+    return { section, list: header.closest('[data-slot="list"]') as HTMLElement, header }
+  }
+  const rowOf = (name: string) => ionItem(name) as HTMLElement
+
+  it('lists items after a use first on Fällig, in their own group', async () => {
+    setUp()
+    renderAt(paths.materialDue, 'check')
+    const { section, list, header } = await group()
+    expect(header).toHaveTextContent('Nach Verwendung · 3')
+    expect(within(section).getAllByText(/ · \d+$/)[0]).toBe(header)
+    for (const name of ['Maske 03', 'Maske 04', 'LA 02']) expect(within(list).getByText(name)).toBeInTheDocument()
+  })
+
+  it('records an open action from its row after confirmation', async () => {
+    setUp()
+    renderAt(paths.materialDue, 'use')
+    await group()
+    fireEvent.click(within(rowOf('Maske 03')).getByRole('button', { name: 'Gewaschen' }))
+    expect(await screen.findByText('Maske 03 als gewaschen erfassen?')).toBeInTheDocument()
+    fireEvent.click(await findIon(() => alertButton('Gewaschen')))
+    await waitFor(() => expect(calls.care).toEqual([{ itemId: 'm03', stepId: 'waschen' }]))
+  })
+
+  it('shows a wait without a button and a ready item with Prüfen', async () => {
+    setUp()
+    renderAt(paths.materialDue, 'check')
+    await group()
+    const waiting = rowOf('Maske 04')
+    expect(within(waiting).getByText('Trocknet bis 30.10.')).toBeInTheDocument()
+    expect(within(waiting).queryByRole('button')).toBeNull()
+    expect(within(rowOf('LA 02')).getByRole('button', { name: 'Prüfen' })).toBeInTheDocument()
+    expect(within(rowOf('Maske 03')).queryByRole('button', { name: 'Prüfen' })).toBeNull()
+  })
+
+  it('counts open actions and ready items on the Fällig switch, not waits', async () => {
+    setUp()
+    renderAt(paths.materialTimeline, 'check')
+    await screen.findByRole('heading', { name: 'Zeitplan' })
+    // Maske 01 and 05 are overdue, Maske 02 is due today, Maske 03 needs washing and LA 02 its check.
+    await waitFor(() => expect(ionSegmentButton('Fällig')).toHaveAttribute('data-count', '5'))
+  })
+
+  it('records an open action from the item page', async () => {
+    setUp()
+    renderAt(paths.item('m03'), 'use')
+    expect(await screen.findByText('Zu waschen')).toBeInTheDocument()
+    fireEvent.click(await findIon(() => ionButton('Gewaschen')))
+    fireEvent.click(await findIon(() => alertButton('Gewaschen')))
+    await waitFor(() => expect(calls.care).toEqual([{ itemId: 'm03', stepId: 'waschen' }]))
+  })
+
+  it('says when recording fails', async () => {
+    setUp()
+    failing.care = true
+    renderAt(paths.item('m03'), 'use')
+    fireEvent.click(await findIon(() => ionButton('Gewaschen')))
+    fireEvent.click(await findIon(() => alertButton('Gewaschen')))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Speichern fehlgeschlagen.')
+  })
+
+  it('shows a wait on its end date in Zeitplan', async () => {
+    setUp()
+    renderAt(paths.materialTimeline, 'check')
+    const october = await screen.findByRole('region', { name: /Oktober 2026/ })
+    expect(within(october).getByText('Trocknet bis 30.10.')).toBeInTheDocument()
+    expect(within(october).getByText('Trocknet · 2026-10-30')).toBeInTheDocument()
+  })
+})

@@ -2,6 +2,7 @@ import { ClientResponseError } from 'pocketbase'
 import { content, format } from '../content'
 import type { DueState } from '../components/DueStateBadge'
 import { pb } from './client'
+import { today } from '../today'
 import { place } from '../material/locations'
 import { measurementDetail } from '../material/measurements'
 import { BarcodeTakenError, CheckTypeInUseError, ItemHasHistoryError, ItemPartlySavedError, LocationInUseError, LocationNameTakenError } from './errors'
@@ -12,6 +13,27 @@ export interface Category {
   maxServiceLifeYears?: number
   // Optional variants an item in this category can take (e.g. mask mount types "5-Punkt", "2-Punkt").
   variants?: string[]
+  // What an item goes through after a use, in order, before its after-use check.
+  careSteps?: CareStep[]
+}
+
+export interface CareStep {
+  id: string
+  kind: 'action' | 'wait'
+  // The state while the step is open, e.g. "Zu waschen".
+  label: string
+  // An action's button and history text, e.g. "Gewaschen".
+  done?: string
+  // A wait's length.
+  days?: number
+}
+
+// The care step an item waits on; `until` is the day a wait ends.
+export interface OpenCare {
+  id: string
+  label: string
+  done?: string
+  until?: string
 }
 
 export interface CheckType {
@@ -42,7 +64,8 @@ export interface StockGoal {
   target: number
 }
 
-export type DueKind = 'check' | 'endOfLife' | 'defect'
+// `care` is the end of a wait after a use; the web app adds it for the Zeitplan, the server does not send it.
+export type DueKind = 'check' | 'endOfLife' | 'defect' | 'care'
 
 export interface Due {
   kind: DueKind
@@ -66,6 +89,7 @@ export interface Item {
   locationId?: string
   dueState: DueState
   dues: Due[]
+  care?: OpenCare
 }
 
 export interface HistoryEntry {
@@ -73,7 +97,7 @@ export interface HistoryEntry {
   id: string
   itemId: string
   date: string
-  kind: 'use' | 'check' | 'move'
+  kind: 'use' | 'check' | 'move' | 'care'
   title: string
   detail: string
   // What a correction can change.
@@ -98,11 +122,13 @@ export async function listCategories(): Promise<Category[]> {
     const variants = Array.isArray(r.variants)
       ? r.variants.filter((v): v is string => typeof v === 'string' && v.trim() !== '')
       : []
+    const careSteps = Array.isArray(r.care_steps) ? (r.care_steps as CareStep[]) : []
     return {
       id: r.id,
       name: r.name,
       maxServiceLifeYears: r.max_service_life_years || undefined,
       ...(variants.length > 0 && { variants }),
+      ...(careSteps.length > 0 && { careSteps }),
     }
   })
 }
@@ -198,10 +224,11 @@ export async function listItems(): Promise<Item[]> {
 
 export async function listHistory(itemId: string): Promise<HistoryEntry[]> {
   const filter = pb.filter('item = {:itemId}', { itemId })
-  const [uses, checks, moves] = await Promise.all([
+  const [uses, checks, moves, care] = await Promise.all([
     pb.collection('uses').getFullList({ filter, expand: 'created_by,location' }),
     pb.collection('checks').getFullList({ filter, expand: 'check_type,performed_by,location' }),
     pb.collection('moves').getFullList({ filter, expand: 'moved_by,from_location,to_location' }),
+    pb.collection('care').getFullList({ filter, expand: 'done_by' }),
   ])
   const entries: (HistoryEntry & { created: string })[] = [
     ...uses.map((u) => ({
@@ -244,6 +271,15 @@ export async function listHistory(itemId: string): Promise<HistoryEntry[]> {
         to: mv.expand?.to_location?.name ?? '',
       }),
       detail: mv.expand?.moved_by?.name ?? '',
+    })),
+    ...care.map((c) => ({
+      id: c.id,
+      itemId,
+      created: c.created,
+      date: calendarDate(c.date),
+      kind: 'care' as const,
+      title: c.step_done,
+      detail: c.expand?.done_by?.name ?? '',
     })),
   ]
   return entries.sort((a, b) => b.date.localeCompare(a.date) || (b.created ?? '').localeCompare(a.created ?? ''))
@@ -298,6 +334,11 @@ export async function recordCheck(itemId: string, input: CheckInput): Promise<vo
 // Moves an item to another location; the server notes where it was and refuses a retired item.
 export async function moveItem(itemId: string, toLocationId: string): Promise<void> {
   await pb.collection('moves').create({ item: itemId, to_location: toLocationId, moved_by: pb.authStore.record?.id })
+}
+
+// Records an action step of the item's care as done today, in the user's own name.
+export async function recordCare(itemId: string, stepId: string): Promise<void> {
+  await pb.collection('care').create({ item: itemId, step: stepId, date: today(), done_by: pb.authStore.record?.id })
 }
 
 export async function retireItem(itemId: string): Promise<void> {

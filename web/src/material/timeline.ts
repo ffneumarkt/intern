@@ -46,12 +46,19 @@ export function monthsToReveal(items: Item[], today: string, months: number, ste
   return Math.max(months + step, (ny - ty) * 12 + (nm - tm) + 1)
 }
 
+// A wait after a use, such as drying, shows on the day it ends.
+const waitEntry = (item: Item): Entry[] =>
+  item.dueState === 'waiting' && item.care?.until
+    ? [{ item, due: { kind: 'care', label: item.care.label, date: item.care.until, state: 'waiting' } }]
+    : []
+
 const byDate = (a: Entry, b: Entry) => a.due.date.localeCompare(b.due.date) || a.item.name.localeCompare(b.item.name, content.site.app.sortLocale)
 
 // Every due date of the active items: what is overdue first, then the months from today on, each with its
 // due dates in order. Months with nothing due are left out; months past the horizon are cut.
 export function groupTimeline(items: Item[], today: string, months: number): Timeline {
-  const entries = items.filter((i) => i.status !== 'retired').flatMap((item) => item.dues.map((due) => ({ item, due })))
+  const active = items.filter((i) => i.status !== 'retired')
+  const entries = [...active.flatMap((item) => item.dues.map((due) => ({ item, due }))), ...active.flatMap(waitEntry)]
   const overdue = entries.filter((e) => e.due.state === 'overdue').sort(byDate)
   const upcoming = entries.filter((e) => e.due.state !== 'overdue').sort(byDate)
   const horizon = addMonths(today, months)

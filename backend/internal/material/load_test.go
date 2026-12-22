@@ -47,3 +47,33 @@ func TestLoadDuesWithoutCategories(t *testing.T) {
 		t.Errorf("got %d entries, want none", len(got))
 	}
 }
+
+func TestLoadDuesFollowsCareSteps(t *testing.T) {
+	app := testenv.New(t)
+	w := testenv.Seed(t, app)
+	w.CategoryA.Set("care_steps", material.MaskCareSteps())
+	if err := app.Save(w.CategoryA); err != nil {
+		t.Fatal(err)
+	}
+	w.CheckTypeA.Set("after_use", true)
+	if err := app.Save(w.CheckTypeA); err != nil {
+		t.Fatal(err)
+	}
+	testenv.Create(t, app, "uses", map[string]any{"item": w.ItemA.Id, "date": "2026-10-30", "kind": "other", "created_by": w.Use.Id})
+
+	state := func() due.Result {
+		t.Helper()
+		got, err := material.LoadDues(app, []string{w.CategoryA.Id}, today)
+		if err != nil || len(got) != 1 {
+			t.Fatalf("got %v, %v", got, err)
+		}
+		return got[0].Result
+	}
+	if r := state(); r.State != due.StateCare || r.Care.Step.ID != "waschen" {
+		t.Fatalf("after the use: %s %+v", r.State, r.Care)
+	}
+	testenv.Create(t, app, "care", map[string]any{"item": w.ItemA.Id, "step": "waschen", "date": "2026-10-30", "done_by": w.Use.Id})
+	if r := state(); r.State != due.StateWaiting || r.Care.Step.ID != "trocknen" {
+		t.Fatalf("after washing: %s %+v", r.State, r.Care)
+	}
+}

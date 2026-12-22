@@ -3,12 +3,13 @@ import { List, ListHeader, Note, Row, RowLabel } from '@/components/ui/list'
 import { useParams } from 'react-router-dom'
 import { listCorrections } from '../api/admin'
 import { listCategories, listHistory, listItems, listLocations, moveItem, retireItem, type Item, type Location } from '../api/material'
-import DueStateBadge from '../components/DueStateBadge'
+import DueStateBadge, { ItemStateBadge } from '../components/DueStateBadge'
 import { SelectField } from '../components/Field'
 import { requiredMessage, showFirstInvalid } from '../components/required'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { useDialogs } from '../components/useDialogs'
+import { canRecordCare, useRecordCare } from '../material/useRecordCare'
 import { content, format } from '../content'
 import { locationName } from '../material/locations'
 import { variantLabel } from '../material/variants'
@@ -42,6 +43,7 @@ export default function ItemPage() {
   const [target, setTarget] = useState('')
   const [triedMove, setTriedMove] = useState(false)
   const { confirm } = useDialogs()
+  const care = useRecordCare(resource.reload)
   const item = resource.data?.item
 
   const retire = async (target: Item) => {
@@ -91,7 +93,7 @@ export default function ItemPage() {
               <section className="ui-card" aria-label={copy.factsAria}>
                 <div className="item-head">
                   <p className="item-name">{item.name}</p>
-                  <DueStateBadge state={item.dueState} />
+                  <ItemStateBadge item={item} />
                 </div>
                 <div className="item-facts">
                   {showVariant && <p>{format(copy.facts.variant, { value: item.variant ? variantLabel(item.variant) : dash })}</p>}
@@ -103,8 +105,9 @@ export default function ItemPage() {
                   {item.note && <p>{format(copy.facts.note, { value: item.note })}</p>}
                 </div>
               </section>
-              {failed && <ErrorText role="alert">{common.errors.saveFailed}</ErrorText>}
+              {(failed || care.failed) && <ErrorText role="alert">{common.errors.saveFailed}</ErrorText>}
               <div className="ui-actionrow">
+                {canRecordCare(item, can) && <AppButton onClick={() => care.record(item)}>{item.care?.done}</AppButton>}
                 {can(item.categoryId, 'manage') && (
                   <AppButton color="medium" fill="outline" routerLink={paths.itemEdit(item.id)}>
                     {common.actions.edit}

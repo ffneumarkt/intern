@@ -14,6 +14,10 @@ const (
 	StateDueToday State = "dueToday"
 	StateDueSoon  State = "dueSoon"
 	StateOK       State = "ok"
+	// The care states run between a use and the passed after-use check; see CareStep.
+	StateCare    State = "care"
+	StateWaiting State = "waiting"
+	StateToCheck State = "toCheck"
 )
 
 // Kind says why something is due.
@@ -75,12 +79,37 @@ type Input struct {
 	CheckTypes []CheckType
 	Checks     []Check
 	Uses       []time.Time
+	CareSteps  []CareStep
+	Care       []CareEntry
+}
+
+// CareStep is one step a category runs after a use, in order: an "action" someone records, or a
+// "wait" of Days days.
+type CareStep struct {
+	ID    string
+	Kind  string
+	Label string
+	Done  string
+	Days  int
+}
+
+// CareEntry records that an action step was done on a date.
+type CareEntry struct {
+	StepID string
+	Date   time.Time
+}
+
+// OpenCare is the step an item waits on; Until is set for a wait.
+type OpenCare struct {
+	Step  CareStep
+	Until time.Time
 }
 
 // Result holds the item's state and its due dates, earliest first.
 type Result struct {
 	State State
 	Dues  []Due
+	Care  *OpenCare
 }
 
 // Compute calculates the due dates of one item.
@@ -89,8 +118,12 @@ func Compute(in Input, today time.Time) Result {
 		return Result{State: StateOK}
 	}
 
+	cycle := openCycle(in)
 	var dues []Due
 	for _, ct := range in.CheckTypes {
+		if cycle.open && ct.AfterUse && slices.Contains(cycle.types, ct.ID) {
+			continue // the care state stands for this check
+		}
 		if date := checkDue(ct, in); !date.IsZero() {
 			dues = append(dues, Due{Kind: KindCheck, CheckTypeID: ct.ID, Date: date})
 		}
@@ -98,6 +131,18 @@ func Compute(in Input, today time.Time) Result {
 	if !in.Item.ManufacturedOn.IsZero() && in.Item.ServiceLifeYears > 0 {
 		date := addMonths(in.Item.ManufacturedOn, in.Item.ServiceLifeYears*12)
 		dues = append(dues, Due{Kind: KindEndOfLife, Date: date})
+	}
+	var care *OpenCare
+	state := State("")
+	if cycle.open {
+		var ready time.Time
+		state, care, ready = walkCare(in, cycle.use, today)
+		switch {
+		case state == StateToCheck && len(cycle.types) == 0:
+			state = "" // the steps are done and no check follows: back to the dues
+		case state == StateToCheck:
+			dues = append(dues, Due{Kind: KindCheck, CheckTypeID: cycle.types[0], Date: ready})
+		}
 	}
 	if in.Item.Status == "defective" {
 		dues = append(dues, Due{Kind: KindDefect, Date: defectDate(in)})
@@ -108,9 +153,12 @@ func Compute(in Input, today time.Time) Result {
 		dues[i].State = stateOf(dues[i].Date, today)
 	}
 
-	result := Result{State: StateOK, Dues: dues}
+	result := Result{State: StateOK, Dues: dues, Care: care}
 	if len(dues) > 0 {
 		result.State = dues[0].State
+	}
+	if state != "" {
+		result.State = state
 	}
 	return result
 }
@@ -176,6 +224,71 @@ func firstUseAfter(check time.Time, uses []time.Time) time.Time {
 		}
 	}
 	return first
+}
+
+type careCycle struct {
+	open  bool
+	use   time.Time
+	types []string // after-use check types not passed since the use
+}
+
+// openCycle finds whether the latest use still waits for its care steps and after-use check. A
+// defective item follows the defect instead.
+func openCycle(in Input) careCycle {
+	if len(in.CareSteps) == 0 || in.Item.Status == "defective" {
+		return careCycle{}
+	}
+	var use time.Time
+	for _, u := range in.Uses {
+		if u.After(use) {
+			use = u
+		}
+	}
+	if use.IsZero() {
+		return careCycle{}
+	}
+	c := careCycle{use: use}
+	for _, ct := range in.CheckTypes {
+		if ct.AfterUse && lastRelevantCheck(ct, in).Before(use) {
+			c.types = append(c.types, ct.ID)
+		}
+	}
+	hasAfterUse := slices.ContainsFunc(in.CheckTypes, func(ct CheckType) bool { return ct.AfterUse })
+	// Without an after-use check type nothing closes the cycle but the steps themselves.
+	c.open = len(c.types) > 0 || !hasAfterUse
+	return c
+}
+
+// walkCare walks the steps from the use; it returns the open stage, or StateToCheck with the day
+// the item became ready.
+func walkCare(in Input, use, today time.Time) (State, *OpenCare, time.Time) {
+	start := use
+	for _, step := range in.CareSteps {
+		if step.Kind == "wait" {
+			until := start.AddDate(0, 0, step.Days)
+			if today.Before(until) {
+				return StateWaiting, &OpenCare{Step: step, Until: until}, time.Time{}
+			}
+			start = until
+			continue
+		}
+		done, ok := firstCareOnOrAfter(in.Care, step.ID, start)
+		if !ok {
+			return StateCare, &OpenCare{Step: step}, time.Time{}
+		}
+		start = done
+	}
+	return StateToCheck, nil, start
+}
+
+func firstCareOnOrAfter(entries []CareEntry, stepID string, start time.Time) (time.Time, bool) {
+	var first time.Time
+	for _, e := range entries {
+		if e.StepID == stepID && !e.Date.Before(start) && (first.IsZero() || e.Date.Before(first)) {
+			first = e.Date
+		}
+	}
+	return first, !first.IsZero()
 }
 
 func defectDate(in Input) time.Time {

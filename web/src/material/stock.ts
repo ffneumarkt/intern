@@ -10,7 +10,9 @@ export interface VariantStock {
   defective: number
   // Active items past a due date.
   overdue: number
-  // Defective and overdue items: they count as missing and must not be used.
+  // Active items in their care steps after a use (washing, drying, waiting for the check).
+  care: number
+  // Defective, overdue and care items: they count as missing and must not be used.
   unusable: number
   target: number
   // Operational items at location up to target (or all actual items when no target is set).
@@ -49,19 +51,22 @@ export interface StockEvaluation {
 
 const statusFor = (actual: number, target: number): StockStatus => (target <= 0 ? 'none' : actual >= target ? 'ok' : 'short')
 
-// An item that may be used: not retired, not defective and not overdue (due soon or today still is).
-export const isValid = (item: Item): boolean => item.status === 'active' && item.dueState !== 'overdue'
+const validStates: ReadonlySet<Item['dueState']> = new Set(['ok', 'dueSoon', 'dueToday'])
+const careStates: ReadonlySet<Item['dueState']> = new Set(['care', 'waiting', 'toCheck'])
+
+// An item that may be used: active, not overdue and not in its care steps (due soon or today still is).
+export const isValid = (item: Item): boolean => item.status === 'active' && validStates.has(item.dueState)
 
 // An item that is still there but must not be used.
-export const isUnusable = (item: Item): boolean =>
-  item.status === 'defective' || (item.status === 'active' && item.dueState === 'overdue')
+export const isUnusable = (item: Item): boolean => item.status === 'defective' || (item.status === 'active' && !isValid(item))
 
-const buildRow = (variant: string, actual: number, defective: number, overdue: number, target: number): VariantStock => ({
+const buildRow = (variant: string, actual: number, defective: number, overdue: number, care: number, target: number): VariantStock => ({
   variant,
   actual,
   defective,
   overdue,
-  unusable: defective + overdue,
+  care,
+  unusable: defective + overdue + care,
   target,
   filled: target > 0 ? Math.min(actual, target) : actual,
   missing: Math.max(0, target - actual),
@@ -71,6 +76,7 @@ const buildRow = (variant: string, actual: number, defective: number, overdue: n
 
 const countDefective = (items: Item[]) => items.filter((i) => i.status === 'defective').length
 const countOverdue = (items: Item[]) => items.filter((i) => i.status === 'active' && i.dueState === 'overdue').length
+const countCare = (items: Item[]) => items.filter((i) => i.status === 'active' && careStates.has(i.dueState)).length
 
 // Locations shown in the per-car chart: all non-default locations (vehicles), plus the default location only if it has a goal.
 export const vehicleLocations = (evaluation: StockEvaluation): LocationStock[] =>
@@ -107,7 +113,7 @@ export function evaluateStock(
     const rows: VariantStock[] = variants.map((variant) => {
       const ofVariant = here.filter((i) => i.variant === variant)
       const target = goalOf(location.id, variant)
-      return buildRow(variant, ofVariant.filter(isValid).length, countDefective(ofVariant), countOverdue(ofVariant), target)
+      return buildRow(variant, ofVariant.filter(isValid).length, countDefective(ofVariant), countOverdue(ofVariant), countCare(ofVariant), target)
     })
     const unusable = here.filter(isUnusable).length
     const unassigned = here.filter((i) => isValid(i) && !i.variant?.trim()).length
@@ -130,7 +136,7 @@ export function evaluateStock(
   const totalRows: VariantStock[] = variants.map((variant) => {
     const ofVariant = nonRetired.filter((i) => i.variant === variant)
     const target = perLocation.reduce((sum, l) => sum + (l.rows.find((r) => r.variant === variant)?.target ?? 0), 0)
-    return buildRow(variant, ofVariant.filter(isValid).length, countDefective(ofVariant), countOverdue(ofVariant), target)
+    return buildRow(variant, ofVariant.filter(isValid).length, countDefective(ofVariant), countOverdue(ofVariant), countCare(ofVariant), target)
   })
 
   const knownLocationIds = new Set(locations.map((l) => l.id))

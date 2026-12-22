@@ -72,3 +72,10 @@ func TestBuildMessageURLLimit(t *testing.T) {
 		t.Errorf("51 items: %q", got)
 	}
 }
+
+func TestBuildMessageCountsToCheckAsDueToday(t *testing.T) {
+	m := BuildMessage([]MessageItem{{ID: "a", Category: "Masken", State: due.StateToCheck}})
+	if want := "Masken: 1 heute fällig"; m.Body != want {
+		t.Errorf("body %q, want %q", m.Body, want)
+	}
+}

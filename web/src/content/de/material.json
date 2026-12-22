@@ -7,7 +7,11 @@
     "overdue": "Überfällig",
     "dueToday": "Heute fällig",
     "dueSoon": "Bald fällig",
-    "ok": "OK"
+    "ok": "OK",
+    "toCheck": "Zu prüfen",
+    "care": "Nach Verwendung",
+    "waiting": "Wartet",
+    "waitingUntil": "{label} bis {date}"
   },
   "dueKinds": {
     "endOfLife": "Lebensdauer",
@@ -127,6 +131,7 @@
     "excessCount": "Überbestand: +{excess}",
     "defectiveNote": "{count} Mangel",
     "overdueNote": "{count} überfällig",
+    "careNote": "{count} nach Verwendung",
     "unassignedNote": "{count} ohne Zuordnung",
     "noGoalsHint": "Noch kein Sollbestand hinterlegt.",
     "emptyCategory": "Noch keine aktiven Geräte in dieser Kategorie.",
@@ -163,6 +168,7 @@
     "move": "Umlagern",
     "moveTo": "Nach",
     "retireConfirm": "{name} ausscheiden?",
+    "careConfirm": "{name} als {done} erfassen?",
     "duesHeader": "Fälligkeiten",
     "historyHeader": "Verlauf",
     "correctionsHeader": "Korrekturen",

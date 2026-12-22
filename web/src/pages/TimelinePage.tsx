@@ -89,7 +89,7 @@ function Timeline({ items, months, onMore }: { items: Item[]; months: number; on
                 {due.label} · {due.date}
               </p>
             </RowLabel>
-            <DueStateBadge state={due.state} />
+            <DueStateBadge state={due.state} care={due.kind === 'care' ? item.care : undefined} />
           </Row>
         ))}
       </List>
