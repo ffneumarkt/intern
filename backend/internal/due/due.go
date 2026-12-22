@@ -49,11 +49,21 @@ type CheckType struct {
 	AlsoSatisfies  []string
 }
 
+// Recorded, on checks, uses and care entries, is the instant the entry was saved. It decides the order
+// of entries with the same date.
+
 // Check is a recorded check. Result is "passed", "defect" or "retired".
 type Check struct {
 	CheckTypeID string
 	Result      string
 	Date        time.Time
+	Recorded    time.Time
+}
+
+// Use is a recorded use.
+type Use struct {
+	Date     time.Time
+	Recorded time.Time
 }
 
 // Item holds what the calculation needs from an item and its category. All dates here and below
@@ -80,7 +90,7 @@ type Input struct {
 	Item       Item
 	CheckTypes []CheckType
 	Checks     []Check
-	Uses       []time.Time
+	Uses       []Use
 	CareSteps  []CareStep
 	Care       []CareEntry
 }
@@ -97,8 +107,9 @@ type CareStep struct {
 
 // CareEntry records that an action step was done on a date.
 type CareEntry struct {
-	StepID string
-	Date   time.Time
+	StepID   string
+	Date     time.Time
+	Recorded time.Time
 }
 
 // OpenCare is the step an item waits on; Until is set for a wait.
@@ -181,26 +192,44 @@ func Today() time.Time {
 	return ViennaDay(time.Now())
 }
 
+// moment places an entry in time: by its date, and within a day by when it was recorded.
+type moment struct {
+	date, recorded time.Time
+}
+
+func (m moment) before(other moment) bool {
+	if !m.date.Equal(other.date) {
+		return m.date.Before(other.date)
+	}
+	return m.recorded.Before(other.recorded)
+}
+
+func (m moment) isZero() bool { return m.date.IsZero() }
+
+func (c Check) at() moment     { return moment{c.Date, c.Recorded} }
+func (u Use) at() moment       { return moment{u.Date, u.Recorded} }
+func (e CareEntry) at() moment { return moment{e.Date, e.Recorded} }
+
 func checkDue(ct CheckType, in Input) time.Time {
 	last := lastRelevantCheck(ct, in)
-	if last.IsZero() {
+	if last.isZero() {
 		return in.Item.Created
 	}
 
 	var date time.Time
 	if ct.IntervalMonths > 0 {
-		date = addMonths(last, ct.IntervalMonths)
+		date = addMonths(last.date, ct.IntervalMonths)
 	}
 	if ct.AfterUse {
-		if use := firstUseAfter(last, in.Uses); !use.IsZero() && (date.IsZero() || use.Before(date)) {
-			date = use
+		if use := firstUseAfter(last, in.Uses); !use.isZero() && (date.IsZero() || use.date.Before(date)) {
+			date = use.date
 		}
 	}
 	return date
 }
 
 // lastRelevantCheck looks at one level of also_satisfies, not further.
-func lastRelevantCheck(ct CheckType, in Input) time.Time {
+func lastRelevantCheck(ct CheckType, in Input) moment {
 	relevant := []string{ct.ID}
 	for _, other := range in.CheckTypes {
 		if slices.Contains(other.AlsoSatisfies, ct.ID) {
@@ -208,21 +237,21 @@ func lastRelevantCheck(ct CheckType, in Input) time.Time {
 		}
 	}
 
-	var last time.Time
+	var last moment
 	for _, c := range in.Checks {
-		if c.Result == "passed" && slices.Contains(relevant, c.CheckTypeID) && c.Date.After(last) {
-			last = c.Date
+		if c.Result == "passed" && slices.Contains(relevant, c.CheckTypeID) && last.before(c.at()) {
+			last = c.at()
 		}
 	}
 	return last
 }
 
-// firstUseAfter is strict: a check on the same day as a use counts as after the use.
-func firstUseAfter(check time.Time, uses []time.Time) time.Time {
-	var first time.Time
+// firstUseAfter is strict: a use at the same moment as the check counts as before it.
+func firstUseAfter(check moment, uses []Use) moment {
+	var first moment
 	for _, use := range uses {
-		if use.After(check) && (first.IsZero() || use.Before(first)) {
-			first = use
+		if check.before(use.at()) && (first.isZero() || use.at().before(first)) {
+			first = use.at()
 		}
 	}
 	return first
@@ -230,7 +259,7 @@ func firstUseAfter(check time.Time, uses []time.Time) time.Time {
 
 type careCycle struct {
 	open  bool
-	use   time.Time
+	use   moment
 	types []string // after-use check types not passed since the use
 }
 
@@ -240,18 +269,18 @@ func openCycle(in Input) careCycle {
 	if len(in.CareSteps) == 0 || in.Item.Status == "defective" {
 		return careCycle{}
 	}
-	var use time.Time
+	var use moment
 	for _, u := range in.Uses {
-		if u.After(use) {
-			use = u
+		if use.before(u.at()) {
+			use = u.at()
 		}
 	}
-	if use.IsZero() {
+	if use.isZero() {
 		return careCycle{}
 	}
 	c := careCycle{use: use}
 	for _, ct := range in.CheckTypes {
-		if ct.AfterUse && lastRelevantCheck(ct, in).Before(use) {
+		if ct.AfterUse && lastRelevantCheck(ct, in).before(use) {
 			c.types = append(c.types, ct.ID)
 		}
 	}
@@ -263,15 +292,15 @@ func openCycle(in Input) careCycle {
 
 // walkCare walks the steps from the use; it returns the open stage, or StateToCheck with the day
 // the item became ready.
-func walkCare(in Input, use, today time.Time) (State, *OpenCare, time.Time) {
+func walkCare(in Input, use moment, today time.Time) (State, *OpenCare, time.Time) {
 	start := use
 	for _, step := range in.CareSteps {
 		if step.Kind == "wait" {
-			until := start.AddDate(0, 0, step.Days)
+			until := start.date.AddDate(0, 0, step.Days)
 			if today.Before(until) {
 				return StateWaiting, &OpenCare{Step: step, Until: until}, time.Time{}
 			}
-			start = until
+			start = moment{date: until}
 			continue
 		}
 		done, ok := firstCareOnOrAfter(in.Care, step.ID, start)
@@ -280,17 +309,17 @@ func walkCare(in Input, use, today time.Time) (State, *OpenCare, time.Time) {
 		}
 		start = done
 	}
-	return StateToCheck, nil, start
+	return StateToCheck, nil, start.date
 }
 
-func firstCareOnOrAfter(entries []CareEntry, stepID string, start time.Time) (time.Time, bool) {
-	var first time.Time
+func firstCareOnOrAfter(entries []CareEntry, stepID string, start moment) (moment, bool) {
+	var first moment
 	for _, e := range entries {
-		if e.StepID == stepID && !e.Date.Before(start) && (first.IsZero() || e.Date.Before(first)) {
-			first = e.Date
+		if e.StepID == stepID && !e.at().before(start) && (first.isZero() || e.at().before(first)) {
+			first = e.at()
 		}
 	}
-	return first, !first.IsZero()
+	return first, !first.isZero()
 }
 
 func defectDate(in Input) time.Time {

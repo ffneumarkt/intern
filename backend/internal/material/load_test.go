@@ -76,4 +76,15 @@ func TestLoadDuesFollowsCareSteps(t *testing.T) {
 	if r := state(); r.State != due.StateWaiting || r.Care.Step.ID != "trocknen" {
 		t.Fatalf("after washing: %s %+v", r.State, r.Care)
 	}
+	// On one day the order of recording decides: a check closes the cycle, a use after it opens it again.
+	time.Sleep(2 * time.Millisecond) // created has millisecond precision
+	testenv.Create(t, app, "checks", map[string]any{"item": w.ItemA.Id, "check_type": w.CheckTypeA.Id, "date": "2026-10-30", "result": "passed", "performed_by": w.Check.Id})
+	if r := state(); r.Care != nil {
+		t.Fatalf("after the check: %s %+v", r.State, r.Care)
+	}
+	time.Sleep(2 * time.Millisecond)
+	testenv.Create(t, app, "uses", map[string]any{"item": w.ItemA.Id, "date": "2026-10-30", "kind": "other", "created_by": w.Use.Id})
+	if r := state(); r.State != due.StateCare || r.Care.Step.ID != "waschen" {
+		t.Fatalf("after another use: %s %+v", r.State, r.Care)
+	}
 }

@@ -13,6 +13,15 @@ func d(s string) time.Time {
 	return t
 }
 
+// usedOn gives uses without a time of recording.
+func usedOn(dates ...string) []Use {
+	var out []Use
+	for _, s := range dates {
+		out = append(out, Use{Date: d(s)})
+	}
+	return out
+}
+
 var today = d("2026-10-30")
 
 type want struct {
@@ -42,26 +51,26 @@ func TestCompute(t *testing.T) {
 		{
 			name: "first use after the last check",
 			in: Input{Item: active, CheckTypes: []CheckType{afterUse}, Checks: []Check{passed("a", "2026-01-01")},
-				Uses: []time.Time{d("2026-03-01"), d("2026-02-01")}},
+				Uses: usedOn("2026-03-01", "2026-02-01")},
 			state: StateOverdue,
 			dues:  []want{{KindCheck, "a", "2026-02-01"}},
 		},
 		{
 			name: "use before the check is ignored",
 			in: Input{Item: active, CheckTypes: []CheckType{afterUse}, Checks: []Check{passed("a", "2026-02-01")},
-				Uses: []time.Time{d("2026-01-01")}},
+				Uses: usedOn("2026-01-01")},
 			state: StateOK,
 		},
 		{
 			name: "check on the day of a use counts as after it",
 			in: Input{Item: active, CheckTypes: []CheckType{afterUse}, Checks: []Check{passed("a", "2026-02-01")},
-				Uses: []time.Time{d("2026-02-01")}},
+				Uses: usedOn("2026-02-01")},
 			state: StateOK,
 		},
 		{
 			name: "earlier of interval and use",
 			in: Input{Item: active, CheckTypes: []CheckType{{ID: "a", IntervalMonths: 1, AfterUse: true}},
-				Checks: []Check{passed("a", "2026-01-01")}, Uses: []time.Time{d("2026-01-15")}},
+				Checks: []Check{passed("a", "2026-01-01")}, Uses: usedOn("2026-01-15")},
 			state: StateOverdue,
 			dues:  []want{{KindCheck, "a", "2026-01-15"}},
 		},
@@ -73,7 +82,7 @@ func TestCompute(t *testing.T) {
 		},
 		{
 			name:  "no check with a later use is due on creation",
-			in:    Input{Item: active, CheckTypes: []CheckType{afterUse}, Uses: []time.Time{d("2026-10-20")}},
+			in:    Input{Item: active, CheckTypes: []CheckType{afterUse}, Uses: usedOn("2026-10-20")},
 			state: StateOverdue,
 			dues:  []want{{KindCheck, "a", "2026-10-01"}},
 		},

@@ -237,7 +237,7 @@ Per item:
 - **Defective:** due on the date of the defect check, regardless of check types.
 - **Retired:** nothing is due.
 
-A check on the same day as a use counts as after the use.
+Checks, uses and care entries of the same day follow the order they were recorded in (since 2026-12-22).
 
 List states, by the earliest due date of an item:
 
