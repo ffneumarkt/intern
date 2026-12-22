@@ -280,3 +280,21 @@ func TestDueRouteCarriesTheOpenCareStep(t *testing.T) {
 	runDue(t, app, dueCase{name: "wait", as: w.Use, status: 200,
 		contains: []string{`"state":"waiting"`, `"care":{"id":"trocknen","label":"Trocknet","until":"2026-10-31"}`}})
 }
+
+func TestDueRouteUsesTheDaysOfTheCategory(t *testing.T) {
+	app := testenv.New(t)
+	w := testenv.Seed(t, app)
+	w.CheckTypeA.Set("interval_months", 12)
+	w.CheckTypeA.Set("after_use", false)
+	if err := app.Save(w.CheckTypeA); err != nil {
+		t.Fatal(err)
+	}
+	// Due on 2026-11-29, 30 days after the test's today.
+	testenv.Create(t, app, "checks", map[string]any{"item": w.ItemA.Id, "check_type": w.CheckTypeA.Id, "date": "2025-11-29", "result": "passed", "performed_by": w.Check.Id})
+	runDue(t, app, dueCase{name: "14 days unless set", as: w.Use, status: 200, contains: []string{`"state":"ok"`}})
+	w.CategoryA.Set("due_soon_days", 30)
+	if err := app.Save(w.CategoryA); err != nil {
+		t.Fatal(err)
+	}
+	runDue(t, app, dueCase{name: "30 days", as: w.Use, status: 200, contains: []string{`"state":"dueSoon"`}})
+}

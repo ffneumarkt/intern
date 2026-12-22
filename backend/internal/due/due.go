@@ -1,6 +1,7 @@
 package due
 
 import (
+	"cmp"
 	"slices"
 	"time"
 	_ "time/tzdata" // the location must load in any image
@@ -29,7 +30,8 @@ const (
 	KindDefect    Kind = "defect"
 )
 
-const soonDays = 14
+// defaultSoonDays is how many days ahead an item is due soon when its category does not say.
+const defaultSoonDays = 14
 
 var vienna = mustLoadVienna()
 
@@ -73,6 +75,8 @@ type Item struct {
 	Created          time.Time
 	ManufacturedOn   time.Time
 	ServiceLifeYears int
+	// SoonDays is how many days ahead a due date counts as soon; 0 means defaultSoonDays.
+	SoonDays int
 }
 
 // Due is one date something is due on.
@@ -163,7 +167,7 @@ func Compute(in Input, today time.Time) Result {
 
 	slices.SortStableFunc(dues, func(a, b Due) int { return a.Date.Compare(b.Date) })
 	for i := range dues {
-		dues[i].State = stateOf(dues[i].Date, today)
+		dues[i].State = stateOf(dues[i].Date, today, cmp.Or(in.Item.SoonDays, defaultSoonDays))
 	}
 
 	result := Result{State: StateOK, Dues: dues, Care: care}
@@ -342,7 +346,7 @@ func addMonths(date time.Time, months int) time.Time {
 	return time.Date(y, m+time.Month(months), min(d, lastDay), 0, 0, 0, 0, time.UTC)
 }
 
-func stateOf(date, today time.Time) State {
+func stateOf(date, today time.Time, soonDays int) State {
 	switch {
 	case date.Before(today):
 		return StateOverdue

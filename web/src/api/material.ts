@@ -11,6 +11,8 @@ export interface Category {
   id: string
   name: string
   maxServiceLifeYears?: number
+  // How many days ahead a due date counts as bald fällig; the server takes 14 when it is unset.
+  dueSoonDays?: number
   // Optional variants an item in this category can take (e.g. mask mount types "5-Punkt", "2-Punkt").
   variants?: string[]
   // What an item goes through after a use, in order, before its after-use check.
@@ -129,6 +131,7 @@ export async function listCategories(): Promise<Category[]> {
       id: r.id,
       name: r.name,
       maxServiceLifeYears: r.max_service_life_years || undefined,
+      dueSoonDays: r.due_soon_days || undefined,
       ...(variants.length > 0 && { variants }),
       ...(careSteps.length > 0 && { careSteps }),
     }

@@ -20,6 +20,9 @@ import { useResource } from '../useResource'
 const copy = content.admin.categories
 const common = content.site.common
 
+// What the server takes for a category that sets nothing (internal/due).
+const defaultSoonDays = 14
+
 // Why a variant name cannot be saved: empty, or the same as an earlier one (ignoring case, as the server does).
 function variantErrors(names: string[]): (string | undefined)[] {
   const seen = new Set<string>()
@@ -84,6 +87,7 @@ function CategoryForm({ category }: { category?: Category }) {
   const { confirm } = useDialogs()
   const [name, setName] = useState(category?.name ?? '')
   const [years, setYears] = useState(category?.maxServiceLifeYears ? String(category.maxServiceLifeYears) : '')
+  const [soonDays, setSoonDays] = useState(String(category?.dueSoonDays ?? defaultSoonDays))
   const [variants, setVariants] = useState<string[]>(category?.variants ?? [])
   const [steps, setSteps] = useState<StepDraft[]>((category?.careSteps ?? []).map(draftOf))
   const [tried, setTried] = useState(false)
@@ -118,6 +122,7 @@ function CategoryForm({ category }: { category?: Category }) {
       const input = {
         name: name.trim(),
         maxServiceLifeYears: Number(years) || undefined,
+        dueSoonDays: Number(soonDays) || undefined,
         variants: next,
         careSteps: steps.map(stepOf),
       }
@@ -146,6 +151,7 @@ function CategoryForm({ category }: { category?: Category }) {
       <List>
         <Field label={copy.nameLabel} value={name} onChange={setName} required error={tried && !name.trim() ? requiredMessage : undefined} />
         <Field label={copy.serviceLifeLabel} type="number" inputMode="numeric" value={years} onChange={setYears} />
+        <Field label={copy.soonDaysLabel} type="number" inputMode="numeric" value={soonDays} onChange={setSoonDays} />
       </List>
       {variants.length > 0 && (
         <List>

@@ -46,6 +46,7 @@ export interface Right {
 export interface CategoryInput {
   name: string
   maxServiceLifeYears?: number
+  dueSoonDays?: number
   variants?: string[]
   careSteps?: CareStep[]
 }
@@ -127,6 +128,7 @@ export const revokeArea = (rightId: string) => refused(() => pb.collection('admi
 const categoryBody = (input: CategoryInput) => ({
   name: input.name,
   max_service_life_years: input.maxServiceLifeYears ?? null,
+  due_soon_days: input.dueSoonDays ?? null,
   variants: input.variants ?? [],
   care_steps: input.careSteps ?? [],
 })

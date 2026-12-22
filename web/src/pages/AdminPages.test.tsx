@@ -208,7 +208,17 @@ describe('categories', () => {
     set('Höchste Lebensdauer in Jahren', '10')
     fireEvent.click(ionButton('Kategorie anlegen')!)
     expect(await findIon(() => ionItem('Schläuche'))).toHaveTextContent('Lebensdauer 10 Jahre')
-    expect(adminState.calls.categories).toEqual([{ create: { name: 'Schläuche', maxServiceLifeYears: 10, variants: [], careSteps: [] } }])
+    expect(adminState.calls.categories).toEqual([{ create: { name: 'Schläuche', maxServiceLifeYears: 10, dueSoonDays: 14, variants: [], careSteps: [] } }])
+  })
+
+  it('sets how many days before a due date the category says bald fällig', async () => {
+    openAs(paths.adminCategory('masken'))
+    const label = 'Bald fällig: Tage vorher'
+    expect(await screen.findByLabelText(label)).toHaveValue(14)
+    set(label, '30')
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(adminState.calls.categories).toHaveLength(1))
+    expect(adminState.calls.categories[0]).toMatchObject({ input: { dueSoonDays: 30 } })
   })
 
   it('renames a category', async () => {
@@ -230,7 +240,7 @@ describe('categories', () => {
     fireEvent.click(ionButton('Speichern')!)
     await waitFor(() =>
       expect(adminState.calls.categories).toEqual([
-        { update: 'lungenautomaten', input: { name: 'Lungenautomaten', maxServiceLifeYears: undefined, variants: ['Größe S', 'Größe M'], careSteps: [] } },
+        { update: 'lungenautomaten', input: { name: 'Lungenautomaten', maxServiceLifeYears: undefined, dueSoonDays: 14, variants: ['Größe S', 'Größe M'], careSteps: [] } },
       ]),
     )
   })
@@ -266,7 +276,7 @@ describe('categories', () => {
     fireEvent.click(await findIon(() => alertButton('Entfernen')))
     await waitFor(() =>
       expect(adminState.calls.categories).toEqual([
-        { update: 'masken', input: { name: 'Atemschutzmasken', maxServiceLifeYears: 15, variants: ['5-Punkt'], careSteps: [] } },
+        { update: 'masken', input: { name: 'Atemschutzmasken', maxServiceLifeYears: 15, dueSoonDays: 14, variants: ['5-Punkt'], careSteps: [] } },
       ]),
     )
   })
