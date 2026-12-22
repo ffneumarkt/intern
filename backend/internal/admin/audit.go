@@ -7,7 +7,7 @@ import (
 )
 
 // audited are the collections whose changes through the API leave an audit row.
-var audited = []string{"admin_rights", "permissions", "categories", "check_types", "locations", "transport_document_settings"}
+var audited = []string{"admin_rights", "permissions", "categories", "check_types", "use_kinds", "locations", "transport_document_settings", "contact"}
 
 func bindAudit(app core.App) {
 	app.OnRecordCreateRequest(audited...).BindFunc(func(e *core.RecordRequestEvent) error {

@@ -35,9 +35,11 @@ func LoadDues(app core.App, categoryIDs []string, today time.Time) ([]ItemDues, 
 		return nil, err
 	}
 	serviceLife := map[string]int{}
+	soonDays := map[string]int{}
 	careSteps := map[string][]due.CareStep{}
 	for _, c := range categories {
 		serviceLife[c.Id] = c.GetInt("max_service_life_years")
+		soonDays[c.Id] = c.GetInt("due_soon_days")
 		careSteps[c.Id] = CareSteps(c)
 	}
 
@@ -115,6 +117,7 @@ func LoadDues(app core.App, categoryIDs []string, today time.Time) ([]ItemDues, 
 				Created:          due.ViennaDay(r.GetDateTime("created").Time()),
 				ManufacturedOn:   calendarDate(r, "manufactured_on"),
 				ServiceLifeYears: serviceLife[category],
+				SoonDays:         soonDays[category],
 			},
 			CheckTypes: typesByCategory[category],
 			Checks:     checksByItem[r.Id],

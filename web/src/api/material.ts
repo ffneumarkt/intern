@@ -5,12 +5,14 @@ import { pb } from './client'
 import { today } from '../today'
 import { place } from '../material/locations'
 import { checkReadings, measurementDetail, type CheckReadings } from '../material/measurements'
-import { BarcodeTakenError, CheckTypeInUseError, ItemHasHistoryError, ItemPartlySavedError, LocationInUseError, LocationNameTakenError } from './errors'
+import { BarcodeTakenError, CheckTypeInUseError, ItemHasHistoryError, ItemPartlySavedError, InUseError, NameTakenError } from './errors'
 
 export interface Category {
   id: string
   name: string
   maxServiceLifeYears?: number
+  // How many days ahead a due date counts as bald fällig; the server takes 14 when it is unset.
+  dueSoonDays?: number
   // Optional variants an item in this category can take (e.g. mask mount types "5-Punkt", "2-Punkt").
   variants?: string[]
   // What an item goes through after a use, in order, before its after-use check.
@@ -94,6 +96,12 @@ export interface Item {
   care?: OpenCare
 }
 
+export interface UseKind {
+  id: string
+  name: string
+  position: number
+}
+
 export interface HistoryEntry {
   // The id of the use or check, for a correction.
   id: string
@@ -103,7 +111,7 @@ export interface HistoryEntry {
   title: string
   detail: string
   // What a correction can change.
-  use?: { kind: UseInput['kind']; recordedByName: string; note: string }
+  use?: { kind: string; recordedByName: string; note: string }
   check?: { result: CheckInput['result']; note: string; readings?: CheckReadings }
 }
 
@@ -111,7 +119,6 @@ interface DueResponse {
   items: (Omit<Item, 'dueState' | 'dues'> & { state: DueState; dues: Omit<Due, 'label'>[] })[]
 }
 
-const useKindLabels: Record<string, string> = content.material.useKinds
 const resultLabels: Record<string, string> = content.material.checkResults.history
 
 const calendarDate = (value: string) => value.slice(0, 10)
@@ -129,6 +136,7 @@ export async function listCategories(): Promise<Category[]> {
       id: r.id,
       name: r.name,
       maxServiceLifeYears: r.max_service_life_years || undefined,
+      dueSoonDays: r.due_soon_days || undefined,
       ...(variants.length > 0 && { variants }),
       ...(careSteps.length > 0 && { careSteps }),
     }
@@ -170,14 +178,14 @@ export async function saveLocationOrder(ids: string[]): Promise<void> {
   await pb.send('/api/material/locations/order', { method: 'PUT', body: { ids } })
 }
 
-const explainLocationError = (err: unknown): unknown =>
-  err instanceof ClientResponseError && err.response?.data?.name ? new LocationNameTakenError() : err
+const explainName = (err: unknown): unknown =>
+  err instanceof ClientResponseError && err.response?.data?.name ? new NameTakenError() : err
 
 export async function createLocation(name: string): Promise<void> {
   try {
     await pb.collection('locations').create({ name })
   } catch (err) {
-    throw explainLocationError(err)
+    throw explainName(err)
   }
 }
 
@@ -185,7 +193,7 @@ export async function updateLocation(id: string, name: string): Promise<void> {
   try {
     await pb.collection('locations').update(id, { name })
   } catch (err) {
-    throw explainLocationError(err)
+    throw explainName(err)
   }
 }
 
@@ -193,7 +201,41 @@ export async function deleteLocation(id: string): Promise<void> {
   try {
     await pb.collection('locations').delete(id)
   } catch (err) {
-    throw err instanceof ClientResponseError && err.status === 400 ? new LocationInUseError() : err
+    throw err instanceof ClientResponseError && err.status === 400 ? new InUseError() : err
+  }
+}
+
+// What a use was for (Einsatz, Übung, …), in the order they are offered; the first one is preselected.
+export async function listUseKinds(): Promise<UseKind[]> {
+  const records = await pb.collection('use_kinds').getFullList({ sort: 'position' })
+  return records.map((r) => ({ id: r.id, name: r.name, position: r.position }))
+}
+
+export async function saveUseKindOrder(ids: string[]): Promise<void> {
+  await pb.send('/api/material/use-kinds/order', { method: 'PUT', body: { ids } })
+}
+
+export async function createUseKind(name: string): Promise<void> {
+  try {
+    await pb.collection('use_kinds').create({ name })
+  } catch (err) {
+    throw explainName(err)
+  }
+}
+
+export async function updateUseKind(id: string, name: string): Promise<void> {
+  try {
+    await pb.collection('use_kinds').update(id, { name })
+  } catch (err) {
+    throw explainName(err)
+  }
+}
+
+export async function deleteUseKind(id: string): Promise<void> {
+  try {
+    await pb.collection('use_kinds').delete(id)
+  } catch (err) {
+    throw err instanceof ClientResponseError && err.status === 400 ? new InUseError() : err
   }
 }
 
@@ -232,7 +274,7 @@ export async function listItems(): Promise<Item[]> {
 export async function listHistory(itemId: string): Promise<HistoryEntry[]> {
   const filter = pb.filter('item = {:itemId}', { itemId })
   const [uses, checks, moves, care] = await Promise.all([
-    pb.collection('uses').getFullList({ filter, expand: 'created_by,location' }),
+    pb.collection('uses').getFullList({ filter, expand: 'created_by,location,kind' }),
     pb.collection('checks').getFullList({ filter, expand: 'check_type,performed_by,location' }),
     pb.collection('moves').getFullList({ filter, expand: 'moved_by,from_location,to_location' }),
     pb.collection('care').getFullList({ filter, expand: 'done_by' }),
@@ -240,12 +282,12 @@ export async function listHistory(itemId: string): Promise<HistoryEntry[]> {
   const entries: (HistoryEntry & { created: string })[] = [
     ...uses.map((u) => ({
       id: u.id,
-      use: { kind: u.kind as UseInput['kind'], recordedByName: u.recorded_by_name ?? '', note: u.note ?? '' },
+      use: { kind: u.kind, recordedByName: u.recorded_by_name ?? '', note: u.note ?? '' },
       itemId,
       created: u.created,
       date: calendarDate(u.date),
       kind: 'use' as const,
-      title: useKindLabels[u.kind],
+      title: u.expand?.kind?.name ?? '',
       detail: joined(
         format(content.material.history.recordedBy, { name: u.recorded_by_name || u.expand?.created_by?.name || '' }),
         place(u.expand?.location?.name),
@@ -298,7 +340,8 @@ export async function listHistory(itemId: string): Promise<HistoryEntry[]> {
 
 export interface UseInput {
   date: string
-  kind: 'operation' | 'exercise' | 'other'
+  // The id of a use kind.
+  kind: string
   recordedByName: string
   note: string
 }

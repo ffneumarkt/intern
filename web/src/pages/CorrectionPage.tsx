@@ -3,7 +3,7 @@ import { List, ListHeader, Note, Row, RowLabel } from '@/components/ui/list'
 import { useNavigate, useParams } from 'react-router-dom'
 import { correctCheck, correctUse, deleteCheck, deleteUse } from '../api/admin'
 import { AdminRefusedError } from '../api/errors'
-import { listHistory, type CheckInput, type HistoryEntry, type UseInput } from '../api/material'
+import { listHistory, listUseKinds, type CheckInput, type HistoryEntry, type UseKind } from '../api/material'
 import { Field, SelectField, TextAreaField } from '../components/Field'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
@@ -25,17 +25,20 @@ const common = content.site.common
 export default function CorrectionPage() {
   const { itemId = '', recordId = '' } = useParams()
   const { holds } = useSession()
-  const resource = useResource(() => listHistory(itemId))
+  const resource = useResource(async () => {
+    const [history, useKinds] = await Promise.all([listHistory(itemId), listUseKinds()])
+    return { history, useKinds }
+  })
   return (
     <Page title={copy.title} back={paths.itemHistory(itemId)}>
       {!holds('corrections') ? (
         <NoAccess />
       ) : (
         <Loaded resource={resource}>
-          {(history) => {
+          {({ history, useKinds }) => {
             const entry = history.find((h) => h.id === recordId)
             if (!entry) return <p>{copy.notFound}</p>
-            return <CorrectionForm key={entry.id} entry={entry} />
+            return <CorrectionForm key={entry.id} entry={entry} useKinds={useKinds} />
           }}
         </Loaded>
       )}
@@ -43,18 +46,17 @@ export default function CorrectionPage() {
   )
 }
 
-const useKinds: Record<UseInput['kind'], string> = content.material.useKinds
 const results: Record<CheckInput['result'], string> = {
   passed: content.material.checkResults.passed,
   defect: content.material.checkResults.defect,
   retired: content.material.checkResults.retired,
 }
 
-function CorrectionForm({ entry }: { entry: HistoryEntry }) {
+function CorrectionForm({ entry, useKinds }: { entry: HistoryEntry; useKinds: UseKind[] }) {
   const navigate = useNavigate()
   const { confirm } = useDialogs()
   const [date, setDate] = useState(entry.date)
-  const [kind, setKind] = useState<UseInput['kind']>(entry.use?.kind ?? 'operation')
+  const [kind, setKind] = useState(entry.use?.kind ?? '')
   const [recordedBy, setRecordedBy] = useState(entry.use?.recordedByName ?? '')
   const [result, setResult] = useState<CheckInput['result']>(entry.check?.result ?? 'passed')
   const [note, setNote] = useState(entry.use?.note ?? entry.check?.note ?? '')
@@ -105,10 +107,10 @@ function CorrectionForm({ entry }: { entry: HistoryEntry }) {
         <Field label={copy.dateLabel} type="date" max={today()} value={date} onChange={setDate} required error={tried && !date ? requiredMessage : undefined} />
         {isUse ? (
           <>
-            <SelectField label={copy.kindLabel} value={kind} onChange={(value) => setKind(value as UseInput['kind'])}>
-              {(Object.keys(useKinds) as UseInput['kind'][]).map((k) => (
-                <option key={k} value={k}>
-                  {useKinds[k]}
+            <SelectField label={copy.kindLabel} value={kind} onChange={setKind}>
+              {useKinds.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.name}
                 </option>
               ))}
             </SelectField>

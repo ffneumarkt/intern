@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { resetAdmin } from './fakeAdmin'
+import { resetContact } from './fakeContact'
 import { resetMaterial } from './fakeMaterial'
 import { resetNotifications } from './fakeNotifications'
 import { resetPasskeys } from './fakePasskeys'
@@ -33,6 +34,7 @@ beforeEach(() => {
   resetScanner()
   resetSetup()
   resetAdmin()
+  resetContact()
 })
 
 afterEach(() => {

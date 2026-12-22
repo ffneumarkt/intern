@@ -54,7 +54,7 @@ type careJSON struct {
 // RegisterRoutes adds material API routes:
 // - GET /api/material/due: items with computed due dates for categories the current user may see
 // - PUT /api/material/categories/{id}/goals: atomic replacement of stock goals for a category
-// - PUT /api/material/locations/order: the order the locations are shown in
+// - PUT /api/material/locations/order, /api/material/use-kinds/order: the order they are shown in
 func RegisterRoutes(se *core.ServeEvent, today func() time.Time) {
 	se.Router.GET("/api/material/due", func(e *core.RequestEvent) error {
 		categoryIDs, err := PermittedCategories(e.App, e.Auth.Id)
@@ -76,7 +76,8 @@ func RegisterRoutes(se *core.ServeEvent, today func() time.Time) {
 	}).Bind(apis.RequireAuth("users"))
 
 	se.Router.PUT("/api/material/categories/{id}/goals", putCategoryGoals).Bind(apis.RequireAuth("users"))
-	se.Router.PUT("/api/material/locations/order", putLocationOrder).Bind(apis.RequireAuth("users"))
+	se.Router.PUT("/api/material/locations/order", putOrder("locations")).Bind(apis.RequireAuth("users"))
+	se.Router.PUT("/api/material/use-kinds/order", putOrder("use_kinds")).Bind(apis.RequireAuth("users"))
 }
 
 type goalEntry struct {

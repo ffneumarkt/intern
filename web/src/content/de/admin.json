@@ -14,10 +14,17 @@
     "categoriesSubtitle": "Anlegen, umbenennen, löschen",
     "itemsSubtitle": "Anlegen, bearbeiten, löschen",
     "checkTypesSubtitle": "Intervalle, Messwerte, Standardprüfung",
+    "useKindsSubtitle": "Einsatz, Übung und weitere",
     "locationsSubtitle": "Werkstatt und Fahrzeuge",
     "goalsSubtitle": "Wie viele Geräte wohin gehören",
+    "contactSubtitle": "Verantwortliche Person und Kontakt",
     "transportSubtitle": "Station, Flasche, Abfüllstation, Checkliste",
     "correctionsHint": "Korrekturen: im Verlauf eines Geräts auf einen Eintrag tippen."
+  },
+  "contact": {
+    "title": "Impressum",
+    "fields": { "name": "Name", "role": "Funktion", "email": "E-Mail", "phone": "Telefon" },
+    "hint": "Diese Angaben sind öffentlich: Sie stehen im Impressum und in der Datenschutzerklärung."
   },
   "log": {
     "title": "Protokoll",
@@ -32,14 +39,16 @@
     "setupLink": "Neuer Einrichtungslink",
     "deactivated": "Mitglied deaktiviert",
     "reactivated": "Mitglied wieder aktiviert",
-    "order": "Reihenfolge der Standorte geändert",
+    "order": "Reihenfolge geändert: {what}",
     "collections": {
       "users": "Mitglied",
       "categories": "Kategorie",
       "check_types": "Prüfart",
+      "use_kinds": "Verwendungsart",
       "locations": "Standort",
       "stock_goals": "Sollbestand",
       "transport_document_settings": "Beförderungspapier",
+      "contact": "Impressum",
       "uses": "Verwendung",
       "checks": "Prüfung",
       "other": "Eintrag"
@@ -47,7 +56,10 @@
     "fields": {
       "name": "Name",
       "email": "E-Mail",
+      "role": "Funktion",
+      "phone": "Telefon",
       "max_service_life_years": "Lebensdauer",
+      "due_soon_days": "Bald fällig",
       "variants": "Ausführungen",
       "care_steps": "Schritte nach Verwendung",
       "interval_months": "Intervall",
@@ -107,6 +119,7 @@
     "notFound": "Kategorie nicht gefunden.",
     "nameLabel": "Name",
     "serviceLifeLabel": "Höchste Lebensdauer in Jahren",
+    "soonDaysLabel": "Bald fällig: Tage vorher",
     "variantsHeader": "Ausführungen",
     "variantLabel": "Ausführung {number}",
     "variantRemoveAria": "Ausführung {number} entfernen",

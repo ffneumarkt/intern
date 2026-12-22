@@ -23,11 +23,6 @@
     "defective": "Mangel",
     "retired": "Ausgeschieden"
   },
-  "useKinds": {
-    "operation": "Einsatz",
-    "exercise": "Übung",
-    "other": "Sonstiges"
-  },
   "checkResults": {
     "passed": "Bestanden",
     "defect": "Mangel",
@@ -267,13 +262,13 @@
     "itemsTitle": "Geräte",
     "checkTypesTitle": "Prüfarten",
     "locationsTitle": "Standorte",
+    "useKindsTitle": "Verwendungsarten",
     "goalsTitle": "Sollbestand",
     "goalLabel": "{variant} (Soll)",
     "goalsNoVariants": "Diese Kategorie hat keine Ausführungen, daher gibt es keinen Sollbestand. Ausführungen werden unter Verwaltung → Kategorien angelegt.",
     "categoryLabel": "Kategorie",
     "moveUp": "{name} nach oben",
     "moveDown": "{name} nach unten",
-    "orderHint": "In dieser Reihenfolge stehen die Standorte in Bestand und auf der Startseite.",
     "newItem": "Neues Gerät",
     "newCheckType": "Neue Prüfart",
     "defaultBadge": "Standard",
@@ -294,7 +289,18 @@
       "deleteButton": "Prüfart löschen",
       "inUseError": "Prüfart wird noch verwendet und kann nicht gelöscht werden."
     },
+    "useKindForm": {
+      "orderHint": "In dieser Reihenfolge stehen sie beim Erfassen einer Verwendung zur Auswahl. Die erste ist vorausgewählt.",
+      "newHeader": "Neue Verwendungsart",
+      "editHeader": "Verwendungsart bearbeiten",
+      "nameLabel": "Name",
+      "createSubmit": "Verwendungsart anlegen",
+      "deleteButton": "Verwendungsart löschen",
+      "nameTaken": "Name ist bereits vergeben.",
+      "inUseError": "Diese Verwendungsart wird noch verwendet oder ist die letzte und kann nicht gelöscht werden."
+    },
     "locationForm": {
+      "orderHint": "In dieser Reihenfolge stehen die Standorte in Bestand und auf der Startseite.",
       "newHeader": "Neuer Standort",
       "editHeader": "Standort bearbeiten",
       "nameLabel": "Name",

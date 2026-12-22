@@ -51,12 +51,12 @@ describe('listCategories and listStockGoals', () => {
   it('reads configured variants on categories', async () => {
     serve({
       '/api/collections/categories/records': list([
-        { id: 'c1', name: 'Atemschutzmasken', max_service_life_years: 15, variants: ['5-Punkt', '2-Punkt'] },
+        { id: 'c1', name: 'Atemschutzmasken', max_service_life_years: 15, due_soon_days: 30, variants: ['5-Punkt', '2-Punkt'] },
         { id: 'c2', name: 'Lungenautomaten', max_service_life_years: 0, variants: null },
       ]),
     })
     expect(await listCategories()).toEqual([
-      { id: 'c1', name: 'Atemschutzmasken', maxServiceLifeYears: 15, variants: ['5-Punkt', '2-Punkt'] },
+      { id: 'c1', name: 'Atemschutzmasken', maxServiceLifeYears: 15, dueSoonDays: 30, variants: ['5-Punkt', '2-Punkt'] },
       { id: 'c2', name: 'Lungenautomaten', maxServiceLifeYears: undefined },
     ])
   })
@@ -142,9 +142,9 @@ describe('listHistory', () => {
           kind: 'operation',
           recorded_by_name: 'Stationsrechner',
           note: 'Brand Wohnhaus',
-          expand: { created_by: { name: 'Konto' } },
+          expand: { created_by: { name: 'Konto' }, kind: { name: 'Einsatz' } },
         },
-        { id: 'u2', date: '2024-01-01 00:00:00.000Z', kind: 'exercise', recorded_by_name: '', expand: { created_by: { name: 'Konto' } } },
+        { id: 'u2', date: '2024-01-01 00:00:00.000Z', kind: 'exercise', recorded_by_name: '', expand: { created_by: { name: 'Konto' }, kind: { name: 'Übung' } } },
       ]),
       '/api/collections/checks/records': list([
         {

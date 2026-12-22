@@ -108,13 +108,13 @@ export async function revokeArea(rightId: string) {
   adminState.rights = adminState.rights.filter((r) => r.id !== rightId)
 }
 
-export async function createCategory(input: { name: string; maxServiceLifeYears?: number; variants?: string[]; careSteps?: CareStep[] }) {
+export async function createCategory(input: { name: string; maxServiceLifeYears?: number; dueSoonDays?: number; variants?: string[]; careSteps?: CareStep[] }) {
   guard()
   adminState.calls.categories.push({ create: input })
   data.categories = [...data.categories, { id: `k${data.categories.length + 1}`, ...input }]
 }
 
-export async function updateCategory(id: string, input: { name: string; maxServiceLifeYears?: number; variants?: string[]; careSteps?: CareStep[] }) {
+export async function updateCategory(id: string, input: { name: string; maxServiceLifeYears?: number; dueSoonDays?: number; variants?: string[]; careSteps?: CareStep[] }) {
   guard()
   adminState.calls.categories.push({ update: id, input })
   data.categories = data.categories.map((c) => (c.id === id ? { ...c, ...input } : c))

@@ -81,6 +81,11 @@ const history: HistoryEntry[] = [
 
 // Copies, so a test that changes a check type does not change the next test's data.
 export const freshData = () => ({
+  useKinds: [
+    { id: 'operation', name: 'Einsatz', position: 1 },
+    { id: 'exercise', name: 'Übung', position: 2 },
+    { id: 'other', name: 'Sonstiges', position: 3 },
+  ],
   categories: categories.map((c) => ({ ...c, ...(c.variants && { variants: [...c.variants] }) })),
   locations: locations.map((l) => ({ ...l })),
   checkTypes: checkTypes.map((t) => ({ ...t })),

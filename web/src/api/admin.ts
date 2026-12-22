@@ -3,7 +3,7 @@ import { content } from '../content'
 import type { Area, Level } from './auth'
 import { pb } from './client'
 import { AdminRefusedError } from './errors'
-import type { CareStep, UseInput, CheckInput } from './material'
+import type { CareStep, CheckInput } from './material'
 
 export type { Area }
 
@@ -46,6 +46,7 @@ export interface Right {
 export interface CategoryInput {
   name: string
   maxServiceLifeYears?: number
+  dueSoonDays?: number
   variants?: string[]
   careSteps?: CareStep[]
 }
@@ -127,6 +128,7 @@ export const revokeArea = (rightId: string) => refused(() => pb.collection('admi
 const categoryBody = (input: CategoryInput) => ({
   name: input.name,
   max_service_life_years: input.maxServiceLifeYears ?? null,
+  due_soon_days: input.dueSoonDays ?? null,
   variants: input.variants ?? [],
   care_steps: input.careSteps ?? [],
 })
@@ -135,7 +137,7 @@ export const updateCategory = (id: string, input: CategoryInput) =>
   refused(() => pb.collection('categories').update(id, categoryBody(input)))
 export const deleteCategory = (id: string) => refused(() => pb.collection('categories').delete(id))
 
-export const correctUse = (id: string, patch: { date?: string; kind?: UseInput['kind']; recordedByName?: string; note?: string }) =>
+export const correctUse = (id: string, patch: { date?: string; kind?: string; recordedByName?: string; note?: string }) =>
   send<unknown>(`/api/admin/uses/${id}`, 'PATCH', patch)
 export const deleteUse = (id: string) => send<unknown>(`/api/admin/uses/${id}`, 'DELETE')
 export const correctCheck = (id: string, patch: { date?: string; result?: CheckInput['result']; note?: string }) =>

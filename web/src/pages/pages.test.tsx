@@ -2141,8 +2141,8 @@ describe('the lists of Verwaltung', () => {
     const group = async (name: string) =>
       within(await screen.findByRole('region', { name })).getAllByRole('link').map((l) => l.getAttribute('href'))
     expect(await group('Mitglieder')).toEqual([paths.adminMembers])
-    expect(await group('Material')).toEqual([paths.adminCategories, paths.adminItems(), paths.adminCheckTypes(), paths.adminLocations, paths.adminGoals()])
-    expect(await group('Dokumente')).toEqual([paths.adminTransport])
+    expect(await group('Material')).toEqual([paths.adminCategories, paths.adminItems(), paths.adminCheckTypes(), paths.adminUseKinds, paths.adminLocations, paths.adminGoals()])
+    expect(await group('Dokumente')).toEqual([paths.adminTransport, paths.adminContact])
     cleanup()
     renderAt(paths.admin, 'manage')
     await screen.findByRole('region', { name: 'Material' })
@@ -2159,6 +2159,42 @@ describe('the lists of Verwaltung', () => {
     const rows = [...document.querySelectorAll('a[data-slot="row"]')]
     expect(rows[rows.length - 1]).toHaveTextContent('Ausgeschieden')
     expect(rows.indexOf(retired)).toBeGreaterThan(rows.indexOf(ionItem('Maske 02')!))
+  })
+})
+
+describe('Verwendungsarten in Verwaltung', () => {
+  it('adds, renames, orders and deletes them', async () => {
+    renderAt(paths.adminUseKinds, 'manage')
+    fireEvent.click(await screen.findByRole('button', { name: 'Übung nach oben' }))
+    await waitFor(() => expect(calls.useKindOrders).toEqual([['exercise', 'operation', 'other']]))
+    typeInto(screen.getByLabelText('Name'), 'Schulung')
+    fireEvent.click(ionButton('Verwendungsart anlegen')!)
+    fireEvent.click(await screen.findByRole('button', { name: 'Schulung' }))
+    typeInto(await screen.findByLabelText('Name'), 'Ausbildung')
+    fireEvent.click(ionButton('Speichern')!)
+    fireEvent.click(await screen.findByRole('button', { name: 'Ausbildung' }))
+    fireEvent.click(await findIon(() => ionButton('Verwendungsart löschen')))
+    fireEvent.click(await findIon(() => alertButton('Löschen')))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Ausbildung' })).toBeNull())
+    expect(data.useKinds.map((k) => k.name).sort()).toEqual(['Einsatz', 'Sonstiges', 'Übung'])
+  })
+
+  it('refuses a user below manage', async () => {
+    renderAt(paths.adminUseKinds, 'check')
+    expect(await screen.findByText('Keine Berechtigung.')).toBeInTheDocument()
+  })
+
+  it('are offered when recording a use, the first one chosen', async () => {
+    data.useKinds = [
+      { id: 'operation', name: 'Einsatz', position: 2 },
+      { id: 'k4', name: 'Schulung', position: 1 },
+    ]
+    renderAt(paths.recordUseFor('m01'), 'use')
+    const kind = await findIon(() => ionSelect('Art'))
+    expect(within(kind).getAllByRole('option').map((o) => o.textContent)).toEqual(['Schulung', 'Einsatz'])
+    expect(kind).toHaveValue('k4')
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(calls.uses[0].input.kind).toBe('k4'))
   })
 })
 

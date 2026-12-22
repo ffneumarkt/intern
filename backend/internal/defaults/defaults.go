@@ -121,7 +121,7 @@ func workshopLast(app core.App, added int) error {
 	for _, l := range locations {
 		ids = append(ids, l.Id)
 	}
-	return material.OrderLocations(app, ids)
+	return material.SaveOrder(app, "locations", ids)
 }
 
 // ensure returns the record of the collection whose field equals value, creating it when missing.

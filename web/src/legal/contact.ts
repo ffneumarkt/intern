@@ -1,7 +1,15 @@
+import { loadContact, rememberedContact } from '../api/contact'
 import { content } from '../content'
+import { useResource } from '../useResource'
 
-// Who is responsible, as on ffneumarkt.at (ffneumarkt-web: content/settings and the Impressum page).
-// Static on purpose: the legal pages must work offline and without a login.
+// The fire brigade and its address, as on ffneumarkt.at. Static; only the person is set in Verwaltung.
 export const responsible = content.site.responsible
+
+// Who is responsible. The legal pages must work offline and without a login, so they never wait: they show the
+// contact this device loaded last, or the built-in one, until the server answers.
+export function useResponsible() {
+  const { data } = useResource(loadContact)
+  return { ...responsible, ...(data ?? rememberedContact()) }
+}
 
 export const phoneLink = (phone: string) => `tel:${phone.replace(/\s/g, '')}`

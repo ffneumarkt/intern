@@ -1,5 +1,5 @@
 // In-memory stand-in for api/material. Tests read and change `data`; setup.ts resets it.
-import { BarcodeTakenError, CheckTypeInUseError, ItemHasHistoryError, ItemPartlySavedError, LocationInUseError, LocationNameTakenError } from '../api/errors'
+import { BarcodeTakenError, CheckTypeInUseError, ItemHasHistoryError, ItemPartlySavedError, InUseError, NameTakenError } from '../api/errors'
 import type { CheckInput, CheckTypeInput, ItemInput, StockGoalInput, UseInput } from '../api/material'
 import { place } from '../material/locations'
 import { checkReadings, measurementDetail } from '../material/measurements'
@@ -27,6 +27,7 @@ export const calls = {
   updatedLocations: [] as { id: string; name: string }[],
   deletedLocations: [] as string[],
   locationOrders: [] as string[][],
+  useKindOrders: [] as string[][],
   uses: [] as { itemId: string; input: UseInput }[],
   checks: [] as { itemId: string; input: CheckInput }[],
   retired: [] as string[],
@@ -62,6 +63,7 @@ export function resetMaterial() {
   calls.updatedLocations = []
   calls.deletedLocations = []
   calls.locationOrders = []
+  calls.useKindOrders = []
   failing.locationOrder = false
   calls.assigned = []
   calls.createdCheckTypes = []
@@ -97,13 +99,13 @@ export async function saveStockGoals(categoryId: string, goals: StockGoalInput[]
 }
 
 export async function createLocation(name: string) {
-  if (failing.locationName) throw new LocationNameTakenError()
+  if (failing.locationName) throw new NameTakenError()
   calls.createdLocations.push(name)
   data.locations.push({ id: `neu-${name}`, name, isDefault: false, position: data.locations.length + 1 })
 }
 
 export async function updateLocation(id: string, name: string) {
-  if (failing.locationName) throw new LocationNameTakenError()
+  if (failing.locationName) throw new NameTakenError()
   calls.updatedLocations.push({ id, name })
   data.locations = data.locations.map((l) => (l.id === id ? { ...l, name } : l))
 }
@@ -114,8 +116,27 @@ export async function saveLocationOrder(ids: string[]) {
   data.locations = data.locations.map((l) => ({ ...l, position: ids.indexOf(l.id) + 1 }))
 }
 
+export const listUseKinds = () => read(() => [...data.useKinds].sort((a, b) => a.position - b.position))
+
+export async function saveUseKindOrder(ids: string[]) {
+  calls.useKindOrders.push(ids)
+  data.useKinds = data.useKinds.map((k) => ({ ...k, position: ids.indexOf(k.id) + 1 }))
+}
+
+export async function createUseKind(name: string) {
+  data.useKinds = [...data.useKinds, { id: `neu-${name}`, name, position: data.useKinds.length + 1 }]
+}
+
+export async function updateUseKind(id: string, name: string) {
+  data.useKinds = data.useKinds.map((k) => (k.id === id ? { ...k, name } : k))
+}
+
+export async function deleteUseKind(id: string) {
+  data.useKinds = data.useKinds.filter((k) => k.id !== id)
+}
+
 export async function deleteLocation(id: string) {
-  if (failing.locationInUse) throw new LocationInUseError()
+  if (failing.locationInUse) throw new InUseError()
   calls.deletedLocations.push(id)
   data.locations = data.locations.filter((l) => l.id !== id)
 }

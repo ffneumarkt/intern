@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { paths } from '../routes'
+import { contactState } from '../test/fakeContact'
 import { signInAs } from '../test/fakeAuth'
 import { findIon, ionItem, ionTab } from '../test/ionic'
 
@@ -10,6 +11,7 @@ vi.mock('../api/material', () => import('../test/fakeMaterial'))
 vi.mock('../api/notifications', () => import('../test/fakeNotifications'))
 vi.mock('../api/passkeys', () => import('../test/fakePasskeys'))
 vi.mock('../api/push', () => import('../test/fakePush'))
+vi.mock('../api/contact', () => import('../test/fakeContact'))
 vi.mock('../api/transport', () => import('../test/fakeTransport'))
 
 const page = (name: string) => screen.findByRole('heading', { name, level: 1 })
@@ -47,6 +49,26 @@ describe('Impressum', () => {
     expect(screen.getByRole('link', { name: '02121@fr.ooelfv.at' })).toHaveAttribute('href', 'mailto:02121@fr.ooelfv.at')
     expect(screen.getByRole('link', { name: '+43 664 101 80 06' })).toHaveAttribute('href', 'tel:+436641018006')
     expect(screen.getByText('Haftungsausschluss')).toBeInTheDocument()
+  })
+
+  it('names the person set in Verwaltung, on the Datenschutzerklärung too', async () => {
+    contactState.contact = { name: 'Neue Leitung', role: 'Feuerwehrkommandantin', email: 'neu@example.com', phone: '+43 1 234' }
+    signInAs(null)
+    const { unmount } = render(<App initialPath={paths.imprint} />)
+    expect(await screen.findByRole('link', { name: '+43 1 234' })).toHaveAttribute('href', 'tel:+431234')
+    expect(screen.getByText(/Feuerwehrkommandantin/)).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('Stroblmair')
+    unmount()
+    render(<App initialPath={paths.privacy} />)
+    expect(await screen.findByRole('link', { name: 'neu@example.com' })).toBeInTheDocument()
+  })
+
+  it('still names someone when the server does not answer', async () => {
+    contactState.failing = true
+    signInAs(null)
+    render(<App initialPath={paths.imprint} />)
+    await page('Impressum')
+    expect(screen.getAllByText(/Rainer Stroblmair/).length).toBeGreaterThan(0)
   })
 })
 

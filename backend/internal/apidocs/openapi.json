@@ -3,7 +3,7 @@
   "info": {
     "title": "FF Intern API",
     "version": "1",
-    "description": "The app's own routes of intern.ffneumarkt.at, the internal tools of FF Neumarkt (equipment checks and stock, Beförderungspapier, members). Data itself lives in PocketBase collections and is read and written through PocketBase's collection API (/api/collections/{name}/records), whose rules decide what a user may do: categories, permissions, check_types, items, uses, checks, moves, care, locations, stock_goals, notification_settings, notification_preferences, push_subscriptions, passkeys, admin_rights, corrections, transport_document_settings. The PocketBase dashboard (/_/, local only) shows their fields and rules. Moving an item: create a moves record with item, to_location and moved_by (your own user id); the server sets from_location, moves the item and refuses a move to its current location or of a retired item. Moves are history and cannot be changed or deleted. An item's location changes only through a move, a use or a check, never by editing the item. Care steps: a category's care_steps (JSON list of {id, kind: action|wait, label, done for an action, days for a wait}) run in order after a use, before the after-use check; until they are done and the check has passed, the item's state is care, waiting or toCheck and it does not count as usable. Recording an action step: create a care record with item, step (the step id), date (not in the future) and done_by (your own user id); the server refuses a step that is not an action of the item's category now and fills step_done. Care entries are history and cannot be changed or deleted. Log in with POST /api/collections/users/auth-with-password and send the token as Authorization header. This document and /api/docs are served only to local requests (or with ADMIN_API_ALLOW=true)."
+    "description": "The app's own routes of intern.ffneumarkt.at, the internal tools of FF Neumarkt (equipment checks and stock, Beförderungspapier, members). Data itself lives in PocketBase collections and is read and written through PocketBase's collection API (/api/collections/{name}/records), whose rules decide what a user may do: categories, permissions, check_types, items, uses, use_kinds, checks, moves, care, locations, stock_goals, notification_settings, notification_preferences, push_subscriptions, passkeys, admin_rights, corrections, transport_document_settings, contact (the person named in the Impressum, public). The PocketBase dashboard (/_/, local only) shows their fields and rules. Moving an item: create a moves record with item, to_location and moved_by (your own user id); the server sets from_location, moves the item and refuses a move to its current location or of a retired item. Moves are history and cannot be changed or deleted. An item's location changes only through a move, a use or a check, never by editing the item. Care steps: a category's care_steps (JSON list of {id, kind: action|wait, label, done for an action, days for a wait}) run in order after a use, before the after-use check; until they are done and the check has passed, the item's state is care, waiting or toCheck and it does not count as usable. Recording an action step: create a care record with item, step (the step id), date (not in the future) and done_by (your own user id); the server refuses a step that is not an action of the item's category now and fills step_done. Care entries are history and cannot be changed or deleted. Log in with POST /api/collections/users/auth-with-password and send the token as Authorization header. This document and /api/docs are served only to local requests (or with ADMIN_API_ALLOW=true)."
   },
   "servers": [
     {
@@ -177,6 +177,56 @@
         ],
         "summary": "Order the locations",
         "description": "Saves the order in which the locations are shown (their position). ids must name every location once. Needs the manage level in at least one category. A new location goes to the end; the position cannot be changed through the collection API.",
+        "responses": {
+          "204": {
+            "description": "Done, no body."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/material/use-kinds/order": {
+      "put": {
+        "tags": [
+          "material"
+        ],
+        "summary": "Order the kinds of use",
+        "description": "Saves the order in which the kinds of use (use_kinds) are offered; the first one is preselected. ids must name every kind once. Needs the manage level in at least one category.",
         "responses": {
           "204": {
             "description": "Done, no body."
@@ -631,11 +681,7 @@
                   },
                   "kind": {
                     "type": "string",
-                    "enum": [
-                      "operation",
-                      "exercise",
-                      "other"
-                    ]
+                    "description": "The id of a use_kinds record."
                   },
                   "recordedByName": {
                     "type": "string"

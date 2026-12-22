@@ -5,6 +5,7 @@ import type { Area } from '../api/auth'
 import { paths } from '../routes'
 import { adminState } from '../test/fakeAdmin'
 import type { LogEntry } from '../api/admin'
+import { contactState } from '../test/fakeContact'
 import { signInAs, type Level } from '../test/fakeAuth'
 import { data } from '../test/fakeMaterial'
 import { transportState } from '../test/fakeTransport'
@@ -16,6 +17,7 @@ vi.mock('../api/material', () => import('../test/fakeMaterial'))
 vi.mock('../api/notifications', () => import('../test/fakeNotifications'))
 vi.mock('../api/passkeys', () => import('../test/fakePasskeys'))
 vi.mock('../api/push', () => import('../test/fakePush'))
+vi.mock('../api/contact', () => import('../test/fakeContact'))
 vi.mock('../api/transport', () => import('../test/fakeTransport'))
 
 const allAreas: Area[] = ['members', 'categories', 'transport', 'corrections', 'audit']
@@ -44,7 +46,7 @@ describe('entry to the admin area', () => {
   })
 
   it('refuses every admin page without its area', async () => {
-    for (const path of [paths.admin, paths.adminMembers, paths.adminMemberNew, paths.adminMember('hans'), paths.adminCategories, paths.adminCategoryNew, paths.adminTransport, paths.adminLog, paths.correction('m01', 'use', 'use1')]) {
+    for (const path of [paths.admin, paths.adminMembers, paths.adminMemberNew, paths.adminMember('hans'), paths.adminCategories, paths.adminCategoryNew, paths.adminTransport, paths.adminLog, paths.adminContact, paths.correction('m01', 'use', 'use1')]) {
       openAs(path, [], 'check')
       expect(await screen.findByText('Keine Berechtigung.'), path).toBeInTheDocument()
       cleanup()
@@ -93,6 +95,21 @@ describe('Protokoll', () => {
     expect(await screen.findByText('Verwendung geändert')).toBeInTheDocument()
     expect(rows()).toHaveLength(7)
     expect(ionButton('Ältere Einträge')).toBeNull()
+  })
+})
+
+describe('Impressum in Verwaltung', () => {
+  it('changes the contact and needs every field', async () => {
+    openAs(paths.adminContact, ['members'])
+    expect(await screen.findByLabelText('Name')).toHaveValue('Rainer Stroblmair')
+    set('Name', '')
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await screen.findByText('Bitte ausfüllen.')).toBeInTheDocument()
+    expect(contactState.saved).toEqual([])
+    set('Name', 'Neue Leitung')
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await screen.findByText('Gespeichert.')).toBeInTheDocument()
+    expect(contactState.saved).toEqual([expect.objectContaining({ name: 'Neue Leitung', role: 'Feuerwehrkommandant' })])
   })
 })
 
@@ -208,7 +225,17 @@ describe('categories', () => {
     set('Höchste Lebensdauer in Jahren', '10')
     fireEvent.click(ionButton('Kategorie anlegen')!)
     expect(await findIon(() => ionItem('Schläuche'))).toHaveTextContent('Lebensdauer 10 Jahre')
-    expect(adminState.calls.categories).toEqual([{ create: { name: 'Schläuche', maxServiceLifeYears: 10, variants: [], careSteps: [] } }])
+    expect(adminState.calls.categories).toEqual([{ create: { name: 'Schläuche', maxServiceLifeYears: 10, dueSoonDays: 14, variants: [], careSteps: [] } }])
+  })
+
+  it('sets how many days before a due date the category says bald fällig', async () => {
+    openAs(paths.adminCategory('masken'))
+    const label = 'Bald fällig: Tage vorher'
+    expect(await screen.findByLabelText(label)).toHaveValue(14)
+    set(label, '30')
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(adminState.calls.categories).toHaveLength(1))
+    expect(adminState.calls.categories[0]).toMatchObject({ input: { dueSoonDays: 30 } })
   })
 
   it('renames a category', async () => {
@@ -230,7 +257,7 @@ describe('categories', () => {
     fireEvent.click(ionButton('Speichern')!)
     await waitFor(() =>
       expect(adminState.calls.categories).toEqual([
-        { update: 'lungenautomaten', input: { name: 'Lungenautomaten', maxServiceLifeYears: undefined, variants: ['Größe S', 'Größe M'], careSteps: [] } },
+        { update: 'lungenautomaten', input: { name: 'Lungenautomaten', maxServiceLifeYears: undefined, dueSoonDays: 14, variants: ['Größe S', 'Größe M'], careSteps: [] } },
       ]),
     )
   })
@@ -266,7 +293,7 @@ describe('categories', () => {
     fireEvent.click(await findIon(() => alertButton('Entfernen')))
     await waitFor(() =>
       expect(adminState.calls.categories).toEqual([
-        { update: 'masken', input: { name: 'Atemschutzmasken', maxServiceLifeYears: 15, variants: ['5-Punkt'], careSteps: [] } },
+        { update: 'masken', input: { name: 'Atemschutzmasken', maxServiceLifeYears: 15, dueSoonDays: 14, variants: ['5-Punkt'], careSteps: [] } },
       ]),
     )
   })

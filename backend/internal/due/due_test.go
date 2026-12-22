@@ -264,3 +264,24 @@ func TestInVienna(t *testing.T) {
 		}
 	}
 }
+
+func TestTheCategorySaysWhenAnItemIsDueSoon(t *testing.T) {
+	yearly := CheckType{ID: "a", IntervalMonths: 12}
+	state := func(soonDays int, checked string) State {
+		return Compute(Input{Item: Item{Status: "active", Created: d("2025-01-01"), SoonDays: soonDays}, CheckTypes: []CheckType{yearly},
+			Checks: []Check{{CheckTypeID: "a", Result: "passed", Date: d(checked)}}}, today).State
+	}
+	for _, c := range []struct {
+		soonDays int
+		checked  string
+		want     State
+	}{
+		{0, "2025-11-13", StateDueSoon}, {0, "2025-11-14", StateOK}, // unset means 14 days
+		{30, "2025-11-29", StateDueSoon}, {30, "2025-11-30", StateOK},
+		{3, "2025-11-02", StateDueSoon}, {3, "2025-11-03", StateOK},
+	} {
+		if got := state(c.soonDays, c.checked); got != c.want {
+			t.Errorf("%d days, checked %s: %s, want %s", c.soonDays, c.checked, got, c.want)
+		}
+	}
+}

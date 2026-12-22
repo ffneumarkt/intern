@@ -2,6 +2,7 @@ import { FileText, GearSix, House, Info, Wrench, type Icon as PhosphorIcon } fro
 import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { BrowserRouter, Link, MemoryRouter, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import AdminLogPage from './pages/AdminLogPage'
+import AdminUseKindsPage from './pages/AdminUseKindsPage'
 import AdminPage from './pages/AdminPage'
 import CategoriesPage from './pages/CategoriesPage'
 import CategoryEditPage from './pages/CategoryEditPage'
@@ -20,6 +21,7 @@ import ItemPage from './pages/ItemPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 import AdminCheckTypesPage from './pages/AdminCheckTypesPage'
+import AdminContactPage from './pages/AdminContactPage'
 import AdminGoalsPage from './pages/AdminGoalsPage'
 import AdminItemsPage from './pages/AdminItemsPage'
 import AdminLocationsPage from './pages/AdminLocationsPage'
@@ -286,8 +288,10 @@ function Shell() {
           {material(paths.adminCategory(), <CategoryEditPage />)}
           {material(paths.adminItems(), <AdminItemsPage />)}
           {material(paths.adminCheckTypes(), <AdminCheckTypesPage />)}
+          {material(paths.adminUseKinds, <AdminUseKindsPage />)}
           {material(paths.adminLocations, <AdminLocationsPage />)}
           {material(paths.adminGoals(), <AdminGoalsPage />)}
+          {material(paths.adminContact, <AdminContactPage />)}
           {material(paths.adminTransport, <TransportSettingsPage />)}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
