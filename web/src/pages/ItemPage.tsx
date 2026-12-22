@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { List, ListHeader, Note, Row, RowLabel } from '@/components/ui/list'
 import { useParams } from 'react-router-dom'
 import { listCorrections } from '../api/admin'
-import { listCategories, listHistory, listItems, listLocations, retireItem, type Item } from '../api/material'
+import { listCategories, listHistory, listItems, listLocations, moveItem, retireItem, type Item, type Location } from '../api/material'
 import DueStateBadge from '../components/DueStateBadge'
+import { SelectField } from '../components/Field'
+import { requiredMessage, showFirstInvalid } from '../components/required'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { useDialogs } from '../components/useDialogs'
@@ -35,6 +37,10 @@ export default function ItemPage() {
     return { item, category: categories.find((c) => c.id === item?.categoryId), history, locations, corrections }
   })
   const [failed, setFailed] = useState(false)
+  // Umlagern: whether its form is open, the chosen location and whether saving was tried without one.
+  const [moving, setMoving] = useState(false)
+  const [target, setTarget] = useState('')
+  const [triedMove, setTriedMove] = useState(false)
   const { confirm } = useDialogs()
   const item = resource.data?.item
 
@@ -43,6 +49,28 @@ export default function ItemPage() {
     setFailed(false)
     try {
       await retireItem(target.id)
+      resource.reload()
+    } catch {
+      setFailed(true)
+    }
+  }
+
+  const move = async (target: Item, locations: Location[], to: string) => {
+    setTriedMove(true)
+    const destination = locations.find((l) => l.id === to)
+    if (!destination) {
+      showFirstInvalid()
+      return
+    }
+    const from = locations.find((l) => l.id === target.locationId)?.name ?? common.status.emptyDash
+    const moveCopy = content.material.vehicleStock
+    if (!(await confirm({ message: format(moveCopy.moveConfirm, { name: target.name, from, to: destination.name }), confirmText: moveCopy.moveConfirmButton }))) return
+    setFailed(false)
+    try {
+      await moveItem(target.id, destination.id)
+      setMoving(false)
+      setTarget('')
+      setTriedMove(false)
       resource.reload()
     } catch {
       setFailed(true)
@@ -82,12 +110,38 @@ export default function ItemPage() {
                     {common.actions.edit}
                   </AppButton>
                 )}
+                {active && can(item.categoryId, 'use') && !moving && (
+                  <AppButton color="medium" fill="outline" onClick={() => setMoving(true)}>
+                    {copy.move}
+                  </AppButton>
+                )}
                 {active && can(item.categoryId, 'check') && (
                   <AppButton color="danger" fill="outline" onClick={() => retire(item)}>
                     {copy.retire}
                   </AppButton>
                 )}
               </div>
+              {moving && active && (
+                <section aria-label={copy.move}>
+                  <List>
+                    <SelectField label={copy.moveTo} value={target} onChange={setTarget} required error={triedMove && !target ? requiredMessage : undefined}>
+                      {locations
+                        .filter((l) => l.id !== item.locationId)
+                        .map((l) => (
+                          <option key={l.id} value={l.id}>
+                            {l.name}
+                          </option>
+                        ))}
+                    </SelectField>
+                  </List>
+                  <div className="ui-actionrow">
+                    <AppButton color="medium" fill="outline" onClick={() => setMoving(false)}>
+                      {common.actions.cancel}
+                    </AppButton>
+                    <AppButton onClick={() => move(item, locations, target)}>{content.material.vehicleStock.moveConfirmButton}</AppButton>
+                  </div>
+                </section>
+              )}
               <List>
                 <ListHeader>{copy.duesHeader}</ListHeader>
                 {item.dues.map((d) => (

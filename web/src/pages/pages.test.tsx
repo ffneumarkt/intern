@@ -2478,3 +2478,40 @@ describe('vehicle stock', () => {
     expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
   })
 })
+
+describe('moving an item from its page', () => {
+  it('moves the item to another location after asking', async () => {
+    renderAt(paths.item('m01'), 'use')
+    fireEvent.click(await findIon(() => ionButton('Umlagern')))
+    const target = await findIon(() => ionSelect('Nach'))
+    expect([...target.querySelectorAll('option')].filter((o) => o.value).map((o) => o.textContent)).toEqual(['LAST', 'RLF'])
+    choose(target, 'rlf')
+    fireEvent.click(ionButton('Verschieben')!)
+    expect(await screen.findByText('Maske 01 von AS-Werkstatt nach RLF verschieben?')).toBeInTheDocument()
+    fireEvent.click(alertButton('Verschieben')!)
+    await waitFor(() => expect(calls.moves).toEqual([{ itemId: 'm01', toLocationId: 'rlf' }]))
+    expect(await screen.findByText('Standort: RLF')).toBeInTheDocument()
+    expect(screen.getByText('Umgelagert: AS-Werkstatt → RLF')).toBeInTheDocument()
+  })
+
+  it('asks for a location before moving', async () => {
+    renderAt(paths.item('m01'), 'use')
+    fireEvent.click(await findIon(() => ionButton('Umlagern')))
+    fireEvent.click(await findIon(() => ionButton('Verschieben')))
+    expect(await screen.findByText('Bitte ausfüllen.')).toBeInTheDocument()
+    expect(calls.moves).toEqual([])
+  })
+
+  it('is not offered for a retired item', async () => {
+    renderAt(paths.item('m06'), 'manage')
+    await screen.findByRole('heading', { name: 'Maske 06' })
+    expect(ionButton('Umlagern')).toBeNull()
+  })
+
+  it('is not offered without a level in the category', async () => {
+    signInAs('use', { lungenautomaten: 'use' })
+    render(<App initialPath={paths.item('m01')} />)
+    await screen.findByRole('heading', { name: 'Maske 01' })
+    expect(ionButton('Umlagern')).toBeNull()
+  })
+})

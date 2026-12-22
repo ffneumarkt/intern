@@ -160,6 +160,8 @@
       "note": "Notiz: {value}"
     },
     "retire": "Ausscheiden",
+    "move": "Umlagern",
+    "moveTo": "Nach",
     "retireConfirm": "{name} ausscheiden?",
     "duesHeader": "Fälligkeiten",
     "historyHeader": "Verlauf",
