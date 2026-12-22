@@ -17,7 +17,7 @@ Internal tools for FF Neumarkt at `intern.ffneumarkt.at`. Start with `docs/super
 - Frontend tests: controls are found by visible text with `web/src/test/ionic.ts` (the file keeps its old name:
   `ionButton`, `ionTab`, `ionChip`, `ionItem`, `ionToggle`, `findIon`) and inputs are driven with `typeInto`; everything
   is plain DOM, so jsdom is enough; real-browser behaviour is covered by `make e2e`. `web/src/api/` is replaced by `test/fakeAuth.ts`,
-  `test/fakeAdmin.ts`, `test/fakeSetup.ts`, `test/fakeMaterial.ts`, `test/fakePasskeys.ts`, `test/fakeNotifications.ts`, `test/fakePush.ts` and `test/fakeTransport.ts`.
+  `test/fakeAdmin.ts`, `test/fakeSetup.ts`, `test/fakeContact.ts`, `test/fakeMaterial.ts`, `test/fakePasskeys.ts`, `test/fakeNotifications.ts`, `test/fakePush.ts` and `test/fakeTransport.ts`.
 - Form fields go through `web/src/components/Field.tsx`, which wraps native `<input>`, `<textarea>`, `<select>` and the
   switch; tests drive them with `typeInto`, `choose` (find selects with `ionSelect`, their text with `selectedText`)
   and `setToggle` from `web/src/test/ionic.ts`. Plain text fields get capitalisation, autocorrect and spellcheck;

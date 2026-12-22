@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileText, Flame, FolderOpen, History, MapPin, Target, Users, Wrench, type LucideIcon } from 'lucide-react'
+import { ClipboardCheck, Contact, FileText, Flame, FolderOpen, History, MapPin, Target, Users, Wrench, type LucideIcon } from 'lucide-react'
 import { List, ListHeader, Row, RowLabel } from '@/components/ui/list'
 import Page from '../components/Page'
 import { Hint, NoAccess } from '../components/ui'
@@ -43,7 +43,10 @@ export default function AdminPage() {
     },
     {
       title: copy.groups.documents,
-      entries: [{ shown: holds('transport'), to: paths.adminTransport, icon: FileText, title: areaNames.transport, subtitle: copy.transportSubtitle }],
+      entries: [
+        { shown: holds('transport'), to: paths.adminTransport, icon: FileText, title: areaNames.transport, subtitle: copy.transportSubtitle },
+        { shown: holds('members'), to: paths.adminContact, icon: Contact, title: content.admin.contact.title, subtitle: copy.contactSubtitle },
+      ],
     },
   ]
   const shown = groups.map((g) => ({ ...g, entries: g.entries.filter((e) => e.shown) })).filter((g) => g.entries.length > 0)

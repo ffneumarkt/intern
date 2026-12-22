@@ -17,8 +17,14 @@
     "useKindsSubtitle": "Einsatz, Übung und weitere",
     "locationsSubtitle": "Werkstatt und Fahrzeuge",
     "goalsSubtitle": "Wie viele Geräte wohin gehören",
+    "contactSubtitle": "Verantwortliche Person und Kontakt",
     "transportSubtitle": "Station, Flasche, Abfüllstation, Checkliste",
     "correctionsHint": "Korrekturen: im Verlauf eines Geräts auf einen Eintrag tippen."
+  },
+  "contact": {
+    "title": "Impressum",
+    "fields": { "name": "Name", "role": "Funktion", "email": "E-Mail", "phone": "Telefon" },
+    "hint": "Diese Angaben sind öffentlich: Sie stehen im Impressum und in der Datenschutzerklärung."
   },
   "log": {
     "title": "Protokoll",
@@ -42,6 +48,7 @@
       "locations": "Standort",
       "stock_goals": "Sollbestand",
       "transport_document_settings": "Beförderungspapier",
+      "contact": "Impressum",
       "uses": "Verwendung",
       "checks": "Prüfung",
       "other": "Eintrag"
@@ -49,6 +56,8 @@
     "fields": {
       "name": "Name",
       "email": "E-Mail",
+      "role": "Funktion",
+      "phone": "Telefon",
       "max_service_life_years": "Lebensdauer",
       "due_soon_days": "Bald fällig",
       "variants": "Ausführungen",

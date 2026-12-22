@@ -5,6 +5,7 @@ import type { Area } from '../api/auth'
 import { paths } from '../routes'
 import { adminState } from '../test/fakeAdmin'
 import type { LogEntry } from '../api/admin'
+import { contactState } from '../test/fakeContact'
 import { signInAs, type Level } from '../test/fakeAuth'
 import { data } from '../test/fakeMaterial'
 import { transportState } from '../test/fakeTransport'
@@ -16,6 +17,7 @@ vi.mock('../api/material', () => import('../test/fakeMaterial'))
 vi.mock('../api/notifications', () => import('../test/fakeNotifications'))
 vi.mock('../api/passkeys', () => import('../test/fakePasskeys'))
 vi.mock('../api/push', () => import('../test/fakePush'))
+vi.mock('../api/contact', () => import('../test/fakeContact'))
 vi.mock('../api/transport', () => import('../test/fakeTransport'))
 
 const allAreas: Area[] = ['members', 'categories', 'transport', 'corrections', 'audit']
@@ -44,7 +46,7 @@ describe('entry to the admin area', () => {
   })
 
   it('refuses every admin page without its area', async () => {
-    for (const path of [paths.admin, paths.adminMembers, paths.adminMemberNew, paths.adminMember('hans'), paths.adminCategories, paths.adminCategoryNew, paths.adminTransport, paths.adminLog, paths.correction('m01', 'use', 'use1')]) {
+    for (const path of [paths.admin, paths.adminMembers, paths.adminMemberNew, paths.adminMember('hans'), paths.adminCategories, paths.adminCategoryNew, paths.adminTransport, paths.adminLog, paths.adminContact, paths.correction('m01', 'use', 'use1')]) {
       openAs(path, [], 'check')
       expect(await screen.findByText('Keine Berechtigung.'), path).toBeInTheDocument()
       cleanup()
@@ -93,6 +95,21 @@ describe('Protokoll', () => {
     expect(await screen.findByText('Verwendung geändert')).toBeInTheDocument()
     expect(rows()).toHaveLength(7)
     expect(ionButton('Ältere Einträge')).toBeNull()
+  })
+})
+
+describe('Impressum in Verwaltung', () => {
+  it('changes the contact and needs every field', async () => {
+    openAs(paths.adminContact, ['members'])
+    expect(await screen.findByLabelText('Name')).toHaveValue('Rainer Stroblmair')
+    set('Name', '')
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await screen.findByText('Bitte ausfüllen.')).toBeInTheDocument()
+    expect(contactState.saved).toEqual([])
+    set('Name', 'Neue Leitung')
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await screen.findByText('Gespeichert.')).toBeInTheDocument()
+    expect(contactState.saved).toEqual([expect.objectContaining({ name: 'Neue Leitung', role: 'Feuerwehrkommandant' })])
   })
 })
 

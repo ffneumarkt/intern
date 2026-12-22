@@ -2142,7 +2142,7 @@ describe('the lists of Verwaltung', () => {
       within(await screen.findByRole('region', { name })).getAllByRole('link').map((l) => l.getAttribute('href'))
     expect(await group('Mitglieder')).toEqual([paths.adminMembers])
     expect(await group('Material')).toEqual([paths.adminCategories, paths.adminItems(), paths.adminCheckTypes(), paths.adminUseKinds, paths.adminLocations, paths.adminGoals()])
-    expect(await group('Dokumente')).toEqual([paths.adminTransport])
+    expect(await group('Dokumente')).toEqual([paths.adminTransport, paths.adminContact])
     cleanup()
     renderAt(paths.admin, 'manage')
     await screen.findByRole('region', { name: 'Material' })

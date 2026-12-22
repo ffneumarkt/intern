@@ -90,4 +90,14 @@ func TestTransportRules(t *testing.T) {
 	e.run(t, "transport holder writes", request{as: h.transport, method: "PATCH", url: record("transport_document_settings", settings.Id), body: `{"cylinder_label":"X"}`, status: 200})
 	e.run(t, "categories holder cannot", request{as: h.categories, method: "PATCH", url: record("transport_document_settings", settings.Id), body: `{"cylinder_label":"Y"}`, status: 404})
 	e.run(t, "anonymous still reads", request{method: "GET", url: records("transport_document_settings"), status: 200})
+
+	contact, err := e.app.FindFirstRecordByFilter("contact", "id != ''")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.run(t, "anyone reads the contact of the Impressum", request{method: "GET", url: records("contact"), status: 200, contains: []string{`"totalItems":1`}})
+	e.run(t, "members holder changes it", request{as: h.members, method: "PATCH", url: record("contact", contact.Id), body: `{"name":"Neu","email":"neu@example.com"}`, status: 200})
+	e.run(t, "transport holder cannot", request{as: h.transport, method: "PATCH", url: record("contact", contact.Id), body: `{"name":"X"}`, status: 404})
+	e.run(t, "the address must be one", request{as: h.members, method: "PATCH", url: record("contact", contact.Id), body: `{"email":"x"}`, status: 400})
+	e.run(t, "nobody adds a second", request{as: h.members, method: "POST", url: records("contact"), body: `{"name":"X"}`, status: 403})
 }

@@ -1,12 +1,12 @@
 import LegalSection from '../components/LegalSection'
 import Page from '../components/Page'
 import { content, RichText } from '../content'
-import { responsible as r } from '../legal/contact'
+import { useResponsible } from '../legal/contact'
 import { paths } from '../routes'
 
 export default function PrivacyPage() {
   const copy = content.legal.privacy
-  const values = { ...r }
+  const values = useResponsible()
   return (
     <Page title={copy.title} back={paths.info}>
       <div className="legal-note">

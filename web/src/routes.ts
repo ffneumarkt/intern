@@ -46,6 +46,7 @@ export const paths = {
   adminLocations: '/verwaltung/standorte',
   adminGoals: (categoryId?: string) => `/verwaltung/sollbestand${inCategory(categoryId)}`,
   adminTransport: '/verwaltung/befoerderungspapier',
+  adminContact: '/verwaltung/impressum',
   // Correct or delete one use or check of an item (kind: 'use' | 'check').
   correction: (itemId = ':itemId', kind = ':kind', recordId = ':recordId') => `/material/geraete/${itemId}/korrektur/${kind}/${recordId}`,
   info: '/info',

@@ -82,6 +82,9 @@ Last updated: 2026-11-05. Read this first, then the spec
 - **Protokoll** (Verwaltung → Protokoll, `GET /api/admin/log`): its own admin area `audit`. It names who changed what and
   which fields, never the values. Email addresses are only in the details of one member (`GET /api/admin/members/{id}`),
   and opening those of someone else is logged as `view`. Not done: deleting old entries after a set time.
+- **More in Verwaltung**: Verwendungsarten (`use_kinds`, ordered, the first is preselected), Impressum (`contact`, the
+  person named there; the built-in values fill empty fields and work offline) and „Bald fällig“ per category
+  (`due_soon_days`, 14 when unset).
 - **Phase 6 done** (branch `feature/transport-document`, PR pending, no separate plan: the spec's §8 was
   the design): the Beförderungspapier page on `web/src/transportDocument/` (`calc.ts`, `fillForm.ts`,
   `formLayout.ts` and their tests copied from ffneumarkt-web; the fillForm test wraps the PDF bytes in a

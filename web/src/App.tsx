@@ -21,6 +21,7 @@ import ItemPage from './pages/ItemPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 import AdminCheckTypesPage from './pages/AdminCheckTypesPage'
+import AdminContactPage from './pages/AdminContactPage'
 import AdminGoalsPage from './pages/AdminGoalsPage'
 import AdminItemsPage from './pages/AdminItemsPage'
 import AdminLocationsPage from './pages/AdminLocationsPage'
@@ -290,6 +291,7 @@ function Shell() {
           {material(paths.adminUseKinds, <AdminUseKindsPage />)}
           {material(paths.adminLocations, <AdminLocationsPage />)}
           {material(paths.adminGoals(), <AdminGoalsPage />)}
+          {material(paths.adminContact, <AdminContactPage />)}
           {material(paths.adminTransport, <TransportSettingsPage />)}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

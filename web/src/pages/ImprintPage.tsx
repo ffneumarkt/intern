@@ -1,11 +1,12 @@
 import LegalSection from '../components/LegalSection'
 import Page from '../components/Page'
 import { content, RichText } from '../content'
-import { phoneLink, responsible as r } from '../legal/contact'
+import { phoneLink, useResponsible } from '../legal/contact'
 import { paths } from '../routes'
 
 export default function ImprintPage() {
   const copy = content.legal.imprint
+  const r = useResponsible()
   const values = { ...r, phoneHref: phoneLink(r.phone) }
   return (
     <Page title={copy.title} back={paths.info}>
