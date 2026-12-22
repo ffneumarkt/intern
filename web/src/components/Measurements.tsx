@@ -1,6 +1,6 @@
 import { AppButton } from './ui'
 import { List, ListHeader } from '@/components/ui/list'
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { content, format } from '../content'
 import {
   formatMbar,
@@ -47,11 +47,12 @@ export default function Measurements({ openingDefault, onChange, showErrors }: {
   const end = parseMbar(endText)
   const opening = parseMbar(openingText)
 
+  // Before the first paint, so Speichern never sees the form without its defaults.
   const report = useRef(onChange)
-  useEffect(() => {
+  useLayoutEffect(() => {
     report.current = onChange
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     report.current({ start, end, opening, touched })
   }, [start, end, opening, touched])
 

@@ -2579,6 +2579,37 @@ describe('vehicle stock', () => {
   const section = (name: string) => screen.findByRole('region', { name })
   const rowNames = (el: HTMLElement) => [...el.querySelectorAll('[data-slot="row"] h3')].map((h) => h.textContent)
 
+  it('shows a state under Verfügbar only when it is not OK', async () => {
+    data.stockGoals = [{ id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '2-Punkt', target: 4 }]
+    data.items = data.items.map((i) => {
+      if (i.id === 'm01') return { ...i, dueState: 'ok', variant: '2-Punkt' }
+      if (i.id === 'm02') return { ...i, dueState: 'dueSoon', locationId: 'werkstatt' }
+      return i
+    })
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    const offers = await screen.findByRole('region', { name: 'Verfügbar: Atemschutzmasken' })
+    const row = (name: string) => within(offers).getByText(name).closest('[data-slot="row"]') as HTMLElement
+    expect(within(row('Maske 01')).queryByText('OK')).toBeNull()
+    expect(within(row('Maske 02')).getByText('Bald fällig')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Im Fahrzeug: Atemschutzmasken' })).getByText('OK')).toBeInTheDocument()
+  })
+
+  it('names the next date of each item in the vehicle and of each that can fill a gap', async () => {
+    data.stockGoals = [{ id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 3 }]
+    data.items = data.items.map((i) => {
+      if (i.id === 'm01') return { ...i, dueState: 'ok', dues: [{ kind: 'endOfLife', label: 'Lebensdauer', date: '2027-03-01', state: 'ok' }] }
+      if (i.id === 'm04') return { ...i, status: 'defective', dues: [{ kind: 'defect', label: 'Mangel', date: '2026-10-01', state: 'overdue' }, ...i.dues] }
+      return i
+    })
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    const here = await screen.findByRole('region', { name: 'Im Fahrzeug: Atemschutzmasken' })
+    expect(within(here).getByText('Maskenprüfung: 2026-11-08')).toBeInTheDocument()
+    // A defect is not a date to plan with; the next one is.
+    expect(within(here).getByText('Maskenprüfung: 2027-06-14')).toBeInTheDocument()
+    const offers = screen.getByRole('region', { name: 'Verfügbar: Atemschutzmasken' })
+    expect(within(offers).getByText('Lebensdauer: 2027-03-01')).toBeInTheDocument()
+  })
+
   it('lists the masks on the vehicle with their state, unusable ones first', async () => {
     setUp()
     renderAt(paths.vehicleStock('rlf'), 'use')
