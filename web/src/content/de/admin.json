@@ -28,6 +28,7 @@
   },
   "log": {
     "title": "Protokoll",
+    "retentionHint": "Einträge werden nach 3 Monaten gelöscht. Korrekturen von Verwendungen und Prüfungen bleiben.",
     "empty": "Noch keine Einträge.",
     "more": "Ältere Einträge",
     "byline": "{admin} · {time}",

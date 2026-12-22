@@ -71,6 +71,7 @@ func main() {
 			}
 		}
 		server.ShieldAdminAPI(se)
+		admin.ScheduleLogCleanup(app, logger)
 		var sender notify.Sender
 		if pushEnabled {
 			s := &push.Sender{App: app, Keys: keys, Logger: logger}
