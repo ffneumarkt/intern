@@ -113,8 +113,8 @@ func TestVariantsAndStockGoalRules(t *testing.T) {
 func TestVariantsAndGoalsMigrationBackfillsAtemschutzmasken(t *testing.T) {
 	app := testenv.New(t)
 	runner := core.NewMigrationsRunner(app, core.AppMigrations)
-	// Back to before this migration, past the later free-variants one.
-	if _, err := runner.Down(2); err != nil {
+	// Back to before this migration, past every later one.
+	if _, err := runner.Down(migrationsFrom(t, "1793380015_variants_and_goals.go")); err != nil {
 		t.Fatalf("down: %v", err)
 	}
 	masks := testenv.Create(t, app, "categories", map[string]any{"name": "Atemschutzmasken"})
@@ -138,4 +138,16 @@ func TestVariantsAndGoalsMigrationBackfillsAtemschutzmasken(t *testing.T) {
 	if got := reloadedOther.GetStringSlice("variants"); len(got) != 0 {
 		t.Fatalf("Flaschen variants = %v, want empty", got)
 	}
+}
+
+// migrationsFrom counts the registered migrations from file on, to revert exactly to before it.
+func migrationsFrom(t *testing.T, file string) int {
+	t.Helper()
+	for i, m := range core.AppMigrations.Items() {
+		if m.File == file {
+			return len(core.AppMigrations.Items()) - i
+		}
+	}
+	t.Fatalf("migration %s is not registered", file)
+	return 0
 }
