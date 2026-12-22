@@ -177,6 +177,10 @@ Last updated: 2026-11-05. Read this first, then the spec
   `authorized_keys` example, `.env` example, `restore-test.sh`, runbook `deploy/README.md`). The restore
   test was run against a snapshot of the seed data and the published image. Not done: the VPS itself
   (Docker, tunnel, hostname, users), the NAS job, the post-deploy checks on real devices.
+- **API docs and 404 page** (spec `specs/2026-12-22-api-docs-and-404-design.md`): an unknown address shows
+  "Seite nicht gefunden". `/api/openapi.json` (hand-written, `internal/apidocs`) and Swagger UI at `/api/docs`
+  sit behind the admin shield, so only local or tunnel-free requests reach them.
+  `TestTheDocumentDescribesEveryOwnRoute` fails when a custom route and the document disagree.
 - Nothing is deployed to the VPS yet.
 
 ## How the process works here

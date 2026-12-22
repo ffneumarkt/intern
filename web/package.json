@@ -44,6 +44,7 @@
     "@types/react-router-dom": "^5.3.3",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
+    "swagger-ui-dist": "^5.36.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",

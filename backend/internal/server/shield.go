@@ -11,7 +11,7 @@ import (
 )
 
 // ShieldAdminAPI answers 404 to PocketBase's dashboard and admin API (the superuser login, settings,
-// backups, logs, crons and the collection schema routes) unless the request is local. The app needs none
+// backups, logs, crons and the collection schema routes) and to the API docs unless the request is local. The app needs none
 // of them; the superuser login is what guards the database, so it is not left to the proxy alone.
 func ShieldAdminAPI(se *core.ServeEvent) {
 	se.Router.BindFunc(func(e *core.RequestEvent) error {
@@ -28,7 +28,7 @@ func blocked(p string) bool {
 	if within(p, "/_") {
 		return true
 	}
-	for _, prefix := range []string{"/api/settings", "/api/backups", "/api/logs", "/api/crons"} {
+	for _, prefix := range []string{"/api/settings", "/api/backups", "/api/logs", "/api/crons", "/api/openapi.json", "/api/docs"} {
 		if within(p, prefix) {
 			return true
 		}

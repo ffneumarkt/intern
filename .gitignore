@@ -4,6 +4,8 @@ pb_data/
 web/node_modules/
 backend/ui/dist/*
 !backend/ui/dist/.gitkeep
+backend/ui/docs/*
+!backend/ui/docs/.gitkeep
 .env
 web/test-results/
 web/playwright-report/

@@ -18,6 +18,7 @@ func TestBlocked(t *testing.T) {
 		"/api/collections", "/api/collections/", "/api/collections/items", "/api/collections/items/truncate",
 		"/api/collections/import", "/api/collections/meta/scaffolds",
 		"/api//settings", "/api/collections/../settings", "/api/collections/items/../../settings",
+		"/api/openapi.json", "/api/docs", "/api/docs/", "/api/docs/swagger-ui-bundle.js",
 	} {
 		if !blocked(p) {
 			t.Errorf("%s must be blocked", p)
@@ -27,7 +28,7 @@ func TestBlocked(t *testing.T) {
 		"/api/collections/items/records", "/api/collections/items/records/abc",
 		"/api/collections/users/auth-with-password", "/api/collections/users/auth-refresh",
 		"/api/material/due", "/api/passkey/login/begin", "/api/push/key", "/api/health", "/api/realtime",
-		"/", "/login", "/material", "/assets/app.js", "/api/settingsx",
+		"/", "/login", "/material", "/assets/app.js", "/api/settingsx", "/api/docsx", "/api/openapi.jsonx",
 	} {
 		if blocked(p) {
 			t.Errorf("%s must stay open", p)
