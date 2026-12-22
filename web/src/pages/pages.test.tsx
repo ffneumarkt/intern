@@ -1338,6 +1338,31 @@ describe('manage', () => {
     })
   })
 
+  it('saves a new Standort from the edit form as a move', async () => {
+    renderAt(paths.itemEdit('m01'), 'manage')
+    choose(await findIon(() => ionSelect('Standort')), 'rlf')
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(calls.updatedItems).toHaveLength(1))
+    expect(calls.moves).toEqual([{ itemId: 'm01', toLocationId: 'rlf' }])
+  })
+
+  it('makes no move when the Standort stays', async () => {
+    renderAt(paths.itemEdit('m01'), 'manage')
+    typeInto(await screen.findByLabelText('Bezeichnung'), 'Maske 1')
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(calls.updatedItems).toHaveLength(1))
+    expect(calls.moves).toEqual([])
+  })
+
+  it('saves nothing else when the move fails', async () => {
+    failing.move = true
+    renderAt(paths.itemEdit('m01'), 'manage')
+    choose(await findIon(() => ionSelect('Standort')), 'rlf')
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await screen.findByText('Speichern fehlgeschlagen.')).toBeInTheDocument()
+    expect(calls.updatedItems).toEqual([])
+  })
+
   it('keeps the typed values after a failed edit, and a reload shows the saved ones', async () => {
     failing.barcode = true
     renderAt(paths.itemEdit('m01'), 'manage')
@@ -2320,7 +2345,7 @@ describe('Bestand', () => {
     expect(within(rlf).getByText('1 fehlt')).toBeInTheDocument()
     expect(within(await card('LAST')).getByText('Vollständig')).toBeInTheDocument()
     const names = [...document.querySelectorAll('.vehicle-card')].map((c) => c.getAttribute('aria-label'))
-    expect(names).toEqual(['LAST', 'RLF'])
+    expect(names).toEqual(['LAST', 'RLF', 'AS-Werkstatt'])
     expect(within(rlf).getByText('Atemschutzmasken')).toBeInTheDocument()
     expect(within(rlf).getByRole('link', { name: 'RLF' })).toHaveAttribute('href', paths.vehicleStock('rlf'))
   })
@@ -2334,6 +2359,15 @@ describe('Bestand', () => {
     expect(warning.compareDocumentPosition(within(rlf).getByText('1 fehlt')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(rlf).toHaveAttribute('data-tone', 'danger')
     expect(within(rlf).getByText('1 überfällig')).toBeInTheDocument()
+  })
+
+  it('shows the workshop without a goal, with no warning for what waits there for a check', async () => {
+    renderAt(paths.materialStock, 'check')
+    const workshop = await card('AS-Werkstatt') // Maske 01 is overdue and in the workshop
+    expect(within(workshop).getByText('Kein Soll')).toBeInTheDocument()
+    expect(within(workshop).getByText(/1 überfällig/)).toBeInTheDocument()
+    expect(within(workshop).queryByText(/nicht verwenden/)).not.toBeInTheDocument()
+    expect(workshop).not.toHaveAttribute('data-tone', 'danger')
   })
 
   it('counts the vehicles that need attention on the Bestand switch', async () => {

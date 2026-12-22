@@ -161,7 +161,7 @@ describe('stockByLocation', () => {
   const masks = { id: 'masken', name: 'Atemschutzmasken', variants }
   const plain = { id: 'flaschen', name: 'Flaschen' }
 
-  it('groups the stock categories per vehicle, vehicles by name and the workshop only with a goal', () => {
+  it('groups the stock categories per vehicle, vehicles by name and the workshop last, with or without a goal', () => {
     const items = [
       mask('a', 'rlf', '5-Punkt'),
       { ...mask('b', 'rlf', '5-Punkt'), dueState: 'overdue' as const },
@@ -170,15 +170,12 @@ describe('stockByLocation', () => {
       { ...mask('e', 'rlf'), categoryId: 'flaschen' },
     ]
     const { vehicles, unplaced } = stockByLocation([masks, plain], items, locations, [goal('rlf', '5-Punkt', 3)])
-    expect(vehicles.map((v) => v.location.name)).toEqual(['LAST', 'RLF'])
+    expect(vehicles.map((v) => v.location.name)).toEqual(['LAST', 'RLF', 'AS-Werkstatt'])
     const rlf = vehicles[1]
     expect(rlf.categories.map((c) => c.category.id)).toEqual(['masken'])
     expect(rlf).toMatchObject({ missing: 2, unusable: 1, hasGoals: true })
     expect(vehicles[0]).toMatchObject({ missing: 0, unusable: 0, hasGoals: false })
     expect(unplaced).toBe(1)
-
-    const withWorkshopGoal = stockByLocation([masks], items, locations, [goal('werkstatt', '5-Punkt', 1)])
-    expect(withWorkshopGoal.vehicles.map((v) => v.location.name)).toEqual(['LAST', 'RLF', 'AS-Werkstatt'])
   })
 })
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ItemHasHistoryError, ItemPartlySavedError } from '../api/errors'
-import { createItem, deleteItem, listCategories, listCheckTypes, listHistory, listItems, listLocations, updateItem, type Item, type ItemInput } from '../api/material'
+import { createItem, deleteItem, listCategories, listCheckTypes, listHistory, listItems, listLocations, moveItem, updateItem, type Item, type ItemInput } from '../api/material'
 import ItemForm from '../components/ItemForm'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
@@ -98,6 +98,8 @@ export default function ItemEditPage() {
                 locations={locations}
                 submitLabel={common.actions.save}
                 onSave={async (input) => {
+                  // A new Standort is a move, so it shows in the history; it goes first, so a failed move saves nothing.
+                  if (input.locationId && input.locationId !== item.locationId) await moveItem(item.id, input.locationId)
                   await updateItem(item.id, input)
                   navigate(paths.item(item.id))
                 }}
