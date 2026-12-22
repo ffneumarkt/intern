@@ -53,6 +53,8 @@ export interface Location {
   id: string
   name: string
   isDefault: boolean
+  // Where it is shown on Bestand and Start, from 1.
+  position: number
 }
 
 // Per-location target count for a category and optional variant (e.g. RLF: 7x 5-Punkt).
@@ -155,12 +157,17 @@ export async function saveStockGoals(categoryId: string, goals: StockGoalInput[]
   await pb.send(`/api/material/categories/${categoryId}/goals`, { method: 'PUT', body: { goals } })
 }
 
-// The default location first, then the others by name.
+// For selection lists: the default location first, then the others by position.
 export async function listLocations(): Promise<Location[]> {
-  const records = await pb.collection('locations').getFullList({ sort: 'name' })
+  const records = await pb.collection('locations').getFullList({ sort: 'position' })
   return records
-    .map((r) => ({ id: r.id, name: r.name, isDefault: !!r.is_default }))
-    .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
+    .map((r) => ({ id: r.id, name: r.name, isDefault: !!r.is_default, position: r.position }))
+    .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.position - b.position)
+}
+
+// Saves the order of all locations at once.
+export async function saveLocationOrder(ids: string[]): Promise<void> {
+  await pb.send('/api/material/locations/order', { method: 'PUT', body: { ids } })
 }
 
 const explainLocationError = (err: unknown): unknown =>

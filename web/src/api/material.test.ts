@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { listCategories, listCheckTypes, listHistory, listItems, listStockGoals, saveStockGoals } from './material'
+import { listCategories, listCheckTypes, listHistory, listItems, listLocations, listStockGoals, saveLocationOrder, saveStockGoals } from './material'
 
 const list = (items: object[]) => ({ page: 1, perPage: 1000, totalItems: items.length, totalPages: 1, items })
 
@@ -91,6 +91,33 @@ describe('listCategories and listStockGoals', () => {
         { locationId: 'last', variant: '2-Punkt', target: 3 },
       ],
     })
+  })
+})
+
+describe('locations', () => {
+  it('lists the default first and the others by position', async () => {
+    serve({
+      '/api/collections/locations/records': list([
+        { id: 'last', name: 'LAST', is_default: false, position: 3 },
+        { id: 'w', name: 'AS-Werkstatt', is_default: true, position: 2 },
+        { id: 'rlf', name: 'RLF', is_default: false, position: 1 },
+      ]),
+    })
+    expect(await listLocations()).toEqual([
+      { id: 'w', name: 'AS-Werkstatt', isDefault: true, position: 2 },
+      { id: 'rlf', name: 'RLF', isDefault: false, position: 1 },
+      { id: 'last', name: 'LAST', isDefault: false, position: 3 },
+    ])
+  })
+
+  it('saves the whole order at once', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await saveLocationOrder(['rlf', 'w'])
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toContain('/api/material/locations/order')
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(String(init.body))).toEqual({ ids: ['rlf', 'w'] })
   })
 })
 

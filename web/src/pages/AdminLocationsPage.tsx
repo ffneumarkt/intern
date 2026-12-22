@@ -1,13 +1,13 @@
-import { Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
 import { List, ListHeader, Row, RowLabel } from '@/components/ui/list'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { LocationInUseError, LocationNameTakenError } from '../api/errors'
-import { createLocation, deleteLocation, listLocations, updateLocation, type Location } from '../api/material'
+import { createLocation, deleteLocation, listLocations, saveLocationOrder, updateLocation, type Location } from '../api/material'
 import { Field } from '../components/Field'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { requiredMessage, showFirstInvalid } from '../components/required'
-import { ActionBar, BlockButton, ErrorText, NoAccess } from '../components/ui'
+import { ActionBar, BlockButton, ErrorText, Hint, NoAccess } from '../components/ui'
 import { useDialogs } from '../components/useDialogs'
 import { content, format } from '../content'
 import { paths } from '../routes'
@@ -33,28 +33,62 @@ export default function AdminLocationsPage() {
 
 function LocationList({ locations, onChange }: { locations: Location[]; onChange(): void }) {
   const [editingId, setEditingId] = useState<string | null>(null)
+  // The order just chosen, shown before it is saved; null shows the loaded one.
+  const [order, setOrder] = useState<string[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const { once } = useBusy()
   const editing = locations.find((l) => l.id === editingId)
+  const rank = (l: Location) => (order?.includes(l.id) ? order.indexOf(l.id) : locations.length + l.position)
+  const sorted = [...locations].sort((a, b) => rank(a) - rank(b))
 
   const done = () => {
     setEditingId(null)
     onChange()
   }
 
+  const swap = (a: number, b: number) =>
+    once(async () => {
+      const ids = sorted.map((l) => l.id)
+      ;[ids[a], ids[b]] = [ids[b], ids[a]]
+      setError(null)
+      setOrder(ids)
+      try {
+        await saveLocationOrder(ids)
+      } catch {
+        setOrder(order)
+        setError(common.errors.saveFailed)
+      }
+    })
+
   return (
     <>
       <List>
-        {locations.map((l) => (
-          <Row key={l.id} detail={false} onClick={() => setEditingId(l.id)}>
-            <RowLabel>
-              {l.name}
-              {l.isDefault && <p>{copy.defaultBadge}</p>}
-            </RowLabel>
+        {sorted.map((l, index) => (
+          <Row key={l.id} className="py-0 pr-2">
+            <button type="button" className="min-h-[44px] min-w-0 flex-1 py-2 text-left" onClick={() => setEditingId(l.id)}>
+              <RowLabel>
+                {l.name}
+                {l.isDefault && <p>{copy.defaultBadge}</p>}
+              </RowLabel>
+            </button>
+            <MoveButton label={format(copy.moveUp, { name: l.name })} disabled={index === 0} onClick={() => swap(index, index - 1)}>
+              <ArrowUp className="size-5" aria-hidden="true" />
+            </MoveButton>
+            <MoveButton label={format(copy.moveDown, { name: l.name })} disabled={index === sorted.length - 1} onClick={() => swap(index, index + 1)}>
+              <ArrowDown className="size-5" aria-hidden="true" />
+            </MoveButton>
           </Row>
         ))}
       </List>
+      <Hint>{copy.orderHint}</Hint>
+      <ErrorText role="alert">{error}</ErrorText>
       <LocationForm key={editingId ?? 'new'} location={editing} onDone={done} />
     </>
   )
+}
+
+function MoveButton({ label, ...props }: { label: string; disabled: boolean; onClick(): void; children: ReactNode }) {
+  return <button type="button" aria-label={label} className="grid size-11 shrink-0 place-items-center text-primary disabled:text-placeholder" {...props} />
 }
 
 function LocationForm({ location, onDone }: { location?: Location; onDone(): void }) {

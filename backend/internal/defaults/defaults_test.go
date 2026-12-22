@@ -50,6 +50,22 @@ func TestApplyCreatesTheStationSetup(t *testing.T) {
 	}
 }
 
+func TestApplyPutsTheWorkshopBehindTheVehicles(t *testing.T) {
+	app := testenv.New(t)
+	if _, err := defaults.Apply(app); err != nil {
+		t.Fatal(err)
+	}
+	for position, name := range []string{"RLF", "LAST", "AS-Werkstatt"} {
+		record, err := app.FindFirstRecordByData("locations", "name", name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := record.GetInt("position"); got != position+1 {
+			t.Errorf("position of %s = %d, want %d", name, got, position+1)
+		}
+	}
+}
+
 func TestApplyTwiceChangesNothing(t *testing.T) {
 	app := testenv.New(t)
 	if _, err := defaults.Apply(app); err != nil {

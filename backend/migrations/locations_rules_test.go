@@ -34,6 +34,7 @@ func TestLocationRules(t *testing.T) {
 	e.run(t, "manage renames", request{as: w.Manage, method: "PATCH", url: record("locations", rlfID), body: `{"name":"RLF 1"}`, status: 200})
 	e.run(t, "use level cannot rename", request{as: w.Use, method: "PATCH", url: record("locations", rlfID), body: `{"name":"x"}`, status: 404})
 	e.run(t, "the default flag cannot change", request{as: w.Manage, method: "PATCH", url: record("locations", rlfID), body: `{"is_default":true}`, status: 404})
+	e.run(t, "the position changes only through the order route", request{as: w.Manage, method: "PATCH", url: record("locations", rlfID), body: `{"position":99}`, status: 404})
 	e.run(t, "the default is renamed but stays the default", request{as: w.Manage, method: "PATCH", url: record("locations", defaultID), body: `{"name":"Werkstatt"}`, status: 200})
 	e.run(t, "use level cannot delete", request{as: w.Use, method: "DELETE", url: record("locations", rlfID), status: 404})
 	e.run(t, "the default cannot be deleted", request{as: w.Manage, method: "DELETE", url: record("locations", defaultID), status: 400})

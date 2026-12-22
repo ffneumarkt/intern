@@ -144,7 +144,8 @@ Last updated: 2026-11-05. Read this first, then the spec
   everywhere.
 - **Locations done** (branch `feature/locations`, PR pending; spec `specs/2026-11-25-locations-design.md`, plan
   `plans/2026-11-25-locations.md`): every item has a current location from a managed list (`locations`: AS-Werkstatt
-  is the default and created by the migration; trucks such as RLF and LAST are added in Verwaltung → Standorte).
+  is the default and created by the migration; trucks such as RLF and LAST are added in Verwaltung → Standorte,
+  where their order on Bestand and Start is set as well: `position`, saved by `PUT /api/material/locations/order`).
   The server keeps it: a use moves the item to the default location, a check with a location moves it there, a
   check without one records where the item is; the location is also stored on every use and check for the history
   („Standort: RLF“). „Prüfung erfassen“ offers a „Standort“ select (workshop preselected) when the result is

@@ -18,6 +18,7 @@ export const failing = {
   deleteItem: false,
   locationInUse: false,
   locationName: false,
+  locationOrder: false,
   move: false,
   care: false,
 }
@@ -25,6 +26,7 @@ export const calls = {
   createdLocations: [] as string[],
   updatedLocations: [] as { id: string; name: string }[],
   deletedLocations: [] as string[],
+  locationOrders: [] as string[][],
   uses: [] as { itemId: string; input: UseInput }[],
   checks: [] as { itemId: string; input: CheckInput }[],
   retired: [] as string[],
@@ -59,6 +61,8 @@ export function resetMaterial() {
   calls.createdLocations = []
   calls.updatedLocations = []
   calls.deletedLocations = []
+  calls.locationOrders = []
+  failing.locationOrder = false
   calls.assigned = []
   calls.createdCheckTypes = []
   calls.updatedCheckTypes = []
@@ -95,13 +99,19 @@ export async function saveStockGoals(categoryId: string, goals: StockGoalInput[]
 export async function createLocation(name: string) {
   if (failing.locationName) throw new LocationNameTakenError()
   calls.createdLocations.push(name)
-  data.locations.push({ id: `neu-${name}`, name, isDefault: false })
+  data.locations.push({ id: `neu-${name}`, name, isDefault: false, position: data.locations.length + 1 })
 }
 
 export async function updateLocation(id: string, name: string) {
   if (failing.locationName) throw new LocationNameTakenError()
   calls.updatedLocations.push({ id, name })
   data.locations = data.locations.map((l) => (l.id === id ? { ...l, name } : l))
+}
+
+export async function saveLocationOrder(ids: string[]) {
+  if (failing.locationOrder) throw new TypeError('Failed to fetch')
+  calls.locationOrders.push(ids)
+  data.locations = data.locations.map((l) => ({ ...l, position: ids.indexOf(l.id) + 1 }))
 }
 
 export async function deleteLocation(id: string) {

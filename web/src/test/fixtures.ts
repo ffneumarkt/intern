@@ -8,9 +8,9 @@ const categories: Category[] = [
 ]
 
 const locations: Location[] = [
-  { id: 'werkstatt', name: 'AS-Werkstatt', isDefault: true },
-  { id: 'last', name: 'LAST', isDefault: false },
-  { id: 'rlf', name: 'RLF', isDefault: false },
+  { id: 'werkstatt', name: 'AS-Werkstatt', isDefault: true, position: 3 },
+  { id: 'last', name: 'LAST', isDefault: false, position: 1 },
+  { id: 'rlf', name: 'RLF', isDefault: false, position: 2 },
 ]
 
 const checkTypes: CheckType[] = [

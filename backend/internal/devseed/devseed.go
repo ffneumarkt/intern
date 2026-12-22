@@ -75,6 +75,12 @@ func (s *seeder) run() {
 	}
 	rlf := s.create("locations", map[string]any{"name": "RLF"})
 	last := s.create("locations", map[string]any{"name": "LAST"})
+	if s.err != nil {
+		return
+	}
+	if s.err = material.OrderLocations(s.app, []string{last.Id, rlf.Id, workshop.Id}); s.err != nil {
+		return
+	}
 
 	// Each mask is due dueIn days from today and is at place; the older five year check does not affect that.
 	mask := func(number, variant string, dueIn int, place *core.Record) *core.Record {

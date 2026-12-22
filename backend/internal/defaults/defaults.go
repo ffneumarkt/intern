@@ -17,6 +17,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 
 	"github.com/ffneumarkt/intern/backend/internal/admin"
+	"github.com/ffneumarkt/intern/backend/internal/material"
 )
 
 //go:embed defaults.json
@@ -104,9 +105,23 @@ func Apply(app core.App) (Summary, error) {
 				summary.Locations++
 			}
 		}
-		return nil
+		return workshopLast(tx, summary.Locations)
 	})
 	return summary, err
+}
+
+// workshopLast puts the workshop behind the vehicles of a new installation, where it was the only
+// location before; otherwise the order is the one set in the app.
+func workshopLast(app core.App, added int) error {
+	locations, err := app.FindRecordsByFilter("locations", "", "is_default,position", 0, 0)
+	if err != nil || added == 0 || len(locations) != added+1 {
+		return err
+	}
+	ids := make([]string, 0, len(locations))
+	for _, l := range locations {
+		ids = append(ids, l.Id)
+	}
+	return material.OrderLocations(app, ids)
 }
 
 // ensure returns the record of the collection whose field equals value, creating it when missing.

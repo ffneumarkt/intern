@@ -1,5 +1,4 @@
 import type { Category, Item, Location, StockGoal } from '../api/material'
-import { content } from '../content'
 
 export type StockStatus = 'ok' | 'short' | 'none'
 
@@ -124,13 +123,12 @@ export function evaluateStock(
     return { location, rows, unusable, unassigned, defectiveUnassigned, totalActual, totalTarget, status }
   })
 
-  // Locations with goals first, then other operational locations, then the default workshop last.
+  // Locations with goals first, then the others, each in the order set in Verwaltung.
   perLocation.sort((a, b) => {
     const aHasGoal = a.totalTarget > 0 ? 0 : 1
     const bHasGoal = b.totalTarget > 0 ? 0 : 1
     if (aHasGoal !== bHasGoal) return aHasGoal - bHasGoal
-    if (a.location.isDefault !== b.location.isDefault) return Number(a.location.isDefault) - Number(b.location.isDefault)
-    return a.location.name.localeCompare(b.location.name, content.site.app.sortLocale)
+    return a.location.position - b.location.position
   })
 
   const totalRows: VariantStock[] = variants.map((variant) => {
@@ -212,11 +210,7 @@ export function stockByLocation(
       }
     })
     .filter((v) => v.categories.length > 0)
-    .sort((a, b) =>
-      a.location.isDefault !== b.location.isDefault
-        ? Number(a.location.isDefault) - Number(b.location.isDefault)
-        : a.location.name.localeCompare(b.location.name, content.site.app.sortLocale),
-    )
+    .sort((a, b) => a.location.position - b.location.position)
   return { vehicles, unplaced }
 }
 
