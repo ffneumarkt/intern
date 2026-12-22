@@ -45,3 +45,15 @@ func TestMoveRules(t *testing.T) {
 	}
 	e.run(t, "no move of a retired item", request{as: w.Use, method: "POST", url: list, body: moveBody(w.ItemA, def, w.Use), status: 400})
 }
+
+// Only a move or a use and check change where an item is for the check level: retiring keeps the location.
+func TestCheckLevelCannotMoveWhileRetiring(t *testing.T) {
+	e := newRulesEnv(t)
+	w := e.w
+	rlf := testenv.Create(t, e.app, "locations", map[string]any{"name": "RLF"})
+	moved := fmt.Sprintf(`{"status":"retired","location":%q}`, rlf.Id)
+
+	e.run(t, "no move while retiring", request{as: w.Check, method: "PATCH", url: record("items", w.ItemA.Id), body: moved, status: 404})
+	e.run(t, "retires", request{as: w.Check, method: "PATCH", url: record("items", w.ItemA.Id), body: `{"status":"retired"}`, status: 200})
+	e.run(t, "no move of a retired item", request{as: w.Check, method: "PATCH", url: record("items", w.ItemA.Id), body: moved, status: 404})
+}
