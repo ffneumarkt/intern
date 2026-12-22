@@ -81,6 +81,7 @@ describe('Datenschutzerklärung', () => {
       expect(screen.getByRole('heading', { name: topic, level: 2 })).toBeInTheDocument()
     }
     expect(screen.getByRole('link', { name: 'Impressum' })).toBeInTheDocument()
+    expect(screen.getByText(/Einträge werden nach 3 Monaten gelöscht/)).toBeInTheDocument()
   })
 })
 

@@ -55,7 +55,8 @@
         "title": "Mitgliederbereich",
         "paragraphs": [
           "Für die Materialverwaltung melden sich Mitglieder mit E-Mail-Adresse und Passwort oder mit einem Passkey an. Konten legt die Feuerwehr an; eine Registrierung durch Besucher ist nicht möglich. Wir speichern Ihren Namen, Ihre E-Mail-Adresse, das Passwort ausschließlich in verschlüsselter Form (Hash) und für jeden Passkey den öffentlichen Schlüssel, den von Ihnen gewählten Gerätenamen und das Datum der Anlage. Ihre Berechtigungen werden je Kategorie von der Feuerwehr festgelegt.",
-          "Verwendungen und Prüfungen von Ausrüstung werden mit Datum, Art, Ergebnis, Notiz und dem Namen der erfassenden Person gespeichert. Zweck ist der Nachweis über Prüffristen und den Einsatz der Geräte. Das ist ein berechtigtes Interesse i.S.d. DSGVO. Diese Nachweise bleiben als Dokumentation erhalten; sie sind für andere angemeldete Mitglieder sichtbar. Ihr Konto können wir auf Wunsch deaktivieren, sodass Sie sich nicht mehr anmelden können."
+          "Verwendungen und Prüfungen von Ausrüstung werden mit Datum, Art, Ergebnis, Notiz und dem Namen der erfassenden Person gespeichert. Zweck ist der Nachweis über Prüffristen und den Einsatz der Geräte. Das ist ein berechtigtes Interesse i.S.d. DSGVO. Diese Nachweise bleiben als Dokumentation erhalten; sie sind für andere angemeldete Mitglieder sichtbar. Ihr Konto können wir auf Wunsch deaktivieren, sodass Sie sich nicht mehr anmelden können.",
+          "Änderungen in der Verwaltung und das Öffnen der Details eines anderen Mitglieds werden mit Name und Zeitpunkt protokolliert. Das Protokoll sehen nur dazu berechtigte Mitglieder; Einträge werden nach 3 Monaten gelöscht. Korrekturen von Verwendungen und Prüfungen bleiben als Teil des Prüfnachweises erhalten."
         ]
       },
       {

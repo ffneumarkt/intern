@@ -3,7 +3,7 @@ import { List, Row, RowLabel } from '@/components/ui/list'
 import { areaLabels, listLog, type LogEntry, type LogPage } from '../api/admin'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
-import { ActionBar, BlockButton, ErrorText, NoAccess } from '../components/ui'
+import { ActionBar, BlockButton, ErrorText, Hint, NoAccess } from '../components/ui'
 import { content, format } from '../content'
 import { paths } from '../routes'
 import { useSession } from '../session'
@@ -41,7 +41,12 @@ export default function AdminLogPage() {
 
 function Log() {
   const resource = useResource(() => listLog())
-  return <Loaded resource={resource}>{(first) => <Entries first={first} />}</Loaded>
+  return (
+    <>
+      <Hint>{copy.retentionHint}</Hint>
+      <Loaded resource={resource}>{(first) => <Entries first={first} />}</Loaded>
+    </>
+  )
 }
 
 function Entries({ first }: { first: LogPage }) {
