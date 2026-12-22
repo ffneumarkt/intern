@@ -60,7 +60,7 @@ func local(r *http.Request) bool {
 	if os.Getenv("ADMIN_API_ALLOW") == "true" {
 		return true
 	}
-	for _, header := range []string{"X-Forwarded-For", "Forwarded", "Cf-Connecting-Ip"} {
+	for _, header := range []string{"X-Forwarded-For", "Forwarded", "Cf-Connecting-Ip", "X-Real-Ip", "True-Client-Ip", "X-Forwarded-Host", "X-Forwarded-Proto"} {
 		if r.Header.Get(header) != "" {
 			return false
 		}

@@ -51,15 +51,19 @@ func TestLocal(t *testing.T) {
 		allow string
 		want  bool
 	}{
-		"loopback v4":              {request("127.0.0.1:5000", nil), "", true},
-		"loopback v6":              {request("[::1]:5000", nil), "", true},
-		"other address":            {request("10.0.0.5:5000", nil), "", false},
-		"loopback behind a proxy":  {request("127.0.0.1:5000", map[string]string{"X-Forwarded-For": "1.2.3.4"}), "", false},
-		"loopback via cloudflare":  {request("127.0.0.1:5000", map[string]string{"Cf-Connecting-Ip": "1.2.3.4"}), "", false},
-		"loopback with Forwarded":  {request("127.0.0.1:5000", map[string]string{"Forwarded": "for=1.2.3.4"}), "", false},
-		"other address, override":  {request("10.0.0.5:5000", nil), "true", true},
-		"override needs the value": {request("10.0.0.5:5000", nil), "yes", false},
-		"unparsable address":       {request("nonsense", nil), "", false},
+		"loopback v4":                     {request("127.0.0.1:5000", nil), "", true},
+		"loopback v6":                     {request("[::1]:5000", nil), "", true},
+		"other address":                   {request("10.0.0.5:5000", nil), "", false},
+		"loopback behind a proxy":         {request("127.0.0.1:5000", map[string]string{"X-Forwarded-For": "1.2.3.4"}), "", false},
+		"loopback via cloudflare":         {request("127.0.0.1:5000", map[string]string{"Cf-Connecting-Ip": "1.2.3.4"}), "", false},
+		"loopback with Forwarded":         {request("127.0.0.1:5000", map[string]string{"Forwarded": "for=1.2.3.4"}), "", false},
+		"loopback with X-Real-IP":         {request("127.0.0.1:5000", map[string]string{"X-Real-Ip": "1.2.3.4"}), "", false},
+		"loopback with True-Client-IP":    {request("127.0.0.1:5000", map[string]string{"True-Client-Ip": "1.2.3.4"}), "", false},
+		"loopback with X-Forwarded-Host":  {request("127.0.0.1:5000", map[string]string{"X-Forwarded-Host": "intern.ffneumarkt.at"}), "", false},
+		"loopback with X-Forwarded-Proto": {request("127.0.0.1:5000", map[string]string{"X-Forwarded-Proto": "https"}), "", false},
+		"other address, override":         {request("10.0.0.5:5000", nil), "true", true},
+		"override needs the value":        {request("10.0.0.5:5000", nil), "yes", false},
+		"unparsable address":              {request("nonsense", nil), "", false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv("ADMIN_API_ALLOW", tc.allow)
