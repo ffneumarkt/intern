@@ -97,6 +97,7 @@ export default function VehicleStockPage() {
                               key={i.id}
                               item={i}
                               where={placeOf(i)?.name}
+                              hideOk
                               action={mayMove ? { label: copy.toVehicle, run: () => move(i, placeOf(i), vehicle) } : undefined}
                             />
                           ))}
@@ -114,14 +115,22 @@ export default function VehicleStockPage() {
   )
 }
 
-function ItemLine({ item, where, action }: { item: Item; where?: string; action?: { label: string; run(): void } }) {
+// `next` is the date the item stops being valid without a check, or for good: it helps to pick the right one.
+// `hideOk` leaves out the badge of an item that is fine, where only usable items are listed.
+function ItemLine({ item, where, hideOk, action }: { item: Item; where?: string; hideOk?: boolean; action?: { label: string; run(): void } }) {
   const detail = [item.variant ? variantLabel(item.variant) : '', where ?? ''].filter(Boolean).join(' · ')
+  const next = item.dues.find((d) => d.kind !== 'defect')
   return (
     <Row className="item-row item-row--split" data-state={isUnusable(item) ? 'overdue' : item.dueState}>
       <RowLabel>
         <Link to={paths.item(item.id)} className="item-row-link">
           <h3>{item.name}</h3>
           {detail && <p>{detail}</p>}
+          {next && (
+            <p>
+              {next.label}: {next.date}
+            </p>
+          )}
         </Link>
       </RowLabel>
       {item.status === 'defective' ? (
@@ -129,7 +138,7 @@ function ItemLine({ item, where, action }: { item: Item; where?: string; action?
           {content.material.itemStatus.defective}
         </span>
       ) : (
-        <ItemStateBadge item={item} />
+        !(hideOk && item.dueState === 'ok') && <ItemStateBadge item={item} />
       )}
       {action && (
         <AppButton size="small" fill="outline" color={isUnusable(item) ? 'danger' : 'check'} slot="end" className="item-row-check" onClick={action.run}>
