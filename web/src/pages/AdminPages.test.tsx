@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import type { Area } from '../api/auth'
@@ -150,7 +150,7 @@ describe('categories', () => {
     set('Höchste Lebensdauer in Jahren', '10')
     fireEvent.click(ionButton('Kategorie anlegen')!)
     expect(await findIon(() => ionItem('Schläuche'))).toHaveTextContent('Lebensdauer 10 Jahre')
-    expect(adminState.calls.categories).toEqual([{ create: { name: 'Schläuche', maxServiceLifeYears: 10, variants: [] } }])
+    expect(adminState.calls.categories).toEqual([{ create: { name: 'Schläuche', maxServiceLifeYears: 10, variants: [], careSteps: [] } }])
   })
 
   it('renames a category', async () => {
@@ -172,7 +172,7 @@ describe('categories', () => {
     fireEvent.click(ionButton('Speichern')!)
     await waitFor(() =>
       expect(adminState.calls.categories).toEqual([
-        { update: 'lungenautomaten', input: { name: 'Lungenautomaten', maxServiceLifeYears: undefined, variants: ['Größe S', 'Größe M'] } },
+        { update: 'lungenautomaten', input: { name: 'Lungenautomaten', maxServiceLifeYears: undefined, variants: ['Größe S', 'Größe M'], careSteps: [] } },
       ]),
     )
   })
@@ -208,7 +208,7 @@ describe('categories', () => {
     fireEvent.click(await findIon(() => alertButton('Entfernen')))
     await waitFor(() =>
       expect(adminState.calls.categories).toEqual([
-        { update: 'masken', input: { name: 'Atemschutzmasken', maxServiceLifeYears: 15, variants: ['5-Punkt'] } },
+        { update: 'masken', input: { name: 'Atemschutzmasken', maxServiceLifeYears: 15, variants: ['5-Punkt'], careSteps: [] } },
       ]),
     )
   })
@@ -224,6 +224,73 @@ describe('categories', () => {
     fireEvent.click(await findIon(() => ionButton('Kategorie löschen')))
     fireEvent.click(await findIon(() => alertButton('Löschen')))
     await waitFor(() => expect(adminState.calls.deletedCategories).toEqual(['leer']))
+  })
+})
+
+describe('care steps in the category form', () => {
+  const maskSteps = [
+    { id: 'waschen', kind: 'action' as const, label: 'Zu waschen', done: 'Gewaschen' },
+    { id: 'trocknen', kind: 'wait' as const, label: 'Trocknet', days: 1 },
+  ]
+  const withSteps = () => {
+    data.categories = data.categories.map((c) => (c.id === 'masken' ? { ...c, careSteps: maskSteps.map((s) => ({ ...s })) } : c))
+  }
+  const step = (n: number) => screen.getByRole('region', { name: `Schritt ${n}` })
+  const saved = () => (adminState.calls.categories.at(-1) as { input: { careSteps: unknown[] } }).input.careSteps
+
+  it('lists the steps in order under Nach Verwendung', async () => {
+    withSteps()
+    openAs(paths.adminCategory('masken'))
+    expect(await screen.findByText('Nach Verwendung')).toBeInTheDocument()
+    expect(within(step(1)).getByLabelText('Zustand')).toHaveValue('Zu waschen')
+    expect(within(step(1)).getByLabelText('Erledigt-Text')).toHaveValue('Gewaschen')
+    expect(within(step(2)).getByLabelText('Zustand')).toHaveValue('Trocknet')
+    expect(within(step(2)).getByLabelText('Tage')).toHaveValue(1)
+  })
+
+  it('adds, reorders and removes steps and saves them with stable ids', async () => {
+    withSteps()
+    openAs(paths.adminCategory('masken'))
+    await screen.findByText('Nach Verwendung')
+    fireEvent.click(ionButton('Schritt hinzufügen')!)
+    choose(within(step(3)).getByLabelText('Art'), 'wait')
+    typeInto(within(step(3)).getByLabelText('Zustand'), 'Ruht')
+    typeInto(within(step(3)).getByLabelText('Tage'), '2')
+    fireEvent.click(within(step(3)).getByRole('button', { name: 'Nach oben' }))
+    fireEvent.click(within(step(1)).getByRole('button', { name: 'Entfernen' }))
+    fireEvent.click(ionButton('Speichern')!)
+    await waitFor(() => expect(adminState.calls.categories).toHaveLength(1))
+    const steps = saved() as { id: string }[]
+    expect(steps.map((s) => ({ ...s, id: s.id === 'trocknen' ? 'trocknen' : 'new' }))).toEqual([
+      { id: 'new', kind: 'wait', label: 'Ruht', days: 2 },
+      { id: 'trocknen', kind: 'wait', label: 'Trocknet', days: 1 },
+    ])
+    expect(steps[0].id).not.toBe('')
+  })
+
+  it('moves a step down', async () => {
+    withSteps()
+    openAs(paths.adminCategory('masken'))
+    await screen.findByText('Nach Verwendung')
+    fireEvent.click(within(step(1)).getByRole('button', { name: 'Nach unten' }))
+    expect(within(step(1)).getByLabelText('Zustand')).toHaveValue('Trocknet')
+    expect(within(step(1)).queryByRole('button', { name: 'Nach oben' })).toBeNull()
+    expect(within(step(2)).queryByRole('button', { name: 'Nach unten' })).toBeNull()
+  })
+
+  it('saves nothing while a step lacks a text or days', async () => {
+    openAs(paths.adminCategory('lungenautomaten'))
+    await screen.findByLabelText('Name')
+    fireEvent.click(ionButton('Schritt hinzufügen')!)
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await within(step(1)).findAllByText('Bitte ausfüllen.')).toHaveLength(2)
+    typeInto(within(step(1)).getByLabelText('Zustand'), 'Zu reinigen')
+    typeInto(within(step(1)).getByLabelText('Erledigt-Text'), 'Gereinigt')
+    choose(within(step(1)).getByLabelText('Art'), 'wait')
+    typeInto(within(step(1)).getByLabelText('Tage'), '0')
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await within(step(1)).findByText('Bitte ausfüllen.')).toBeInTheDocument()
+    expect(adminState.calls.categories).toEqual([])
   })
 })
 

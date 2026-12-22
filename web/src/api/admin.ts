@@ -3,7 +3,7 @@ import { content } from '../content'
 import type { Area, Level } from './auth'
 import { pb } from './client'
 import { AdminRefusedError } from './errors'
-import type { UseInput, CheckInput } from './material'
+import type { CareStep, UseInput, CheckInput } from './material'
 
 export type { Area }
 
@@ -43,6 +43,7 @@ export interface CategoryInput {
   name: string
   maxServiceLifeYears?: number
   variants?: string[]
+  careSteps?: CareStep[]
 }
 
 export interface Correction {
@@ -99,6 +100,7 @@ const categoryBody = (input: CategoryInput) => ({
   name: input.name,
   max_service_life_years: input.maxServiceLifeYears ?? null,
   variants: input.variants ?? [],
+  care_steps: input.careSteps ?? [],
 })
 export const createCategory = (input: CategoryInput) => refused(() => pb.collection('categories').create(categoryBody(input)))
 export const updateCategory = (id: string, input: CategoryInput) =>
