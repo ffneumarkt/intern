@@ -20,9 +20,9 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 // Bestand: per vehicle whether it is complete, what is missing and whether an unusable item is on it.
 export default function StockPage() {
   const resource = useResource(loadMaterial)
-  const { canAnywhere } = useSession()
+  const { canAnywhere, levelsLoaded } = useSession()
   // Members who only record uses come here first: recording a use is their main task.
-  const recordsOnly = !canAnywhere('check')
+  const recordsOnly = levelsLoaded && !canAnywhere('check')
   return (
     <Page title={copy.title} onRefresh={resource.reload} titleAction={(resource.data?.categories.length ?? 0) > 0 ? <ScanAction /> : undefined}>
       <MaterialViews active="stock" data={resource.data} />
@@ -78,6 +78,7 @@ export default function StockPage() {
 function VehicleCard({ vehicle }: { vehicle: VehicleStock }) {
   const { location, categories, missing, unusable, hasGoals } = vehicle
   const tone = unusable > 0 || missing > 0 ? 'danger' : hasGoals ? 'ok' : 'muted'
+  const pillTone = missing > 0 ? 'danger' : hasGoals ? 'ok' : 'muted'
   const status = missing > 0 ? plural(missing, copy.missingOne, copy.missingMany) : hasGoals ? copy.complete : copy.noGoal
   return (
     <section className="ui-card vehicle-card" aria-label={location.name} data-tone={tone}>
@@ -91,7 +92,7 @@ function VehicleCard({ vehicle }: { vehicle: VehicleStock }) {
         <Link to={paths.vehicleStock(location.id)} className="vehicle-card-link">
           <h2>{location.name}</h2>
         </Link>
-        <span className="ui-pill" data-tone={tone}>
+        <span className="ui-pill" data-tone={pillTone}>
           {status}
         </span>
       </div>

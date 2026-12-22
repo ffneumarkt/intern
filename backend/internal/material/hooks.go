@@ -248,20 +248,26 @@ func moveItemAfterUse(e *core.RecordEvent) error {
 }
 
 // applyMove takes the item to the move's destination and notes where it was; a client value for the
-// origin is ignored, so the history always says where the item really came from.
+// origin is ignored, so the history always says where the item really came from. The item is read,
+// checked and moved in one transaction, so two moves at once cannot both start from the same place.
 func applyMove(e *core.RecordEvent) error {
-	item, err := e.App.FindRecordById("items", e.Record.GetString("item"))
-	if err != nil {
-		return err
-	}
-	to := e.Record.GetString("to_location")
-	if to == item.GetString("location") {
-		return validation.Errors{"to_location": validation.NewError("validation_same_location", "the item is already there")}
-	}
-	e.Record.Set("from_location", item.GetString("location"))
-	return inTransaction(e, func(tx core.App) error {
+	orig := e.App
+	defer func() { e.App = orig }()
+	return orig.RunInTransaction(func(tx core.App) error {
+		e.App = tx
 		item, err := tx.FindRecordById("items", e.Record.GetString("item"))
 		if err != nil {
+			return err
+		}
+		if item.GetString("status") == "retired" {
+			return validation.Errors{"item": validation.NewError("validation_item_retired", "a retired item cannot be moved")}
+		}
+		to := e.Record.GetString("to_location")
+		if to == item.GetString("location") {
+			return validation.Errors{"to_location": validation.NewError("validation_same_location", "the item is already there")}
+		}
+		e.Record.Set("from_location", item.GetString("location"))
+		if err := e.Next(); err != nil {
 			return err
 		}
 		item.Set("location", to)

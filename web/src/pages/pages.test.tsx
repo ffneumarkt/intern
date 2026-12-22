@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { today } from '../today'
 import { paths } from '../routes'
-import { levelsFailing, signInAs, type Level } from '../test/fakeAuth'
+import { levelsFailing, levelsHeld, signInAs, type Level } from '../test/fakeAuth'
 import { calls, data, failing } from '../test/fakeMaterial'
 import { alertButton, choose, findIon, ionButton, ionChip, ionItem, ionSegmentButton, ionSelect, ionTab, ionToggle, selectedText, typeInto } from '../test/ionic'
 import { notificationState } from '../test/fakeNotifications'
@@ -2204,6 +2204,15 @@ describe('mask mount variants and location stock evaluation', () => {
     expect(within(await screen.findByRole('region', { name: 'RLF' })).getByText('1 / 8')).toBeInTheDocument()
   })
 
+  it('notes an overdue mask under its row in the category stock', async () => {
+    data.items[0] = { ...data.items[0], variant: '5-Punkt', locationId: 'rlf' } // m01 is overdue
+    data.stockGoals = [{ id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 2 }]
+    renderAt(paths.category('masken'), 'use')
+    await screen.findByText('Maske 01')
+    fireEvent.click(await findIon(() => ionSegmentButton('Bestand')))
+    expect(within(await screen.findByRole('region', { name: 'RLF' })).getByText(/1 überfällig/)).toBeInTheDocument()
+  })
+
   it('shows stock evaluation to non-manage users without edit controls', async () => {
     renderAt(paths.category('masken'), 'use')
     await screen.findByText('Maske 01')
@@ -2379,6 +2388,25 @@ describe('Bestand', () => {
     expect(await screen.findByRole('heading', { name: 'Verwendung erfassen' })).toBeInTheDocument()
   })
 
+  it('shows no record-use card before the levels are known', async () => {
+    signInAs('check')
+    let release = () => {}
+    levelsHeld.until = new Promise((r) => (release = r))
+    render(<App initialPath={paths.materialStock} />)
+    await card('RLF')
+    expect(ionButton('Verwendung erfassen')).toBeNull()
+    release()
+  })
+
+  it('shows a vehicle with an extra unusable mask as complete, in a warning card', async () => {
+    goals()
+    data.items[0] = { ...data.items[0], locationId: 'last' }
+    renderAt(paths.materialStock, 'check')
+    const last = await card('LAST')
+    expect(last).toHaveAttribute('data-tone', 'danger')
+    expect(within(last).getByText('Vollständig')).toHaveAttribute('data-tone', 'ok')
+  })
+
   it('has no record-use card for a Gerätewart', async () => {
     renderAt(paths.materialStock, 'check')
     await card('RLF')
@@ -2437,6 +2465,23 @@ describe('vehicle stock', () => {
     fireEvent.click(alertButton('Verschieben')!)
     await waitFor(() => expect(calls.moves).toEqual([{ itemId: 'm07', toLocationId: 'rlf' }]))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Fehlt: Atemschutzmasken' })).not.toBeInTheDocument())
+  })
+
+  it('offers every valid mask elsewhere, not only as many as are missing', async () => {
+    setUp()
+    data.items.push({ ...data.items[2], id: 'm08', name: 'Maske 08', locationId: 'werkstatt', dueState: 'ok' })
+    renderAt(paths.vehicleStock('rlf'), 'use')
+    expect(rowNames(await section('Verfügbar: Atemschutzmasken'))).toEqual(['Maske 07', 'Maske 08'])
+  })
+
+  it('offers no workshop move on the workshop itself', async () => {
+    setUp()
+    data.stockGoals.push({ id: 'g4', categoryId: 'masken', locationId: 'werkstatt', variant: '5-Punkt', target: 1 })
+    data.items[0] = { ...data.items[0], locationId: 'werkstatt' }
+    renderAt(paths.vehicleStock('werkstatt'), 'use')
+    const here = await section('Im Fahrzeug: Atemschutzmasken')
+    expect(rowNames(here)).toContain('Maske 01')
+    expect(within(here).queryByRole('button', { name: 'In Werkstatt' })).not.toBeInTheDocument()
   })
 
   it('shows an error when a move fails', async () => {
@@ -2500,6 +2545,23 @@ describe('moving an item from its page', () => {
     fireEvent.click(await findIon(() => ionButton('Verschieben')))
     expect(await screen.findByText('Bitte ausfüllen.')).toBeInTheDocument()
     expect(calls.moves).toEqual([])
+  })
+
+  it('is not offered when there is no other location', async () => {
+    data.locations = data.locations.filter((l) => l.id === 'werkstatt')
+    renderAt(paths.item('m01'), 'use')
+    await screen.findByRole('heading', { name: 'Maske 01' })
+    expect(ionButton('Umlagern')).toBeNull()
+  })
+
+  it('announces a failed move', async () => {
+    failing.move = true
+    renderAt(paths.item('m01'), 'use')
+    fireEvent.click(await findIon(() => ionButton('Umlagern')))
+    choose(await findIon(() => ionSelect('Nach')), 'rlf')
+    fireEvent.click(ionButton('Verschieben')!)
+    fireEvent.click(await findIon(() => alertButton('Verschieben')))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Speichern fehlgeschlagen.')
   })
 
   it('is not offered for a retired item', async () => {

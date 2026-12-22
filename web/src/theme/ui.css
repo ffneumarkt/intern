@@ -1561,7 +1561,7 @@ p.settings-summary {
   margin: 0 0 10px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: rgb(from var(--app-danger) r g b / 0.12);
+  background: var(--app-danger-tint-bg);
   color: var(--app-danger);
   font-weight: 600;
 }
@@ -1576,7 +1576,7 @@ p.settings-summary {
   margin: 12px 0 4px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--app-medium);
+  color: var(--ui-muted);
 }
 
 .stock-chart-note {

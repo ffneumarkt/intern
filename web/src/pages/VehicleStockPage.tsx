@@ -59,7 +59,7 @@ export default function VehicleStockPage() {
                   .sort((a, b) => Number(isUnusable(b)) - Number(isUnusable(a)) || a.name.localeCompare(b.name, content.site.app.sortLocale))
                 const gaps = stock.rows.filter((r) => r.missing > 0)
                 const evaluation = evaluateStock(ofCategory, locations, category.variants ?? [], stockGoals.filter((g) => g.categoryId === category.id))
-                const offers = gaps.flatMap((r) => available(r.variant, vehicle.id, evaluation, ofCategory).slice(0, r.missing))
+                const offers = gaps.flatMap((r) => available(r.variant, vehicle.id, evaluation, ofCategory))
                 return (
                   <div key={category.id} className="vehicle-stock">
                     <h2 className="vehicle-stock-category">{category.name}</h2>
@@ -71,7 +71,7 @@ export default function VehicleStockPage() {
                           <ItemLine
                             key={i.id}
                             item={i}
-                            action={mayMove && workshop && isUnusable(i) ? { label: copy.toWorkshop, run: () => move(i, vehicle, workshop) } : undefined}
+                            action={mayMove && workshop && workshop.id !== vehicle.id && isUnusable(i) ? { label: copy.toWorkshop, run: () => move(i, vehicle, workshop) } : undefined}
                           />
                         ))}
                       </List>

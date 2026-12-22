@@ -103,14 +103,14 @@ export default function ItemPage() {
                   {item.note && <p>{format(copy.facts.note, { value: item.note })}</p>}
                 </div>
               </section>
-              {failed && <ErrorText>{common.errors.saveFailed}</ErrorText>}
+              {failed && <ErrorText role="alert">{common.errors.saveFailed}</ErrorText>}
               <div className="ui-actionrow">
                 {can(item.categoryId, 'manage') && (
                   <AppButton color="medium" fill="outline" routerLink={paths.itemEdit(item.id)}>
                     {common.actions.edit}
                   </AppButton>
                 )}
-                {active && can(item.categoryId, 'use') && !moving && (
+                {active && can(item.categoryId, 'use') && !moving && locations.some((l) => l.id !== item.locationId) && (
                   <AppButton color="medium" fill="outline" onClick={() => setMoving(true)}>
                     {copy.move}
                   </AppButton>

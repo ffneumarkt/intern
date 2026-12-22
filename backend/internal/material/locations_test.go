@@ -209,3 +209,25 @@ func TestItemWithAMoveCannotBeDeleted(t *testing.T) {
 		t.Error("an item with a move was deleted; a move is history")
 	}
 }
+
+func TestMoveOfARetiredItemIsRefused(t *testing.T) {
+	app := testenv.New(t)
+	w := testenv.Seed(t, app)
+	rlf := newLocation(t, app, "RLF")
+	w.ItemA.Set("status", "retired")
+	if err := app.Save(w.ItemA); err != nil {
+		t.Fatal(err)
+	}
+	moves, err := app.FindCollectionByNameOrId("moves")
+	if err != nil {
+		t.Fatal(err)
+	}
+	move := core.NewRecord(moves)
+	move.Load(map[string]any{"item": w.ItemA.Id, "to_location": rlf.Id, "moved_by": w.Use.Id})
+	if err := app.Save(move); err == nil {
+		t.Error("a move of a retired item was saved")
+	}
+	if got := locationOf(t, app, "items", w.ItemA.Id); got == rlf.Id {
+		t.Error("the retired item was moved")
+	}
+}

@@ -29,6 +29,7 @@ function StockRow({ row }: { row: VariantStock }) {
   const details = [
     row.missing > 0 ? format(copy.missingCount, { missing: row.missing }) : null,
     row.excess > 0 ? format(copy.excessCount, { excess: row.excess }) : null,
+    row.overdue > 0 ? format(copy.overdueNote, { count: row.overdue }) : null,
     row.defective > 0 ? format(copy.defectiveNote, { count: row.defective }) : null,
   ].filter(Boolean)
   const tone = row.status === 'short' ? 'danger' : row.excess > 0 ? 'excess' : row.status === 'ok' ? 'ok' : 'muted'
