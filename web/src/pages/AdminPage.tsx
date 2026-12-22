@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileText, FolderOpen, MapPin, Users, Wrench } from 'lucide-react'
+import { ClipboardCheck, FileText, FolderOpen, MapPin, Target, Users, Wrench } from 'lucide-react'
 import { List, Row, RowLabel } from '@/components/ui/list'
 import Page from '../components/Page'
 import { Hint, NoAccess } from '../components/ui'
@@ -59,6 +59,13 @@ export default function AdminPage() {
                 <RowLabel>
                   {setup.locationsTitle}
                   <p>{copy.locationsSubtitle}</p>
+                </RowLabel>
+              </Row>
+              <Row to={paths.adminGoals()} detail>
+                <Target aria-hidden="true" />
+                <RowLabel>
+                  {setup.goalsTitle}
+                  <p>{copy.goalsSubtitle}</p>
                 </RowLabel>
               </Row>
             </>

@@ -12,6 +12,7 @@
     "itemsSubtitle": "Anlegen, bearbeiten, löschen",
     "checkTypesSubtitle": "Intervalle, Messwerte, Standardprüfung",
     "locationsSubtitle": "Werkstatt und Fahrzeuge",
+    "goalsSubtitle": "Wie viele Geräte wohin gehören",
     "transportSubtitle": "Station, Flasche, Abfüllstation, Checkliste",
     "correctionsHint": "Korrekturen: im Verlauf eines Geräts auf einen Eintrag tippen."
   },

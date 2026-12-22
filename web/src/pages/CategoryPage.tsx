@@ -13,7 +13,6 @@ import { content } from '../content'
 import { inLocation, locationName } from '../material/locations'
 import { hasStock } from '../material/stock'
 import { paths } from '../routes'
-import { useSession } from '../session'
 import { useResource } from '../useResource'
 
 const load = async () => {
@@ -30,7 +29,6 @@ export default function CategoryPage() {
   const { categoryId = '' } = useParams()
   const { search } = useLocation()
   const navigate = useNavigate()
-  const { can } = useSession()
   const view: 'items' | 'stock' = new URLSearchParams(search).get('ansicht') === 'bestand' ? 'stock' : 'items'
   const setView = (next: 'items' | 'stock') =>
     navigate(next === 'stock' ? paths.categoryStock(categoryId) : paths.category(categoryId), { replace: true })
@@ -66,14 +64,11 @@ export default function CategoryPage() {
               )}
               {activeView === 'stock' ? (
                 <StockEvaluation
-                  categoryId={categoryId}
                   categoryName={category?.name ?? copy.fallbackTitle}
                   items={categoryItems}
                   locations={locations}
                   variants={variants}
                   goals={categoryGoals}
-                  canManage={can(categoryId, 'manage')}
-                  onGoalsChanged={resource.reload}
                 />
               ) : (
                 <>

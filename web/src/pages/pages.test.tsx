@@ -2095,6 +2095,7 @@ describe('the setup of the material in Verwaltung', () => {
       ['Geräte', paths.adminItems()],
       ['Prüfarten', paths.adminCheckTypes()],
       ['Standorte', paths.adminLocations],
+      ['Sollbestand', paths.adminGoals()],
     ]) expect(await findIon(() => ionItem(name))).toHaveAttribute('href', to)
     expect(ionItem('Mitglieder')).toBeNull()
   })
@@ -2103,11 +2104,11 @@ describe('the setup of the material in Verwaltung', () => {
     signInAs('check', undefined, ['transport'])
     render(<App initialPath={paths.admin} />)
     await findIon(() => ionItem('Beförderungspapier'))
-    for (const name of ['Geräte', 'Prüfarten', 'Standorte']) expect(ionItem(name)).toBeNull()
+    for (const name of ['Geräte', 'Prüfarten', 'Standorte', 'Sollbestand']) expect(ionItem(name)).toBeNull()
   })
 
   it('refuses each page below manage', async () => {
-    for (const path of [paths.admin, paths.adminItems(), paths.adminCheckTypes(), paths.adminLocations]) {
+    for (const path of [paths.admin, paths.adminItems(), paths.adminCheckTypes(), paths.adminLocations, paths.adminGoals()]) {
       renderAt(path, 'check')
       expect(await screen.findByText('Keine Berechtigung.'), path).toBeInTheDocument()
       cleanup()
@@ -2130,6 +2131,40 @@ describe('the setup of the material in Verwaltung', () => {
     choose(ionSelect('Kategorie')!, 'lungenautomaten')
     expect(await findIon(() => ionItem('LA 01'))).toBeInTheDocument()
     expect(ionItem('Maske 01')).toBeNull()
+  })
+})
+
+describe('Sollbestand in Verwaltung', () => {
+  const goal = (locationId: string, variant: string, target: number) => ({ id: `${locationId}-${variant}`, categoryId: 'masken', locationId, variant, target })
+  const region = (name: string) => screen.findByRole('region', { name })
+
+  it('shows the targets per location in their order and saves them all at once', async () => {
+    data.stockGoals = [goal('rlf', '5-Punkt', 7), goal('rlf', '2-Punkt', 7), goal('last', '5-Punkt', 3)]
+    renderAt(paths.adminGoals('masken'), 'manage')
+    const rlf = await region('RLF')
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['LAST', 'RLF', 'AS-Werkstatt'])
+    expect(within(rlf).getByLabelText('5-Punkt (Soll)')).toHaveValue(7)
+    typeInto(within(rlf).getByLabelText('5-Punkt (Soll)'), '8')
+    typeInto(within(rlf).getByLabelText('2-Punkt (Soll)'), '')
+    fireEvent.click(ionButton('Speichern')!)
+    expect(await screen.findByText('Gespeichert.')).toBeInTheDocument()
+    expect(calls.savedStockGoals).toEqual([
+      {
+        categoryId: 'masken',
+        goals: [
+          { locationId: 'last', variant: '5-Punkt', target: 3 },
+          { locationId: 'rlf', variant: '5-Punkt', target: 8 },
+        ],
+      },
+    ])
+    typeInto(within(await region('RLF')).getByLabelText('5-Punkt (Soll)'), '9')
+    expect(screen.queryByText('Gespeichert.')).toBeNull()
+  })
+
+  it('says why a category without Ausführungen has no targets', async () => {
+    renderAt(paths.adminGoals('lungenautomaten'), 'manage')
+    expect(await screen.findByText(/hat keine Ausführungen/)).toBeInTheDocument()
+    expect(ionButton('Speichern')).toBeNull()
   })
 })
 
@@ -2370,7 +2405,7 @@ describe('mask mount variants and location stock evaluation', () => {
     expect(ionSelect('Ausführung')).toBeNull()
   })
 
-  it('shows per-location stock grouped by mount type and lets manage edit goals', async () => {
+  it('shows per-location stock grouped by mount type, read-only also at manage level', async () => {
     data.items[0].variant = '5-Punkt' // m01 werkstatt
     data.items[1].variant = '2-Punkt' // m02 last
     data.items[2].variant = '5-Punkt' // m03 rlf
@@ -2395,23 +2430,8 @@ describe('mask mount variants and location stock evaluation', () => {
     expect(within(last).getByText('0 / 3')).toBeInTheDocument()
     expect(within(last).getByText('1 / 3')).toBeInTheDocument()
 
-    // Edit goals inline (saved atomically in one PUT call)
-    fireEvent.click(ionButton('Sollbestand bearbeiten')!)
-    const rlfEdit = screen.getByRole('region', { name: 'RLF' })
-    typeInto(within(rlfEdit).getByLabelText('5-Punkt (Soll)'), '8')
-    fireEvent.click(ionButton('Speichern')!)
-
-    await waitFor(() => expect(calls.savedStockGoals).toHaveLength(1))
-    expect(calls.savedStockGoals[0]).toEqual({
-      categoryId: 'masken',
-      goals: expect.arrayContaining([
-        { locationId: 'rlf', variant: '5-Punkt', target: 8 },
-        { locationId: 'rlf', variant: '2-Punkt', target: 7 },
-        { locationId: 'last', variant: '5-Punkt', target: 3 },
-        { locationId: 'last', variant: '2-Punkt', target: 3 },
-      ]),
-    })
-    expect(within(await screen.findByRole('region', { name: 'RLF' })).getByText('1 / 8')).toBeInTheDocument()
+    // The targets are set in Verwaltung.
+    expect(ionButton('Sollbestand bearbeiten')).toBeNull()
   })
 
   it('notes an overdue mask under its row in the category stock', async () => {
@@ -2423,12 +2443,11 @@ describe('mask mount variants and location stock evaluation', () => {
     expect(within(await screen.findByRole('region', { name: 'RLF' })).getByText(/1 überfällig/)).toBeInTheDocument()
   })
 
-  it('shows stock evaluation to non-manage users without edit controls', async () => {
+  it('shows stock evaluation to non-manage users', async () => {
     renderAt(paths.category('masken'), 'use')
     await screen.findByText('Maske 01')
     fireEvent.click(await findIon(() => ionSegmentButton('Bestand')))
     expect(await screen.findByRole('region', { name: 'RLF' })).toBeInTheDocument()
-    expect(ionButton('Sollbestand bearbeiten')).toBeNull()
   })
 
   it('allows clearing an orphaned variant when a category no longer uses variants', async () => {
