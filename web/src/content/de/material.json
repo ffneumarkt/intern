@@ -155,6 +155,8 @@
     "fallbackTitle": "Gerät",
     "notFoundTitle": "Gerät nicht gefunden",
     "factsAria": "Angaben",
+    "tabsAria": "Ansicht",
+    "tabs": { "uebersicht": "Übersicht", "verlauf": "Verlauf", "einstellungen": "Einstellungen" },
     "facts": {
       "variant": "Ausführung: {value}",
       "serial": "Seriennummer: {value}",
@@ -210,6 +212,9 @@
     "addAnother": "Weiteres Gerät hinzufügen",
     "dateLabel": "Datum",
     "kindLabel": "Art",
+    "scopeLabel": "Umfang",
+    "scopeWithCare": "Verwendung + {done}",
+    "scopeUseOnly": "Nur Verwendung",
     "recordedByLabel": "Erfasst von",
     "noteLabel": "Notiz",
     "assign": {
@@ -230,6 +235,14 @@
     "invalidReadings": "Bitte die Messwerte prüfen."
   },
   "measurements": {
+    "readings": {
+      "header": "Messwerte",
+      "start": "Startdruck",
+      "end": "Druck nach {seconds} s",
+      "loss": "Verlust",
+      "opening": "Öffnungsdruck",
+      "value": "{value} mbar"
+    },
     "leakHeader": "Dichtprüfung",
     "leakSpec": "−10 mbar → höchstens {limit} mbar in {seconds} s, trocken",
     "startPressureLabel": "Startdruck (mbar)",

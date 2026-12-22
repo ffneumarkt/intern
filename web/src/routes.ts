@@ -18,6 +18,7 @@ export const paths = {
   category: (id = ':categoryId') => `/material/kategorien/${id}`,
   categoryStock: (id = ':categoryId') => `/material/kategorien/${id}?ansicht=bestand`,
   item: (id = ':itemId') => `/material/geraete/${id}`,
+  itemHistory: (id: string) => `/material/geraete/${id}?ansicht=verlauf`,
   recordUse: '/material/verwendung',
   recordUseFor: (itemId: string) => `/material/verwendung?geraet=${itemId}`,
   recordCheck: (id = ':itemId') => `/material/geraete/${id}/pruefung`,

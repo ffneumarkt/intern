@@ -26,8 +26,32 @@ type Message struct {
 	URL   string `json:"url"`
 }
 
+// dryingLabel is the default wait step of masks; its end gets a title of its own.
+const dryingLabel = "Trocknet"
+
+// readyTitle names the end of the care steps when that alone triggered the message, else "".
+func readyTitle(items []MessageItem) string {
+	title := ""
+	for _, it := range items {
+		for _, d := range it.Fired {
+			if d.ReadyAfter == "" || d.State == due.StateOverdue {
+				return ""
+			}
+			if d.ReadyAfter != dryingLabel {
+				title = "Bereit zur Prüfung"
+			} else if title == "" {
+				title = "Trocknen beendet"
+			}
+		}
+	}
+	return title
+}
+
 // title names what triggered the message, or stays general when different kinds did.
 func title(items []MessageItem) string {
+	if ready := readyTitle(items); ready != "" {
+		return ready
+	}
 	var kinds []due.Kind
 	overdue := false
 	for _, it := range items {
@@ -56,21 +80,23 @@ func title(items []MessageItem) string {
 
 // BuildMessage groups items by category, with the states in a fixed order.
 func BuildMessage(items []MessageItem) Message {
-	counts := map[string]*[3]int{}
+	counts := map[string]*[4]int{}
 	var ids []string
 	for _, it := range items {
 		c := counts[it.Category]
 		if c == nil {
-			c = &[3]int{}
+			c = &[4]int{}
 			counts[it.Category] = c
 		}
 		switch it.State {
 		case due.StateOverdue:
 			c[0]++
-		case due.StateDueToday, due.StateToCheck:
+		case due.StateDueToday:
 			c[1]++
-		default:
+		case due.StateToCheck:
 			c[2]++
+		default:
+			c[3]++
 		}
 		ids = append(ids, it.ID)
 	}
@@ -81,7 +107,7 @@ func BuildMessage(items []MessageItem) Message {
 	}
 	slices.Sort(names)
 
-	labels := [3]string{"überfällig", "heute fällig", "bald fällig"}
+	labels := [4]string{"überfällig", "heute fällig", "zu prüfen", "bald fällig"}
 	lines := make([]string, 0, len(names))
 	for _, name := range names {
 		var parts []string

@@ -71,6 +71,8 @@ type Due struct {
 	CheckTypeID string
 	Date        time.Time
 	State       State
+	// ReadyAfter is the label of the last care step when this check waited for the steps after a use.
+	ReadyAfter string
 }
 
 // Input is everything known about one item.
@@ -141,7 +143,7 @@ func Compute(in Input, today time.Time) Result {
 		case state == StateToCheck && len(cycle.types) == 0:
 			state = "" // the steps are done and no check follows: back to the dues
 		case state == StateToCheck:
-			dues = append(dues, Due{Kind: KindCheck, CheckTypeID: cycle.types[0], Date: ready})
+			dues = append(dues, Due{Kind: KindCheck, CheckTypeID: cycle.types[0], Date: ready, ReadyAfter: in.CareSteps[len(in.CareSteps)-1].Label})
 		}
 	}
 	if in.Item.Status == "defective" {

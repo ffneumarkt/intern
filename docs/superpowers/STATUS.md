@@ -201,7 +201,8 @@ Last updated: 2026-11-05. Read this first, then the spec
   `waiting` → `toCheck` until a passed after-use check dated on or after the use closes the cycle; these states are
   unusable (not counted to the Soll). Actions are recorded in the `care` collection (any level, own name, history
   only). Fällig has a „Nach Verwendung“ group with the step's button, the item page the same button, Zeitplan shows
-  a wait on its end date, the category form edits the steps. `toCheck` notifies like „heute fällig“; care and
+  a wait on its end date, the category form edits the steps. `toCheck` notifies on the day it is ready as „zu prüfen“
+  („Trocknen beendet“); Verwendung erfassen records the first action with the use by default („Umfang“); care and
   waiting do not. Not done: correcting care entries, steps per variant, several items at once.
 
 ## How the process works here

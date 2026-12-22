@@ -328,7 +328,7 @@ describe('Beförderungspapier settings', () => {
 
 describe('corrections', () => {
   it('opens a history entry for a holder and corrects a use', async () => {
-    openAs(paths.item('m01'))
+    openAs(`${paths.item('m01')}?ansicht=verlauf`)
     fireEvent.click(await findIon(() => ionItem('Einsatz')))
     expect(await screen.findByLabelText('Erfasst von')).toHaveValue('Stationsrechner')
     set('Notiz', 'Brand Mehrfamilienhaus')
@@ -339,6 +339,8 @@ describe('corrections', () => {
       ]),
     )
     expect(await screen.findByRole('heading', { name: 'Maske 01' })).toBeInTheDocument()
+    // Back where the entry was opened: the history, not Übersicht.
+    expect(await findIon(() => ionItem('Einsatz'))).toBeInTheDocument()
   })
 
   it('corrects a check result', async () => {
@@ -348,6 +350,26 @@ describe('corrections', () => {
     choose(result, 'defect')
     fireEvent.click(ionButton('Speichern')!)
     await waitFor(() => expect(adminState.calls.checkPatches).toEqual([{ id: 'check1', patch: { date: '2025-11-03', result: 'defect', note: '' } }]))
+  })
+
+  it('shows the readings of a check', async () => {
+    data.history = data.history.map((h) =>
+      h.id === 'check1' ? { ...h, check: { ...h.check!, readings: { start: -10, end: -9.2, opening: 5.1 } } } : h,
+    )
+    openAs(paths.correction('m01', 'check', 'check1'))
+    const readings = await screen.findByRole('region', { name: 'Messwerte' })
+    for (const [label, value] of [
+      ['Startdruck', '-10 mbar'],
+      ['Druck nach 60 s', '-9,2 mbar'],
+      ['Verlust', '0,8 mbar'],
+      ['Öffnungsdruck', '5,1 mbar'],
+    ]) expect(within(readings).getByText(label).closest('[data-slot="row"]')).toHaveTextContent(value)
+  })
+
+  it('shows no readings for a check without them', async () => {
+    openAs(paths.correction('m01', 'check', 'check1'))
+    await findIon(() => ionSelect('Ergebnis'))
+    expect(screen.queryByText('Messwerte')).toBeNull()
   })
 
   it('deletes an entry after confirmation', async () => {
@@ -368,12 +390,12 @@ describe('corrections', () => {
 
   it('lists earlier corrections below the history', async () => {
     adminState.corrections = [{ id: 'c1', adminName: 'Hans Huber', date: '2026-11-20', action: 'edit', collection: 'uses' }]
-    openAs(paths.item('m01'))
+    openAs(`${paths.item('m01')}?ansicht=verlauf`)
     expect(await findIon(() => ionItem('Korrigiert von Hans Huber'))).toHaveTextContent('Eintrag geändert')
   })
 
   it('does not turn history rows into links for someone without the right', async () => {
-    openAs(paths.item('m01'), [])
+    openAs(`${paths.item('m01')}?ansicht=verlauf`, [])
     const row = await findIon(() => ionItem('Einsatz'))
     expect(row.getAttribute('href')).toBeNull()
     expect(ionItem('Korrigiert von')).toBeNull()

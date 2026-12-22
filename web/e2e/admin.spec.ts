@@ -65,7 +65,7 @@ test('corrects a use from the history of its item and lists the correction', asy
   const name = `E2E Korrektur ${unique()}`
   const id = await createMaskWithUse(request, name)
   try {
-    await page.goto(`/material/geraete/${id}`)
+    await page.goto(`/material/geraete/${id}?ansicht=verlauf`)
     await page.locator('[data-slot="row"]', { hasText: 'Falscher Text' }).filter({ visible: true }).click()
     // With a value in it the label of the textarea includes the value, so it is found by its start.
     await page.getByLabel(/^Notiz/).filter({ visible: true }).fill('Richtiger Text')

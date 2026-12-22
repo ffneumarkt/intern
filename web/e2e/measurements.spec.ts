@@ -57,6 +57,7 @@ test.describe('as pruefung', () => {
 
       await page.getByRole('button', { name: 'Speichern' }).click()
       await expect(heading(page, name)).toBeVisible()
+      await page.getByRole('tab', { name: 'Verlauf' }).click()
       await expect(page.getByText(/Dichtheit -10 → -9,5 mbar \(Verlust 0,5\), Öffnungsdruck 5,1 mbar/)).toBeVisible()
       await expect(page.getByText('Maskenprüfung: bestanden')).toBeVisible()
     } finally {

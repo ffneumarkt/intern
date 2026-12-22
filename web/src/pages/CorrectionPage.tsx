@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { List } from '@/components/ui/list'
+import { List, ListHeader, Note, Row, RowLabel } from '@/components/ui/list'
 import { useNavigate, useParams } from 'react-router-dom'
 import { correctCheck, correctUse, deleteCheck, deleteUse } from '../api/admin'
 import { AdminRefusedError } from '../api/errors'
@@ -11,6 +11,7 @@ import { requiredMessage, showFirstInvalid } from '../components/required'
 import { useDialogs } from '../components/useDialogs'
 import { ActionBar, BlockButton, ErrorText, Hint, NoAccess } from '../components/ui'
 import { content, format } from '../content'
+import { formatMbar, leakLoss, leakSeconds, type CheckReadings } from '../material/measurements'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { futureDateMessage, isFuture, today } from '../today'
@@ -26,7 +27,7 @@ export default function CorrectionPage() {
   const { holds } = useSession()
   const resource = useResource(() => listHistory(itemId))
   return (
-    <Page title={copy.title} back={paths.item(itemId)}>
+    <Page title={copy.title} back={paths.itemHistory(itemId)}>
       {!holds('corrections') ? (
         <NoAccess />
       ) : (
@@ -77,7 +78,7 @@ function CorrectionForm({ entry }: { entry: HistoryEntry }) {
       try {
         if (isUse) await correctUse(entry.id, { date, kind, recordedByName: recordedBy, note })
         else await correctCheck(entry.id, { date, result, note })
-        navigate(paths.item(entry.itemId))
+        navigate(paths.itemHistory(entry.itemId))
       } catch {
         setError(common.errors.saveFailed)
       }
@@ -89,7 +90,7 @@ function CorrectionForm({ entry }: { entry: HistoryEntry }) {
     try {
       if (isUse) await deleteUse(entry.id)
       else await deleteCheck(entry.id)
-      navigate(paths.item(entry.itemId))
+      navigate(paths.itemHistory(entry.itemId))
     } catch (err) {
       setError(err instanceof AdminRefusedError ? copy.decidingResultRefused : common.errors.deleteFailed)
     }
@@ -124,6 +125,7 @@ function CorrectionForm({ entry }: { entry: HistoryEntry }) {
         )}
         <TextAreaField label={copy.noteLabel} value={note} onChange={setNote} />
       </List>
+      {entry.check?.readings && <ReadingsList readings={entry.check.readings} />}
       <ErrorText>{error}</ErrorText>
       <ActionBar>
         <BlockButton disabled={busy} onClick={save}>
@@ -134,5 +136,29 @@ function CorrectionForm({ entry }: { entry: HistoryEntry }) {
         </BlockButton>
       </ActionBar>
     </>
+  )
+}
+
+// What was measured in the check, to look up; a correction does not change it.
+function ReadingsList({ readings }: { readings: CheckReadings }) {
+  const labels = content.material.measurements.readings
+  const rows: [string, number][] = [
+    [labels.start, readings.start],
+    [format(labels.end, { seconds: leakSeconds }), readings.end],
+    [labels.loss, leakLoss(readings.start, readings.end)],
+    [labels.opening, readings.opening],
+  ]
+  return (
+    <section aria-label={labels.header}>
+      <List>
+        <ListHeader>{labels.header}</ListHeader>
+        {rows.map(([label, value]) => (
+          <Row key={label}>
+            <RowLabel>{label}</RowLabel>
+            <Note slot="end">{format(labels.value, { value: formatMbar(value) })}</Note>
+          </Row>
+        ))}
+      </List>
+    </section>
   )
 }

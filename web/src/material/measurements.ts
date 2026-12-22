@@ -48,15 +48,25 @@ export function measurementsPass(start: number | null, end: number | null, openi
   return leakOk(leakLoss(start, end)) && openingOk(opening)
 }
 
-// The readings of a check for its history entry. The server stores an empty number as 0, so a check
-// with all three at 0 has no readings.
+export interface CheckReadings {
+  start: number
+  end: number
+  opening: number
+}
+
+// The readings of a recorded check. The server stores an empty number as 0, so a check with all three
+// at 0 has no readings.
+export const checkReadings = (start?: number, end?: number, opening?: number): CheckReadings | undefined =>
+  start || end || opening ? { start: start ?? 0, end: end ?? 0, opening: opening ?? 0 } : undefined
+
+// The readings of a check for its history entry.
 export function measurementDetail(start?: number, end?: number, opening?: number): string | null {
-  if (!start && !end && !opening) return null
-  const loss = leakLoss(start ?? 0, end ?? 0)
+  const readings = checkReadings(start, end, opening)
+  if (!readings) return null
   return format(content.material.history.measurementDetail, {
-    start: formatMbar(start ?? 0),
-    end: formatMbar(end ?? 0),
-    loss: formatMbar(loss),
-    opening: formatMbar(opening ?? 0),
+    start: formatMbar(readings.start),
+    end: formatMbar(readings.end),
+    loss: formatMbar(leakLoss(readings.start, readings.end)),
+    opening: formatMbar(readings.opening),
   })
 }

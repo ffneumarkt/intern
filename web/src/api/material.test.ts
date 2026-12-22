@@ -124,6 +124,9 @@ describe('listHistory', () => {
           id: 'c1',
           date: '2025-11-03 00:00:00.000Z',
           result: 'passed',
+          leak_start_mbar: -10,
+          leak_end_mbar: -9,
+          opening_pressure_mbar: 5.1,
           expand: { check_type: { name: 'Maskenprüfung' }, performed_by: { name: 'R. Loisinger' } },
         },
       ]),
@@ -139,11 +142,12 @@ describe('listHistory', () => {
       ]),
     })
     const history = await listHistory('i1')
+    expect(history.find((h) => h.id === 'c1')?.check?.readings).toEqual({ start: -10, end: -9, opening: 5.1 })
     expect(history.map((h) => [h.date, h.title, h.detail])).toEqual([
       ['2026-10-23', 'Gewaschen', 'Eva'],
       ['2026-10-22', 'Umgelagert: RLF → AS-Werkstatt', 'Hans'],
       ['2026-10-21', 'Einsatz', 'Erfasst von Stationsrechner · Brand Wohnhaus'],
-      ['2025-11-03', 'Maskenprüfung: bestanden', 'R. Loisinger'],
+      ['2025-11-03', 'Maskenprüfung: bestanden', 'R. Loisinger · Dichtheit -10 → -9 mbar (Verlust 1), Öffnungsdruck 5,1 mbar'],
       ['2024-01-01', 'Übung', 'Erfasst von Konto'],
     ])
   })
