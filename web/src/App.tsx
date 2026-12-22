@@ -13,6 +13,7 @@ import CheckTypeEditPage from './pages/CheckTypeEditPage'
 import ItemEditPage from './pages/ItemEditPage'
 import ItemPage from './pages/ItemPage'
 import LoginPage from './pages/LoginPage'
+import NotFoundPage from './pages/NotFoundPage'
 import ManagePage from './pages/ManagePage'
 import MemberEditPage from './pages/MemberEditPage'
 import MembersPage from './pages/MembersPage'
@@ -262,6 +263,7 @@ function Shell() {
           {material(paths.adminCategoryNew, <CategoryEditPage />)}
           {material(paths.adminCategory(), <CategoryEditPage />)}
           {material(paths.adminTransport, <TransportSettingsPage />)}
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </div>
       <TabBar onReselect={scrollToTop} />

@@ -493,3 +493,12 @@ describe('settings', () => {
     expect(await screen.findByRole('heading', { name: 'Anmelden' })).toBeInTheDocument()
   })
 })
+
+describe('an unknown address', () => {
+  it('says that the page does not exist and leads to the start page', async () => {
+    render(<App initialPath="/gibt-es-nicht" />)
+    expect(await screen.findByRole('heading', { name: 'Seite nicht gefunden' })).toBeInTheDocument()
+    fireEvent.click(await findIon(() => ionButton('Zur Startseite')))
+    expect(await screen.findByRole('heading', { name: 'Start' })).toBeInTheDocument()
+  })
+})

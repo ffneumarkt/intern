@@ -93,5 +93,10 @@
         "unavailable": "Kamera nicht verfügbar"
       }
     }
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "hint": "Diese Adresse gibt es nicht (mehr). Vielleicht ein alter Link oder ein Tippfehler.",
+    "toStart": "Zur Startseite"
   }
 }
