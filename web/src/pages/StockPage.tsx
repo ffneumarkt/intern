@@ -1,21 +1,17 @@
 import { List, ListHeader, Row, RowLabel } from '@/components/ui/list'
-import { TriangleAlert } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import Loaded from '../components/Loaded'
 import MaterialViews, { loadMaterial } from '../components/MaterialViews'
 import Page from '../components/Page'
 import ScanAction from '../components/ScanAction'
-import StockBars from '../components/StockBars'
+import VehicleCard, { plural } from '../components/VehicleCard'
 import { AppButton, BlockButton, Card } from '../components/ui'
-import { content, format } from '../content'
-import { stockByLocation, type VehicleStock } from '../material/stock'
+import { content } from '../content'
+import { stockByLocation } from '../material/stock'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { useResource } from '../useResource'
 
 const copy = content.material.stockView
-
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : format(many, { count }))
 
 // Bestand: per vehicle whether it is complete, what is missing and whether an unusable item is on it.
 export default function StockPage() {
@@ -48,7 +44,7 @@ export default function StockPage() {
                 </div>
               )}
               {vehicles.map((v) => (
-                <VehicleCard key={v.location.id} vehicle={v} />
+                <VehicleCard key={v.location.id} vehicle={v} to={paths.vehicleStock(v.location.id)} />
               ))}
               {unplaced > 0 && (
                 <section className="ui-card vehicle-card" aria-label={copy.noLocationTitle}>
@@ -71,38 +67,5 @@ export default function StockPage() {
         }}
       </Loaded>
     </Page>
-  )
-}
-
-function VehicleCard({ vehicle }: { vehicle: VehicleStock }) {
-  const { location, categories, missing, hasGoals } = vehicle
-  // Unusable items belong in the workshop, where they wait for a check; only on a vehicle are they a danger.
-  const unusable = location.isDefault ? 0 : vehicle.unusable
-  const tone = unusable > 0 || missing > 0 ? 'danger' : hasGoals ? 'ok' : 'muted'
-  const pillTone = missing > 0 ? 'danger' : hasGoals ? 'ok' : 'muted'
-  const status = missing > 0 ? plural(missing, copy.missingOne, copy.missingMany) : hasGoals ? copy.complete : copy.noGoal
-  return (
-    <section className="ui-card vehicle-card" aria-label={location.name} data-tone={tone}>
-      {unusable > 0 && (
-        <p className="vehicle-warning">
-          <TriangleAlert aria-hidden="true" />
-          {format(copy.unusableWarning, { count: unusable })}
-        </p>
-      )}
-      <div className="vehicle-card-head">
-        <Link to={paths.vehicleStock(location.id)} className="vehicle-card-link">
-          <h2>{location.name}</h2>
-        </Link>
-        <span className="ui-pill" data-tone={pillTone}>
-          {status}
-        </span>
-      </div>
-      {categories.map(({ category, stock }) => (
-        <div key={category.id} className="vehicle-category">
-          <h3>{category.name}</h3>
-          <StockBars stock={stock} />
-        </div>
-      ))}
-    </section>
   )
 }

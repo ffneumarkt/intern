@@ -10,6 +10,17 @@ test.describe('signed in with the use level', () => {
     }
   })
 
+  test('shows the vehicles with a target on Start and leads to one and back', async ({ page }) => {
+    await page.goto('/')
+    const rlf = page.getByRole('region', { name: 'RLF', exact: true })
+    await expect(rlf).toBeVisible()
+    await page.screenshot({ path: test.info().outputPath('start.png'), fullPage: true })
+    await rlf.getByRole('link', { name: 'RLF', exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Im Fahrzeug: Atemschutzmasken' })).toBeVisible()
+    await page.getByRole('button', { name: 'Zurück' }).click()
+    await expect(rlf).toBeVisible()
+  })
+
   test('lists what a use left to do first, then what is due by urgency', async ({ page }) => {
     await page.goto('/material/faellig')
     await expect(page.getByRole('heading', { name: 'Fällig', exact: true })).toBeVisible()

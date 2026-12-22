@@ -35,6 +35,9 @@ describe('App shell', () => {
     expect(tab('ADR')).toBeInTheDocument()
     expect(tab('Material')).not.toBeInTheDocument()
     expect(tab('Einstellungen')).not.toBeInTheDocument()
+    // No vehicles and no failed attempt to load them.
+    expect(document.querySelector('.vehicle-card')).toBeNull()
+    expect(screen.queryByText(/Keine Verbindung/)).toBeNull()
   })
 
   it('shows material tabs when logged in', async () => {

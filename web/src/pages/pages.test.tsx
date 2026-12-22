@@ -2580,6 +2580,48 @@ describe('Bestand', () => {
   })
 })
 
+describe('vehicles on Start', () => {
+  const cards = () => [...document.querySelectorAll('.vehicle-card')].map((c) => c.getAttribute('aria-label'))
+  const rlfGoal = () => {
+    data.stockGoals = [{ id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 2 }]
+  }
+
+  it('shows the vehicles with a target below the tiles', async () => {
+    rlfGoal()
+    renderAt(paths.start, 'use')
+    const rlf = await screen.findByRole('region', { name: 'RLF' })
+    expect(within(rlf).getByText('1 fehlt')).toBeInTheDocument()
+    // LAST and the workshop have no target.
+    expect(cards()).toEqual(['RLF'])
+  })
+
+  it('opens the vehicle and comes back to Start', async () => {
+    rlfGoal()
+    renderAt(paths.start, 'use')
+    fireEvent.click(within(await screen.findByRole('region', { name: 'RLF' })).getByRole('link', { name: 'RLF' }))
+    expect(await screen.findByRole('heading', { name: 'RLF' })).toBeInTheDocument()
+    const back = screen.getByRole('button', { name: 'Zurück' })
+    expect(back).toHaveTextContent('Start')
+    fireEvent.click(back)
+    expect(await screen.findByRole('heading', { name: 'Start' })).toBeInTheDocument()
+  })
+
+  it('shows none without a target', async () => {
+    data.stockGoals = []
+    renderAt(paths.start, 'use')
+    expect(await screen.findByRole('heading', { name: 'Start' })).toBeInTheDocument()
+    await waitFor(() => expect(ionTab('Material')).not.toBeNull())
+    expect(cards()).toEqual([])
+  })
+
+  it('keeps the tiles and says so when the vehicles cannot be loaded', async () => {
+    failing.reads = true
+    renderAt(paths.start, 'use')
+    expect(await screen.findByText(/Keine Verbindung/)).toBeInTheDocument()
+    expect(screen.getByText('Druckluftflaschen, funktioniert offline')).toBeInTheDocument()
+  })
+})
+
 describe('vehicle stock', () => {
   const setUp = () => {
     data.stockGoals = [
