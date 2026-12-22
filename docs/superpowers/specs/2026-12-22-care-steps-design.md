@@ -73,6 +73,8 @@ and the item's care entries; `Result` gains the open care stage.
    - wait: done if `today ≥ start + days`; then `start = start + days`. Otherwise the state is `waiting`, with the
      step and `until = start + days`.
    - all steps done: the state is `toCheck`, ready since `start`.
+   A category with steps but no after-use check type opens a cycle on every use; once all steps are done it
+   falls back to the interval dues (no `toCheck`).
 4. A closed cycle, or a category without steps, falls back to today's behaviour: the interval dues give `ok`,
    `dueSoon`, `dueToday` or `overdue`. For a category with steps, the after-use check of an open cycle is not also
    reported as a separate due date: it is the `toCheck` state.

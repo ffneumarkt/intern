@@ -137,7 +137,10 @@ func Compute(in Input, today time.Time) Result {
 	if cycle.open {
 		var ready time.Time
 		state, care, ready = walkCare(in, cycle.use, today)
-		if state == StateToCheck {
+		switch {
+		case state == StateToCheck && len(cycle.types) == 0:
+			state = "" // the steps are done and no check follows: back to the dues
+		case state == StateToCheck:
 			dues = append(dues, Due{Kind: KindCheck, CheckTypeID: cycle.types[0], Date: ready})
 		}
 	}
@@ -250,7 +253,9 @@ func openCycle(in Input) careCycle {
 			c.types = append(c.types, ct.ID)
 		}
 	}
-	c.open = len(c.types) > 0
+	hasAfterUse := slices.ContainsFunc(in.CheckTypes, func(ct CheckType) bool { return ct.AfterUse })
+	// Without an after-use check type nothing closes the cycle but the steps themselves.
+	c.open = len(c.types) > 0 || !hasAfterUse
 	return c
 }
 

@@ -108,3 +108,27 @@ func TestCareStepsYieldToDefectAndRetired(t *testing.T) {
 		t.Fatalf("retired: state %s, care %+v; want ok, no care", got.State, got.Care)
 	}
 }
+
+// Without an after-use check type the steps still run after a use; once done the item is back to its dues.
+func TestCareStepsWithoutAnAfterUseCheck(t *testing.T) {
+	steps := []CareStep{
+		{ID: "wash", Kind: "action", Label: "Zu waschen", Done: "Gewaschen"},
+		{ID: "dry", Kind: "wait", Label: "Trocknet", Days: 1},
+	}
+	yearly := CheckType{ID: "y", IntervalMonths: 12}
+	in := Input{Item: Item{Status: "active", Created: d("2026-01-01")}, CheckTypes: []CheckType{yearly},
+		Checks: []Check{{CheckTypeID: "y", Result: "passed", Date: d("2026-06-01")}},
+		Uses:   []time.Time{d("2026-12-21")}, CareSteps: steps}
+
+	if got := Compute(in, d("2026-12-21")); got.State != StateCare {
+		t.Fatalf("used: state %s, want care", got.State)
+	}
+	in.Care = []CareEntry{{StepID: "wash", Date: d("2026-12-21")}}
+	if got := Compute(in, d("2026-12-21")); got.State != StateWaiting {
+		t.Fatalf("washed: state %s, want waiting", got.State)
+	}
+	got := Compute(in, d("2026-12-22"))
+	if got.State != StateOK || got.Care != nil || len(got.Dues) != 1 {
+		t.Fatalf("dried: state %s, care %+v, dues %+v; want ok with the yearly due only", got.State, got.Care, got.Dues)
+	}
+}
