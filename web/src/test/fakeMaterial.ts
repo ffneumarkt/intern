@@ -18,6 +18,7 @@ export const failing = {
   deleteItem: false,
   locationInUse: false,
   locationName: false,
+  move: false,
 }
 export const calls = {
   createdLocations: [] as string[],
@@ -33,6 +34,7 @@ export const calls = {
   createdCheckTypes: [] as CheckTypeInput[],
   updatedCheckTypes: [] as { id: string; input: Omit<CheckTypeInput, 'categoryId'> }[],
   savedStockGoals: [] as { categoryId: string; goals: StockGoalInput[] }[],
+  moves: [] as { itemId: string; toLocationId: string }[],
 }
 
 export function resetMaterial() {
@@ -45,6 +47,8 @@ export function resetMaterial() {
   failing.deleteItem = false
   failing.locationInUse = false
   failing.locationName = false
+  failing.move = false
+  calls.moves = []
   calls.createdItems = []
   calls.updatedItems = []
   calls.deletedItems = []
@@ -131,6 +135,22 @@ export async function recordCheck(itemId: string, input: CheckInput) {
     kind: 'check',
     title: `${type?.name}: ${resultLabels[input.result]}`,
     detail: [place(where?.name), measurementDetail(input.leakStartMbar, input.leakEndMbar, input.openingPressureMbar), input.note].filter(Boolean).join(' · '),
+  })
+}
+
+export async function moveItem(itemId: string, toLocationId: string) {
+  if (failing.move) throw new TypeError('Failed to fetch')
+  calls.moves.push({ itemId, toLocationId })
+  const from = data.locations.find((l) => l.id === data.items.find((i) => i.id === itemId)?.locationId)
+  const to = data.locations.find((l) => l.id === toLocationId)
+  data.items = data.items.map((i) => (i.id === itemId ? { ...i, locationId: toLocationId } : i))
+  data.history.unshift({
+    id: `move${data.history.length + 100}`,
+    itemId,
+    date: '2026-10-29',
+    kind: 'move',
+    title: `Umgelagert: ${from?.name ?? '–'} → ${to?.name}`,
+    detail: '',
   })
 }
 

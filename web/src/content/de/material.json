@@ -37,6 +37,7 @@
   "history": {
     "recordedBy": "Erfasst von {name}",
     "location": "Standort: {name}",
+    "moved": "Umgelagert: {from} → {to}",
     "measurementDetail": "Dichtheit {start} → {end} mbar (Verlust {loss}), Öffnungsdruck {opening} mbar"
   },
   "dueList": {

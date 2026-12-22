@@ -102,15 +102,19 @@ export default function ItemPage() {
               </List>
               <List>
                 <ListHeader>{copy.historyHeader}</ListHeader>
-                {history.map((h, index) => (
-                  <Row key={index} to={holds('corrections') ? paths.correction(item.id, h.kind, h.id) : undefined} detail={holds('corrections')}>
-                    <RowLabel>
-                      <h3>{h.title}</h3>
-                      <p>{h.detail}</p>
-                    </RowLabel>
-                    <Note slot="end">{h.date}</Note>
-                  </Row>
-                ))}
+                {history.map((h, index) => {
+                  // Moves are not corrected; uses and checks are.
+                  const correctable = holds('corrections') && h.kind !== 'move'
+                  return (
+                    <Row key={index} to={correctable ? paths.correction(item.id, h.kind, h.id) : undefined} detail={correctable}>
+                      <RowLabel>
+                        <h3>{h.title}</h3>
+                        <p>{h.detail}</p>
+                      </RowLabel>
+                      <Note slot="end">{h.date}</Note>
+                    </Row>
+                  )
+                })}
               </List>
               {corrections.length > 0 && (
                 <List>

@@ -73,7 +73,7 @@ export interface HistoryEntry {
   id: string
   itemId: string
   date: string
-  kind: 'use' | 'check'
+  kind: 'use' | 'check' | 'move'
   title: string
   detail: string
   // What a correction can change.
@@ -198,9 +198,10 @@ export async function listItems(): Promise<Item[]> {
 
 export async function listHistory(itemId: string): Promise<HistoryEntry[]> {
   const filter = pb.filter('item = {:itemId}', { itemId })
-  const [uses, checks] = await Promise.all([
+  const [uses, checks, moves] = await Promise.all([
     pb.collection('uses').getFullList({ filter, expand: 'created_by,location' }),
     pb.collection('checks').getFullList({ filter, expand: 'check_type,performed_by,location' }),
+    pb.collection('moves').getFullList({ filter, expand: 'moved_by,from_location,to_location' }),
   ])
   const entries: (HistoryEntry & { created: string })[] = [
     ...uses.map((u) => ({
@@ -231,6 +232,18 @@ export async function listHistory(itemId: string): Promise<HistoryEntry[]> {
         measurementDetail(c.leak_start_mbar, c.leak_end_mbar, c.opening_pressure_mbar) ?? undefined,
         c.note,
       ),
+    })),
+    ...moves.map((mv) => ({
+      id: mv.id,
+      itemId,
+      created: mv.created,
+      date: calendarDate(mv.created),
+      kind: 'move' as const,
+      title: format(content.material.history.moved, {
+        from: mv.expand?.from_location?.name ?? content.site.common.status.emptyDash,
+        to: mv.expand?.to_location?.name ?? '',
+      }),
+      detail: mv.expand?.moved_by?.name ?? '',
     })),
   ]
   return entries.sort((a, b) => b.date.localeCompare(a.date) || (b.created ?? '').localeCompare(a.created ?? ''))
@@ -280,6 +293,11 @@ export async function recordCheck(itemId: string, input: CheckInput): Promise<vo
     ...(input.openingPressureMbar !== undefined && { opening_pressure_mbar: input.openingPressureMbar }),
     ...(input.locationId && { location: input.locationId }),
   })
+}
+
+// Moves an item to another location; the server notes where it was and refuses a retired item.
+export async function moveItem(itemId: string, toLocationId: string): Promise<void> {
+  await pb.collection('moves').create({ item: itemId, to_location: toLocationId, moved_by: pb.authStore.record?.id })
 }
 
 export async function retireItem(itemId: string): Promise<void> {

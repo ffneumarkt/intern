@@ -2252,3 +2252,14 @@ describe('mask mount variants and location stock evaluation', () => {
     expect(calls.updatedItems[0].input.variant).toBe('')
   })
 })
+
+describe('moves in the history', () => {
+  it('shows a move without a correction link', async () => {
+    data.history.unshift({ id: 'move1', itemId: 'm01', date: '2026-10-22', kind: 'move', title: 'Umgelagert: RLF → AS-Werkstatt', detail: 'Hans' })
+    signInAs('manage', undefined, ['corrections'])
+    render(<App initialPath={paths.item('m01')} />)
+    const title = await screen.findByText('Umgelagert: RLF → AS-Werkstatt')
+    expect(title.closest('a')).toBeNull()
+    expect(screen.getByText('Einsatz').closest('a')).not.toBeNull()
+  })
+})
