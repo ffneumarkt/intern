@@ -58,8 +58,8 @@ test.describe('as pruefung', () => {
       await expect(select(page, 'Ergebnis').locator('option:checked')).toHaveText('Bestanden')
 
       await page.getByRole('button', { name: 'Speichern' }).click()
-      await expect(heading(page, name)).toBeVisible()
-      await page.getByRole('tab', { name: 'Verlauf' }).click()
+      await expect(heading(page, 'Fällig')).toBeVisible()
+      await page.goto(`/material/geraete/${id}?ansicht=verlauf`)
       await expect(page.getByText(/Dichtheit -10 → -9,5 mbar \(Verlust 0,5\), Öffnungsdruck 5,1 mbar/)).toBeVisible()
       await expect(page.getByText('Maskenprüfung: bestanden')).toBeVisible()
     } finally {

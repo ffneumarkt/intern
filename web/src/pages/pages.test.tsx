@@ -835,7 +835,10 @@ describe('recording a check with measurements', () => {
     await open()
     enter('-10', '-9', '5,1')
     fireEvent.click(ionButton('Speichern')!)
-    fireEvent.click(await findIon(() => ionSegmentButton('Verlauf')))
+    // Straight to the material list, ready for the next item.
+    expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
+    cleanup()
+    renderAt(`${paths.item('m01')}?ansicht=verlauf`, 'check')
     expect(await screen.findByText(/Dichtheit -10 → -9 mbar \(Verlust 1\), Öffnungsdruck 5,1 mbar/)).toBeInTheDocument()
   })
 
@@ -929,14 +932,17 @@ describe('recording a check', () => {
     expect(ionSelect('Prüfart')!).toHaveValue('maskenpruefung')
   })
 
-  it('saves and shows the entry on the item page', async () => {
+  it('saves, goes to the material list and keeps the entry in the history of the item', async () => {
     renderAt(paths.recordCheck('m01'), 'check')
     choose(await findIon(() => ionSelect('Prüfart')), 'fuenfjahr')
     typeInto(screen.getByLabelText('Datum'), '2026-10-20')
     choose(ionSelect('Ergebnis')!, 'defect')
     typeInto(screen.getByLabelText('Notiz'), 'Riss')
     fireEvent.click(ionButton('Speichern')!)
-    fireEvent.click(await findIon(() => ionSegmentButton('Verlauf')))
+    // Straight to the material list, ready for the next item.
+    expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
+    cleanup()
+    renderAt(`${paths.item('m01')}?ansicht=verlauf`, 'check')
     expect(await screen.findByText('5-Jahres-Prüfung: Mangel')).toBeInTheDocument()
     expect(calls.checks).toEqual([
       { itemId: 'm01', input: { checkTypeId: 'fuenfjahr', date: '2026-10-20', result: 'defect', note: 'Riss' } },
@@ -1225,6 +1231,9 @@ describe('locations in the forms', () => {
       fireEvent.click(ionButton('Speichern')!)
       await waitFor(() => expect(calls.checks).toHaveLength(1))
       expect(calls.checks[0].input.locationId).toBe('rlf')
+      await screen.findByRole('heading', { name: 'Fällig' })
+      cleanup()
+      renderAt(paths.item('m01'), 'check')
       // On the item page, as a fact and in the new history entry.
       expect(await screen.findByText('Standort: RLF')).toBeInTheDocument()
       fireEvent.click(ionSegmentButton('Verlauf')!)

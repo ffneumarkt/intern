@@ -26,7 +26,7 @@ export default function RecordCheckPage() {
   const { itemId = '' } = useParams()
   const navigate = useNavigate()
   const goBack = useGoBack(paths.materialDue)
-  // Opened from a row of the due list: back and saving return there (with its filter), not to the item page.
+  // Opened from a row of the due list: back and saving return there, with its filter.
   const fromList = new URLSearchParams(useLocation().search).get('von') === 'liste'
   const resource = useResource(() => load(itemId))
   const [selectedType, setSelectedType] = useState('')
@@ -104,7 +104,8 @@ export default function RecordCheckPage() {
               setLocationId(null)
               setReadingsKey((k) => k + 1)
               setTriedSave(false)
-              if (!fromList) navigate(paths.item(itemId))
+              // On to the next item: back to the list it was opened from, else to the start of Material.
+              if (!fromList) navigate(paths.dueList)
               else goBack()
             } catch {
               setError(common.errors.saveFailed)

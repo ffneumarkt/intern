@@ -144,8 +144,8 @@ test.describe('as pruefung', () => {
       await field(page, 'Notiz').fill('Bänderung porös')
       await page.getByRole('button', { name: 'Speichern' }).click()
 
-      await expect(heading(page, name)).toBeVisible()
-      await page.getByRole('tab', { name: 'Verlauf' }).click()
+      await expect(heading(page, 'Fällig')).toBeVisible()
+      await page.goto(`/material/geraete/${id}?ansicht=verlauf`)
       const entry = historyEntry(page, '5-Jahres-Prüfung: Mangel')
       await expect(entry).toContainText('Prüfer · Bänderung porös')
       await expect(entry).toContainText(viennaToday())
