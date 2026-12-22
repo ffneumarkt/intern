@@ -6,12 +6,14 @@ import (
 	"path/filepath"
 
 	"github.com/SherClockHolmes/webpush-go"
+	"github.com/charmbracelet/log"
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
 	"github.com/spf13/cobra"
 
 	"github.com/ffneumarkt/intern/backend/internal/admin"
+	"github.com/ffneumarkt/intern/backend/internal/apidocs"
 	"github.com/ffneumarkt/intern/backend/internal/defaults"
 	"github.com/ffneumarkt/intern/backend/internal/due"
 	"github.com/ffneumarkt/intern/backend/internal/logging"
@@ -24,6 +26,18 @@ import (
 	_ "github.com/ffneumarkt/intern/backend/migrations"
 	"github.com/ffneumarkt/intern/backend/ui"
 )
+
+// registerAPI adds the app's own API routes; apidocs/openapi.json describes every one of them (routes_test.go).
+func registerAPI(se *core.ServeEvent, logger *log.Logger, passkeys passkey.Config, keys push.Keys, sender notify.Sender) error {
+	server.RegisterVersion(se)
+	admin.RegisterRoutes(se, logger)
+	material.RegisterRoutes(se, due.Today)
+	if err := passkey.Register(se, passkeys, logger); err != nil {
+		return err
+	}
+	push.RegisterRoutes(se, keys, sender, logger)
+	return nil
+}
 
 func main() {
 	logger := logging.New(os.Getenv("LOG_LEVEL"))
@@ -57,20 +71,18 @@ func main() {
 			}
 		}
 		server.ShieldAdminAPI(se)
-		server.RegisterVersion(se)
-		admin.RegisterRoutes(se, logger)
-		material.RegisterRoutes(se, due.Today)
-		if err := passkey.Register(se, passkey.ConfigFromEnv(), logger); err != nil {
-			return err
-		}
+		var sender notify.Sender
 		if pushEnabled {
-			sender := &push.Sender{App: app, Keys: keys, Logger: logger}
-			push.RegisterRoutes(se, keys, sender, logger)
-			notify.Schedule(&notify.Job{App: app, Sender: sender, Logger: logger})
+			s := &push.Sender{App: app, Keys: keys, Logger: logger}
+			sender = s
+			notify.Schedule(&notify.Job{App: app, Sender: s, Logger: logger})
 		} else {
-			push.RegisterRoutes(se, keys, nil, logger)
 			logger.Warn("push is not set up, VAPID keys are missing")
 		}
+		if err := registerAPI(se, logger, passkey.ConfigFromEnv(), keys, sender); err != nil {
+			return err
+		}
+		apidocs.Register(se, ui.Docs())
 		server.RegisterFrontend(se, ui.Dist())
 		return se.Next()
 	})

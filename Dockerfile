@@ -13,6 +13,7 @@ COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ ./
 COPY --from=web /src/backend/ui/dist ./ui/dist
+COPY --from=web /src/backend/ui/docs ./ui/docs
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /intern ./cmd/intern
 
 FROM gcr.io/distroless/static

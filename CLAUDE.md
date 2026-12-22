@@ -48,6 +48,11 @@ Internal tools for FF Neumarkt at `intern.ffneumarkt.at`. Start with `docs/super
 - A reusable workflow's `concurrency` group is named literally: `github.workflow` there is the caller's
   name, and a shared group would make the two cancel each other.
 
+- The custom HTTP API (everything outside PocketBase's own collection routes) is described in
+  `backend/internal/apidocs/openapi.json`, served locally at `/api/openapi.json` with Swagger UI at `/api/docs`
+  (both blocked behind a proxy, like `/_/`). Read it before the Go handlers; a new or removed route must be
+  added to it, or `cmd/intern/routes_test.go` fails.
+
 ## Commands
 
 ```sh

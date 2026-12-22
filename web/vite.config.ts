@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -13,6 +13,20 @@ const keepDist: Plugin = {
   name: 'keep-dist',
   closeBundle() {
     writeFileSync(resolve(outDir, '.gitkeep'), '')
+  },
+}
+
+// The Swagger UI of the API docs (/api/docs, local only) goes next to dist, not into it, so the PWA does not
+// precache 2 MB that no phone needs. The Go binary embeds backend/ui/docs.
+const docsDir = resolve(import.meta.dirname, '../backend/ui/docs')
+const swaggerUI: Plugin = {
+  name: 'swagger-ui',
+  closeBundle() {
+    mkdirSync(docsDir, { recursive: true })
+    for (const file of ['swagger-ui-bundle.js', 'swagger-ui.css']) {
+      copyFileSync(resolve(import.meta.dirname, 'node_modules/swagger-ui-dist', file), resolve(docsDir, file))
+    }
+    writeFileSync(resolve(docsDir, '.gitkeep'), '')
   },
 }
 
@@ -56,6 +70,7 @@ export default defineConfig({
       },
     }),
     keepDist,
+    swaggerUI,
   ],
   resolve: { alias: { '@': resolve(import.meta.dirname, 'src') } },
   build: {
