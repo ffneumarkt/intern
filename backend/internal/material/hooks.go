@@ -21,7 +21,8 @@ func Register(app core.App) {
 	app.OnRecordCreateExecute("checks").BindFunc(applyCheckResult)
 	app.OnRecordCreateExecute("uses").BindFunc(moveItemAfterUse)
 	app.OnRecordCreateExecute("moves").BindFunc(applyMove)
-	app.OnRecordCreate("locations").BindFunc(appendLocation)
+	app.OnRecordCreate("locations", "use_kinds").BindFunc(appendToOrder)
+	app.OnRecordDelete("use_kinds").BindFunc(guardLastUseKind)
 	app.OnRecordDelete("locations").BindFunc(guardLocationDelete)
 	app.OnRecordValidate("check_types").BindFunc(validateCheckType)
 	app.OnRecordValidate("categories").BindFunc(validateCategoryVariants)
@@ -383,6 +384,19 @@ func guardLocationDelete(e *core.RecordEvent) error {
 		if n > 0 {
 			return validation.Errors{"location": validation.NewError("validation_location_in_use", "the location is still in use")}
 		}
+	}
+	return e.Next()
+}
+
+// guardLastUseKind keeps one kind, since a use cannot be recorded without. One in use stays because the
+// uses refer to it.
+func guardLastUseKind(e *core.RecordEvent) error {
+	n, err := e.App.CountRecords("use_kinds")
+	if err != nil {
+		return err
+	}
+	if n <= 1 {
+		return validation.Errors{"use_kind": validation.NewError("validation_last_use_kind", "the last kind of use cannot be deleted")}
 	}
 	return e.Next()
 }

@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileText, FolderOpen, History, MapPin, Target, Users, Wrench, type LucideIcon } from 'lucide-react'
+import { ClipboardCheck, FileText, Flame, FolderOpen, History, MapPin, Target, Users, Wrench, type LucideIcon } from 'lucide-react'
 import { List, ListHeader, Row, RowLabel } from '@/components/ui/list'
 import Page from '../components/Page'
 import { Hint, NoAccess } from '../components/ui'
@@ -36,6 +36,7 @@ export default function AdminPage() {
         { shown: holds('categories'), to: paths.adminCategories, icon: FolderOpen, title: areaNames.categories, subtitle: copy.categoriesSubtitle },
         { shown: manages, to: paths.adminItems(), icon: Wrench, title: setup.itemsTitle, subtitle: copy.itemsSubtitle },
         { shown: manages, to: paths.adminCheckTypes(), icon: ClipboardCheck, title: setup.checkTypesTitle, subtitle: copy.checkTypesSubtitle },
+        { shown: manages, to: paths.adminUseKinds, icon: Flame, title: setup.useKindsTitle, subtitle: copy.useKindsSubtitle },
         { shown: manages, to: paths.adminLocations, icon: MapPin, title: setup.locationsTitle, subtitle: copy.locationsSubtitle },
         { shown: manages, to: paths.adminGoals(), icon: Target, title: setup.goalsTitle, subtitle: copy.goalsSubtitle },
       ],

@@ -78,7 +78,7 @@ func (s *seeder) run() {
 	if s.err != nil {
 		return
 	}
-	if s.err = material.OrderLocations(s.app, []string{last.Id, rlf.Id, workshop.Id}); s.err != nil {
+	if s.err = material.SaveOrder(s.app, "locations", []string{last.Id, rlf.Id, workshop.Id}); s.err != nil {
 		return
 	}
 

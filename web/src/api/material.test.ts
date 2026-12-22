@@ -142,9 +142,9 @@ describe('listHistory', () => {
           kind: 'operation',
           recorded_by_name: 'Stationsrechner',
           note: 'Brand Wohnhaus',
-          expand: { created_by: { name: 'Konto' } },
+          expand: { created_by: { name: 'Konto' }, kind: { name: 'Einsatz' } },
         },
-        { id: 'u2', date: '2024-01-01 00:00:00.000Z', kind: 'exercise', recorded_by_name: '', expand: { created_by: { name: 'Konto' } } },
+        { id: 'u2', date: '2024-01-01 00:00:00.000Z', kind: 'exercise', recorded_by_name: '', expand: { created_by: { name: 'Konto' }, kind: { name: 'Übung' } } },
       ]),
       '/api/collections/checks/records': list([
         {

@@ -42,6 +42,7 @@ export const paths = {
   adminCheckTypes: (categoryId?: string) => `/verwaltung/pruefarten${inCategory(categoryId)}`,
   checkTypeNew: (categoryId?: string) => `/verwaltung/pruefarten/neu${inCategory(categoryId)}`,
   checkTypeEdit: (id = ':checkTypeId') => `/verwaltung/pruefart/${id}`,
+  adminUseKinds: '/verwaltung/verwendungsarten',
   adminLocations: '/verwaltung/standorte',
   adminGoals: (categoryId?: string) => `/verwaltung/sollbestand${inCategory(categoryId)}`,
   adminTransport: '/verwaltung/befoerderungspapier',

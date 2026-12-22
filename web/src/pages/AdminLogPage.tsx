@@ -25,7 +25,7 @@ function describe(e: LogEntry): string {
   if (e.collection === 'permissions') return format(copy.permission, { category: e.category || copy.unknown, from: level(e.from), to: level(e.to) })
   if (e.collection === 'users' && e.fields.includes('setupLink')) return copy.setupLink
   if (e.collection === 'users' && e.to) return e.to === 'deactivated' ? copy.deactivated : copy.reactivated
-  if (e.collection === 'locations' && e.fields.includes('order')) return copy.order
+  if (e.fields.includes('order')) return format(copy.order, { what: collections[e.collection] ?? copy.collections.other })
   return format(copy.actions[e.action], { what: collections[e.collection] ?? copy.collections.other })
 }
 

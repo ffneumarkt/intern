@@ -2,7 +2,7 @@ import { List, Row, RowLabel } from '@/components/ui/list'
 import { CircleX } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { listCategories, listItems, recordCare, recordUse, type CareStep, type Category, type Item, type UseInput } from '../api/material'
+import { listCategories, listItems, listUseKinds, recordCare, recordUse, type CareStep, type Category, type Item } from '../api/material'
 import AssignCode from '../components/AssignCode'
 import { Field, SelectField, TextAreaField } from '../components/Field'
 import Loaded from '../components/Loaded'
@@ -43,8 +43,8 @@ function firstAction(categories: Category[], item: Item): CareStep | undefined {
 }
 
 async function loadForm() {
-  const [items, categories] = await Promise.all([listItems(), listCategories()])
-  return { items, categories }
+  const [items, categories, useKinds] = await Promise.all([listItems(), listCategories(), listUseKinds()])
+  return { items, categories, useKinds }
 }
 
 export default function RecordUsePage() {
@@ -57,7 +57,7 @@ export default function RecordUsePage() {
   // Unset until the user moves between the steps.
   const [chosenStep, setStep] = useState<'scan' | 'form' | null>(null)
   const [date, setDate] = useState(today)
-  const [kind, setKind] = useState<UseInput['kind']>('operation')
+  const [chosenKind, setKind] = useState<string | null>(null)
   // What the user typed; until then the name remembered for this account, else the account's own name.
   const [typedRecordedBy, setRecordedBy] = useState<string | null>(null)
   const recordedBy = typedRecordedBy ?? readRecordedBy(user?.id) ?? user?.name ?? ''
@@ -107,7 +107,8 @@ export default function RecordUsePage() {
 
   const copy = content.material.recordUse
   const common = content.site.common
-  const useKinds = content.material.useKinds
+  const useKinds = resource.data?.useKinds ?? []
+  const kind = chosenKind ?? useKinds[0]?.id ?? ''
 
   // Saved items leave the list one by one, so a retry after a failure writes only the rest.
   const save = async (categories: Category[]) => {
@@ -190,10 +191,12 @@ export default function RecordUsePage() {
               </BlockButton>
               <List>
                 <Field label={copy.dateLabel} type="date" max={today()} value={date} onChange={setDate} />
-                <SelectField label={copy.kindLabel} value={kind} onChange={(value) => setKind(value as UseInput['kind'])}>
-                  <option value="operation">{useKinds.operation}</option>
-                  <option value="exercise">{useKinds.exercise}</option>
-                  <option value="other">{useKinds.other}</option>
+                <SelectField label={copy.kindLabel} value={kind} onChange={setKind}>
+                  {useKinds.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.name}
+                    </option>
+                  ))}
                 </SelectField>
                 {careTexts.length > 0 && (
                   <SelectField label={copy.scopeLabel} value={scope} onChange={(value) => setScope(value as typeof scope)}>
