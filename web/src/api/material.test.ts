@@ -106,7 +106,7 @@ describe('listCheckTypes', () => {
 })
 
 describe('listHistory', () => {
-  it('merges uses and checks, newest first', async () => {
+  it('merges uses, checks and moves, newest first', async () => {
     serve({
       '/api/collections/uses/records': list([
         {
@@ -127,9 +127,17 @@ describe('listHistory', () => {
           expand: { check_type: { name: 'Maskenprüfung' }, performed_by: { name: 'R. Loisinger' } },
         },
       ]),
+      '/api/collections/moves/records': list([
+        {
+          id: 'mv1',
+          created: '2026-10-22 08:00:00.000Z',
+          expand: { from_location: { name: 'RLF' }, to_location: { name: 'AS-Werkstatt' }, moved_by: { name: 'Hans' } },
+        },
+      ]),
     })
     const history = await listHistory('i1')
     expect(history.map((h) => [h.date, h.title, h.detail])).toEqual([
+      ['2026-10-22', 'Umgelagert: RLF → AS-Werkstatt', 'Hans'],
       ['2026-10-21', 'Einsatz', 'Erfasst von Stationsrechner · Brand Wohnhaus'],
       ['2025-11-03', 'Maskenprüfung: bestanden', 'R. Loisinger'],
       ['2024-01-01', 'Übung', 'Erfasst von Konto'],
