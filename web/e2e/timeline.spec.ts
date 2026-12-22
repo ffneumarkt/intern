@@ -5,7 +5,7 @@ import { authState, expect, test } from './fixtures.ts'
 test.use({ storageState: authState('verwendung') })
 
 test('shows the due dates by month and goes back to what is due now', async ({ page }) => {
-  await page.goto('/material')
+  await page.goto('/material/faellig')
   await expect(page.getByRole('region', { name: 'Fällige Geräte' })).toBeVisible()
 
   await page.getByRole('tab', { name: 'Zeitplan' }).click()

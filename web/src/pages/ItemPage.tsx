@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { List, ListHeader, Note, Row, RowLabel } from '@/components/ui/list'
 import { useParams } from 'react-router-dom'
 import { listCorrections } from '../api/admin'
-import { listCategories, listHistory, listItems, listLocations, retireItem, type Item } from '../api/material'
+import { listCategories, listHistory, listItems, listLocations, moveItem, retireItem, type Item, type Location } from '../api/material'
 import DueStateBadge from '../components/DueStateBadge'
+import { SelectField } from '../components/Field'
+import { requiredMessage, showFirstInvalid } from '../components/required'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { useDialogs } from '../components/useDialogs'
@@ -35,6 +37,10 @@ export default function ItemPage() {
     return { item, category: categories.find((c) => c.id === item?.categoryId), history, locations, corrections }
   })
   const [failed, setFailed] = useState(false)
+  // Umlagern: whether its form is open, the chosen location and whether saving was tried without one.
+  const [moving, setMoving] = useState(false)
+  const [target, setTarget] = useState('')
+  const [triedMove, setTriedMove] = useState(false)
   const { confirm } = useDialogs()
   const item = resource.data?.item
 
@@ -43,6 +49,28 @@ export default function ItemPage() {
     setFailed(false)
     try {
       await retireItem(target.id)
+      resource.reload()
+    } catch {
+      setFailed(true)
+    }
+  }
+
+  const move = async (target: Item, locations: Location[], to: string) => {
+    setTriedMove(true)
+    const destination = locations.find((l) => l.id === to)
+    if (!destination) {
+      showFirstInvalid()
+      return
+    }
+    const from = locations.find((l) => l.id === target.locationId)?.name ?? common.status.emptyDash
+    const moveCopy = content.material.vehicleStock
+    if (!(await confirm({ message: format(moveCopy.moveConfirm, { name: target.name, from, to: destination.name }), confirmText: moveCopy.moveConfirmButton }))) return
+    setFailed(false)
+    try {
+      await moveItem(target.id, destination.id)
+      setMoving(false)
+      setTarget('')
+      setTriedMove(false)
       resource.reload()
     } catch {
       setFailed(true)
@@ -75,11 +103,16 @@ export default function ItemPage() {
                   {item.note && <p>{format(copy.facts.note, { value: item.note })}</p>}
                 </div>
               </section>
-              {failed && <ErrorText>{common.errors.saveFailed}</ErrorText>}
+              {failed && <ErrorText role="alert">{common.errors.saveFailed}</ErrorText>}
               <div className="ui-actionrow">
                 {can(item.categoryId, 'manage') && (
                   <AppButton color="medium" fill="outline" routerLink={paths.itemEdit(item.id)}>
                     {common.actions.edit}
+                  </AppButton>
+                )}
+                {active && can(item.categoryId, 'use') && !moving && locations.some((l) => l.id !== item.locationId) && (
+                  <AppButton color="medium" fill="outline" onClick={() => setMoving(true)}>
+                    {copy.move}
                   </AppButton>
                 )}
                 {active && can(item.categoryId, 'check') && (
@@ -88,6 +121,27 @@ export default function ItemPage() {
                   </AppButton>
                 )}
               </div>
+              {moving && active && (
+                <section aria-label={copy.move}>
+                  <List>
+                    <SelectField label={copy.moveTo} value={target} onChange={setTarget} required error={triedMove && !target ? requiredMessage : undefined}>
+                      {locations
+                        .filter((l) => l.id !== item.locationId)
+                        .map((l) => (
+                          <option key={l.id} value={l.id}>
+                            {l.name}
+                          </option>
+                        ))}
+                    </SelectField>
+                  </List>
+                  <div className="ui-actionrow">
+                    <AppButton color="medium" fill="outline" onClick={() => setMoving(false)}>
+                      {common.actions.cancel}
+                    </AppButton>
+                    <AppButton onClick={() => move(item, locations, target)}>{content.material.vehicleStock.moveConfirmButton}</AppButton>
+                  </div>
+                </section>
+              )}
               <List>
                 <ListHeader>{copy.duesHeader}</ListHeader>
                 {item.dues.map((d) => (
@@ -102,15 +156,19 @@ export default function ItemPage() {
               </List>
               <List>
                 <ListHeader>{copy.historyHeader}</ListHeader>
-                {history.map((h, index) => (
-                  <Row key={index} to={holds('corrections') ? paths.correction(item.id, h.kind, h.id) : undefined} detail={holds('corrections')}>
-                    <RowLabel>
-                      <h3>{h.title}</h3>
-                      <p>{h.detail}</p>
-                    </RowLabel>
-                    <Note slot="end">{h.date}</Note>
-                  </Row>
-                ))}
+                {history.map((h, index) => {
+                  // Moves are not corrected; uses and checks are.
+                  const correctable = holds('corrections') && h.kind !== 'move'
+                  return (
+                    <Row key={index} to={correctable ? paths.correction(item.id, h.kind, h.id) : undefined} detail={correctable}>
+                      <RowLabel>
+                        <h3>{h.title}</h3>
+                        <p>{h.detail}</p>
+                      </RowLabel>
+                      <Note slot="end">{h.date}</Note>
+                    </Row>
+                  )
+                })}
               </List>
               {corrections.length > 0 && (
                 <List>

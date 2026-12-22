@@ -2,11 +2,11 @@ import { List, ListHeader, Row, RowLabel } from '@/components/ui/list'
 import { useState } from 'react'
 import { saveStockGoals, type Item, type Location, type StockGoal, type StockGoalInput } from '../api/material'
 import { content, format } from '../content'
-import { evaluateStock, type VariantStock } from '../material/stock'
+import { evaluateStock, vehicleLocations, type VariantStock } from '../material/stock'
 import { variantLabel } from '../material/variants'
 import { useBusy } from '../useBusy'
 import { Field } from './Field'
-import StockChart from './StockChart'
+import StockBars from './StockBars'
 import { ActionBar, BlockButton, ErrorText, Hint } from './ui'
 
 interface Props {
@@ -29,6 +29,7 @@ function StockRow({ row }: { row: VariantStock }) {
   const details = [
     row.missing > 0 ? format(copy.missingCount, { missing: row.missing }) : null,
     row.excess > 0 ? format(copy.excessCount, { excess: row.excess }) : null,
+    row.overdue > 0 ? format(copy.overdueNote, { count: row.overdue }) : null,
     row.defective > 0 ? format(copy.defectiveNote, { count: row.defective }) : null,
   ].filter(Boolean)
   const tone = row.status === 'short' ? 'danger' : row.excess > 0 ? 'excess' : row.status === 'ok' ? 'ok' : 'muted'
@@ -139,13 +140,20 @@ export default function StockEvaluation({
 
   return (
     <>
-      <StockChart
-        category={{ id: categoryId, name: categoryName, variants }}
-        items={items}
-        locations={locations}
-        goals={goals}
-        showLink={false}
-      />
+      {vehicleLocations(evaluation).length > 0 && (
+        <section className="ui-card stock-chart" aria-label={format(content.material.stock.chart.title, { category: categoryName })}>
+          <div className="stock-chart-groups">
+            {vehicleLocations(evaluation).map((l) => (
+              <div key={l.location.id}>
+                <div className="stock-chart-group-head">
+                  <h3>{l.location.name}</h3>
+                </div>
+                <StockBars stock={l} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       {!evaluation.hasGoals && <Hint>{copy.noGoalsHint}</Hint>}
 
       <section aria-label={copy.summaryHeader}>

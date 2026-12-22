@@ -29,7 +29,10 @@
       "ariaLabel": "Zurück",
       "fallback": "Zurück",
       "start": "Start",
-      "dueList": "Fällig",
+      "dueList": "Material",
+      "materialDue": "Fällig",
+      "materialTimeline": "Zeitplan",
+      "materialStock": "Bestand",
       "settings": "Einstellungen",
       "admin": "Verwaltung",
       "adminMembers": "Mitglieder",
@@ -37,7 +40,8 @@
       "manage": "Verwalten",
       "info": "Info",
       "item": "Gerät",
-      "category": "Kategorie"
+      "category": "Kategorie",
+      "vehicle": "Fahrzeug"
     }
   },
   "common": {

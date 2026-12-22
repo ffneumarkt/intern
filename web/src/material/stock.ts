@@ -5,8 +5,13 @@ export type StockStatus = 'ok' | 'short' | 'none'
 
 export interface VariantStock {
   variant: string
+  // Valid items only: not defective and not overdue.
   actual: number
   defective: number
+  // Active items past a due date.
+  overdue: number
+  // Defective and overdue items: they count as missing and must not be used.
+  unusable: number
   target: number
   // Operational items at location up to target (or all actual items when no target is set).
   filled: number
@@ -19,6 +24,8 @@ export interface VariantStock {
 export interface LocationStock {
   location: Location
   rows: VariantStock[]
+  // Unusable items at the location, with or without a variant.
+  unusable: number
   unassigned: number
   defectiveUnassigned: number
   totalActual: number
@@ -42,16 +49,28 @@ export interface StockEvaluation {
 
 const statusFor = (actual: number, target: number): StockStatus => (target <= 0 ? 'none' : actual >= target ? 'ok' : 'short')
 
-const buildRow = (variant: string, actual: number, defective: number, target: number): VariantStock => ({
+// An item that may be used: not retired, not defective and not overdue (due soon or today still is).
+export const isValid = (item: Item): boolean => item.status === 'active' && item.dueState !== 'overdue'
+
+// An item that is still there but must not be used.
+export const isUnusable = (item: Item): boolean =>
+  item.status === 'defective' || (item.status === 'active' && item.dueState === 'overdue')
+
+const buildRow = (variant: string, actual: number, defective: number, overdue: number, target: number): VariantStock => ({
   variant,
   actual,
   defective,
+  overdue,
+  unusable: defective + overdue,
   target,
   filled: target > 0 ? Math.min(actual, target) : actual,
   missing: Math.max(0, target - actual),
   excess: target > 0 ? Math.max(0, actual - target) : 0,
   status: statusFor(actual, target),
 })
+
+const countDefective = (items: Item[]) => items.filter((i) => i.status === 'defective').length
+const countOverdue = (items: Item[]) => items.filter((i) => i.status === 'active' && i.dueState === 'overdue').length
 
 // Locations shown in the per-car chart: all non-default locations (vehicles), plus the default location only if it has a goal.
 export const vehicleLocations = (evaluation: StockEvaluation): LocationStock[] =>
@@ -86,17 +105,17 @@ export function evaluateStock(
   const perLocation: LocationStock[] = locations.map((location) => {
     const here = nonRetired.filter((i) => i.locationId === location.id)
     const rows: VariantStock[] = variants.map((variant) => {
-      const actual = here.filter((i) => i.status === 'active' && i.variant === variant).length
-      const defective = here.filter((i) => i.status === 'defective' && i.variant === variant).length
+      const ofVariant = here.filter((i) => i.variant === variant)
       const target = goalOf(location.id, variant)
-      return buildRow(variant, actual, defective, target)
+      return buildRow(variant, ofVariant.filter(isValid).length, countDefective(ofVariant), countOverdue(ofVariant), target)
     })
-    const unassigned = here.filter((i) => i.status === 'active' && !i.variant?.trim()).length
+    const unusable = here.filter(isUnusable).length
+    const unassigned = here.filter((i) => isValid(i) && !i.variant?.trim()).length
     const defectiveUnassigned = here.filter((i) => i.status === 'defective' && !i.variant?.trim()).length
-    const totalActual = here.filter((i) => i.status === 'active').length
+    const totalActual = here.filter(isValid).length
     const totalTarget = rows.reduce((sum, r) => sum + r.target, 0)
     const status: StockStatus = rows.some((r) => r.status === 'short') ? 'short' : totalTarget > 0 ? 'ok' : 'none'
-    return { location, rows, unassigned, defectiveUnassigned, totalActual, totalTarget, status }
+    return { location, rows, unusable, unassigned, defectiveUnassigned, totalActual, totalTarget, status }
   })
 
   // Locations with goals first, then other operational locations, then the default workshop last.
@@ -109,17 +128,16 @@ export function evaluateStock(
   })
 
   const totalRows: VariantStock[] = variants.map((variant) => {
-    const actual = nonRetired.filter((i) => i.status === 'active' && i.variant === variant).length
-    const defective = nonRetired.filter((i) => i.status === 'defective' && i.variant === variant).length
+    const ofVariant = nonRetired.filter((i) => i.variant === variant)
     const target = perLocation.reduce((sum, l) => sum + (l.rows.find((r) => r.variant === variant)?.target ?? 0), 0)
-    return buildRow(variant, actual, defective, target)
+    return buildRow(variant, ofVariant.filter(isValid).length, countDefective(ofVariant), countOverdue(ofVariant), target)
   })
 
   const knownLocationIds = new Set(locations.map((l) => l.id))
-  const noLocation = nonRetired.filter((i) => i.status === 'active' && (!i.locationId || !knownLocationIds.has(i.locationId))).length
-  const unassigned = nonRetired.filter((i) => i.status === 'active' && !i.variant?.trim()).length
+  const noLocation = nonRetired.filter((i) => isValid(i) && (!i.locationId || !knownLocationIds.has(i.locationId))).length
+  const unassigned = nonRetired.filter((i) => isValid(i) && !i.variant?.trim()).length
   const defectiveUnassigned = nonRetired.filter((i) => i.status === 'defective' && !i.variant?.trim()).length
-  const totalActual = nonRetired.filter((i) => i.status === 'active').length
+  const totalActual = nonRetired.filter(isValid).length
   const totalTarget = totalRows.reduce((sum, r) => sum + r.target, 0)
 
   return {
@@ -135,4 +153,77 @@ export function evaluateStock(
       totalTarget,
     },
   }
+}
+
+export interface VehicleCategory {
+  category: Pick<Category, 'id' | 'name' | 'variants'>
+  stock: LocationStock
+}
+
+export interface VehicleStock {
+  location: Location
+  categories: VehicleCategory[]
+  // Gaps against the goals and unusable items, summed over the categories.
+  missing: number
+  unusable: number
+  hasGoals: boolean
+}
+
+// The stock of every stock category, per vehicle: the non-default locations by name, then the default location
+// when it has a goal. `unplaced` counts the non-retired stock items without a known location.
+export function stockByLocation(
+  categories: Pick<Category, 'id' | 'name' | 'variants'>[],
+  items: Item[],
+  locations: Location[],
+  goals: StockGoal[],
+): { vehicles: VehicleStock[]; unplaced: number } {
+  const stockCategories = categories.filter((c) => hasStock(c, goals))
+  const evaluations = stockCategories.map((category) => ({
+    category,
+    evaluation: evaluateStock(
+      items.filter((i) => i.categoryId === category.id),
+      locations,
+      category.variants ?? [],
+      goals.filter((g) => g.categoryId === category.id),
+    ),
+  }))
+  const known = new Set(locations.map((l) => l.id))
+  const unplaced = items.filter(
+    (i) => i.status !== 'retired' && stockCategories.some((c) => c.id === i.categoryId) && (!i.locationId || !known.has(i.locationId)),
+  ).length
+  const vehicles = locations
+    .map((location): VehicleStock => {
+      const parts = evaluations.map(({ category, evaluation }) => ({
+        category,
+        stock: evaluation.locations.find((l) => l.location.id === location.id)!,
+      }))
+      return {
+        location,
+        categories: parts,
+        missing: parts.reduce((n, p) => n + p.stock.rows.reduce((m, r) => m + r.missing, 0), 0),
+        unusable: parts.reduce((n, p) => n + p.stock.unusable, 0),
+        hasGoals: parts.some((p) => p.stock.totalTarget > 0),
+      }
+    })
+    .filter((v) => v.categories.length > 0 && (!v.location.isDefault || v.hasGoals))
+    .sort((a, b) =>
+      a.location.isDefault !== b.location.isDefault
+        ? Number(a.location.isDefault) - Number(b.location.isDefault)
+        : a.location.name.localeCompare(b.location.name, content.site.app.sortLocale),
+    )
+  return { vehicles, unplaced }
+}
+
+// Valid items of one category (`items`) and variant that can fill a gap at `locationId`: those at the default
+// location first, then from vehicles with more than their goal, at most their excess each.
+export function available(variant: string, locationId: string, evaluation: StockEvaluation, items: Item[]): Item[] {
+  const candidates = (id: string) => items.filter((i) => i.locationId === id && i.variant === variant && isValid(i))
+  const result: Item[] = []
+  const others = evaluation.locations.filter((l) => l.location.id !== locationId)
+  for (const l of others.filter((l) => l.location.isDefault)) result.push(...candidates(l.location.id))
+  for (const l of others.filter((l) => !l.location.isDefault)) {
+    const excess = l.rows.find((r) => r.variant === variant)?.excess ?? 0
+    if (excess > 0) result.push(...candidates(l.location.id).slice(0, excess))
+  }
+  return result
 }

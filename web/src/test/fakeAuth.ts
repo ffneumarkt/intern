@@ -13,6 +13,8 @@ let levels: Record<string, Level> = {}
 let loginLevels: Record<string, Level> = {}
 let areas: Area[] = []
 export const levelsFailing = { value: false }
+// While set, loading the levels waits for it, so a test can look at a page before its levels arrive.
+export const levelsHeld: { until: Promise<void> | null } = { until: null }
 const listeners = new Set<() => void>()
 
 const notify = () => listeners.forEach((listener) => listener())
@@ -27,6 +29,7 @@ export function signInAs(level: Level | null, perCategory?: Record<string, Level
   levels = perCategory ?? (level ? spread(level) : {})
   loginLevels = spread('use')
   levelsFailing.value = false
+  levelsHeld.until = null
 }
 
 // Logged out, with what a successful login will grant.
@@ -61,6 +64,7 @@ export function logout() {
 export async function refresh() {}
 
 export async function listLevels() {
+  if (levelsHeld.until) await levelsHeld.until
   if (levelsFailing.value) throw new TypeError('Failed to fetch')
   return levels
 }

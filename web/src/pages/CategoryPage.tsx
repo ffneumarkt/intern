@@ -40,7 +40,7 @@ export default function CategoryPage() {
   const category = resource.data?.categories.find((c) => c.id === categoryId)
   const copy = content.material.category
   return (
-    <Page title={category?.name ?? copy.fallbackTitle} back={paths.dueList} onRefresh={resource.reload}>
+    <Page title={category?.name ?? copy.fallbackTitle} back={paths.materialStock} onRefresh={resource.reload}>
       <Loaded resource={resource}>
         {({ items, locations, stockGoals }) => {
           const categoryItems = items.filter((i) => i.categoryId === categoryId)

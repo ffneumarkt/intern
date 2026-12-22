@@ -6,7 +6,11 @@ import CategoriesPage from './pages/CategoriesPage'
 import CategoryEditPage from './pages/CategoryEditPage'
 import CategoryPage from './pages/CategoryPage'
 import CorrectionPage from './pages/CorrectionPage'
-import DueListPage from './pages/DueListPage'
+import DuePage from './pages/DuePage'
+import MaterialStart from './pages/MaterialStart'
+import StockPage from './pages/StockPage'
+import TimelinePage from './pages/TimelinePage'
+import VehicleStockPage from './pages/VehicleStockPage'
 import ImprintPage from './pages/ImprintPage'
 import InfoPage from './pages/InfoPage'
 import CheckTypeEditPage from './pages/CheckTypeEditPage'
@@ -157,7 +161,7 @@ function Shell() {
   const navigate = useNavigate()
   const navigationType = useNavigationType()
   // Going deeper slides the page in from the right, going back from the left; the tab roots just appear.
-  const roots: string[] = [paths.start, paths.transportDocument, paths.info, paths.dueList, paths.settings]
+  const roots: string[] = [paths.start, paths.transportDocument, paths.info, paths.dueList, paths.materialDue, paths.materialTimeline, paths.materialStock, paths.settings]
   const skipPop = swipedBack.current && navigationType === 'POP'
   const motion =
     key === 'default' || roots.includes(pathname) || skipPop ? '' : navigationType === 'PUSH' ? 'push' : navigationType === 'POP' ? 'pop' : ''
@@ -242,7 +246,11 @@ function Shell() {
           <Route path={paths.info} element={<InfoPage />} />
           <Route path={paths.imprint} element={<ImprintPage />} />
           <Route path={paths.privacy} element={<PrivacyPage />} />
-          {material(paths.dueList, <DueListPage />)}
+          {material(paths.dueList, <MaterialStart />)}
+          {material(paths.materialDue, <DuePage />)}
+          {material(paths.materialTimeline, <TimelinePage />)}
+          {material(paths.materialStock, <StockPage />)}
+          {material(paths.vehicleStock(), <VehicleStockPage />)}
           {material(paths.category(), <CategoryPage />)}
           {material(paths.item(), <ItemPage />)}
           {material(paths.itemEdit(), <ItemEditPage />)}
