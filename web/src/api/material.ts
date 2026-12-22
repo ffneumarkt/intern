@@ -64,7 +64,8 @@ export interface StockGoal {
   target: number
 }
 
-export type DueKind = 'check' | 'endOfLife' | 'defect'
+// `care` is the end of a wait after a use; the web app adds it for the Zeitplan, the server does not send it.
+export type DueKind = 'check' | 'endOfLife' | 'defect' | 'care'
 
 export interface Due {
   kind: DueKind

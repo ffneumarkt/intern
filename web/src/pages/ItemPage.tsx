@@ -9,6 +9,7 @@ import { requiredMessage, showFirstInvalid } from '../components/required'
 import Loaded from '../components/Loaded'
 import Page from '../components/Page'
 import { useDialogs } from '../components/useDialogs'
+import { canRecordCare, useRecordCare } from '../material/useRecordCare'
 import { content, format } from '../content'
 import { locationName } from '../material/locations'
 import { variantLabel } from '../material/variants'
@@ -42,6 +43,7 @@ export default function ItemPage() {
   const [target, setTarget] = useState('')
   const [triedMove, setTriedMove] = useState(false)
   const { confirm } = useDialogs()
+  const care = useRecordCare(resource.reload)
   const item = resource.data?.item
 
   const retire = async (target: Item) => {
@@ -103,8 +105,9 @@ export default function ItemPage() {
                   {item.note && <p>{format(copy.facts.note, { value: item.note })}</p>}
                 </div>
               </section>
-              {failed && <ErrorText role="alert">{common.errors.saveFailed}</ErrorText>}
+              {(failed || care.failed) && <ErrorText role="alert">{common.errors.saveFailed}</ErrorText>}
               <div className="ui-actionrow">
+                {canRecordCare(item, can) && <AppButton onClick={() => care.record(item)}>{item.care?.done}</AppButton>}
                 {can(item.categoryId, 'manage') && (
                   <AppButton color="medium" fill="outline" routerLink={paths.itemEdit(item.id)}>
                     {common.actions.edit}

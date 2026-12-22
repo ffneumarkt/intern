@@ -168,6 +168,7 @@
     "move": "Umlagern",
     "moveTo": "Nach",
     "retireConfirm": "{name} ausscheiden?",
+    "careConfirm": "{name} als {done} erfassen?",
     "duesHeader": "Fälligkeiten",
     "historyHeader": "Verlauf",
     "correctionsHeader": "Korrekturen",

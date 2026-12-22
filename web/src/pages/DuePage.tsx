@@ -16,16 +16,18 @@ import { content, format } from '../content'
 import { paths } from '../routes'
 import { addDays, today } from '../today'
 import { useResource } from '../useResource'
-import { Card } from '../components/ui'
+import { Card, ErrorText } from '../components/ui'
+import { useRecordCare } from '../material/useRecordCare'
 
 const copy = content.material.dueList
 const common = content.site.common
 
-// The urgency groups of the due list, most urgent first.
-const urgencyGroups: { state: DueState; label: string }[] = [
-  { state: 'overdue', label: content.material.dueStates.overdue },
-  { state: 'dueToday', label: content.material.dueStates.dueToday },
-  { state: 'dueSoon', label: content.material.dueStates.dueSoon },
+// The groups of the due list: what a use left to do first, then by urgency.
+const urgencyGroups: { state: DueState; states: DueState[]; label: string }[] = [
+  { state: 'care', states: ['care', 'waiting', 'toCheck'], label: content.material.dueStates.care },
+  { state: 'overdue', states: ['overdue'], label: content.material.dueStates.overdue },
+  { state: 'dueToday', states: ['dueToday'], label: content.material.dueStates.dueToday },
+  { state: 'dueSoon', states: ['dueSoon'], label: content.material.dueStates.dueSoon },
 ]
 
 // An overdue item on a vehicle must not be taken on an operation: its row says where it is.
@@ -37,6 +39,7 @@ const vehicleWarning = (item: Item, locations: Location[]) => {
 export default function DuePage() {
   const [category, setCategory] = useState<string | null>(null)
   const resource = useResource(loadMaterial)
+  const care = useRecordCare(resource.reload)
   const navigate = useNavigate()
   // The filter lives in the URL, so a notification tap on the open list changes it too.
   const param = new URLSearchParams(useLocation().search).get('geraete')
@@ -54,7 +57,7 @@ export default function DuePage() {
           if (categories.length === 0) return <p className="ui-empty">{copy.noCategories}</p>
           const visible = items.filter((i) => i.status !== 'retired' && (!category || i.categoryId === category) && (!only || only.has(i.id)))
           const groups = urgencyGroups
-            .map((g) => ({ ...g, items: visible.filter((i) => i.dueState === g.state) }))
+            .map((g) => ({ ...g, items: visible.filter((i) => g.states.includes(i.dueState)) }))
             .filter((g) => g.items.length > 0)
           const dueCount = groups.reduce((n, g) => n + g.items.length, 0)
           const categoryName = (id: string) => categories.find((c) => c.id === id)?.name
@@ -62,15 +65,17 @@ export default function DuePage() {
           // is filtered by a notification; later due dates, such as after a check, count as done.
           const horizon = addDays(today(), maxLeadDays)
           const upcoming = only ? visible.filter((i) => i.dueState === 'ok' && (i.dues[0]?.date ?? '9999') <= horizon) : []
-          const row = (i: Item) => (
+          // In the group after a use the pill names the step; only a ready item is checked from here.
+          const row = (i: Item, inCare = false) => (
             <ItemRow
               key={i.id}
               item={i}
               categoryName={categoryName(i.categoryId)}
               locationName={locationName(locations, i.locationId)}
               warning={vehicleWarning(i, locations)}
-              checkAction
-              grouped
+              checkAction={!inCare || i.dueState === 'toCheck'}
+              grouped={!inCare}
+              onCare={inCare ? care.record : undefined}
             />
           )
 
@@ -105,6 +110,7 @@ export default function DuePage() {
                   </div>
                 </Card>
               )}
+              {care.failed && <ErrorText role="alert">{common.errors.saveFailed}</ErrorText>}
               {dueCount > 0 && (
                 <section aria-label={copy.dueItemsSectionAria}>
                   {groups.map((group) => (
@@ -112,7 +118,7 @@ export default function DuePage() {
                       <ListHeader data-state={group.state}>
                         {group.label} · {group.items.length}
                       </ListHeader>
-                      {group.items.map(row)}
+                      {group.items.map((i) => row(i, group.state === 'care'))}
                     </List>
                   ))}
                 </section>
@@ -121,7 +127,7 @@ export default function DuePage() {
                 <section aria-label={copy.upcomingHeading} data-state="upcoming">
                   <List>
                     <ListHeader>{copy.upcomingHeading}</ListHeader>
-                    {upcoming.map(row)}
+                    {upcoming.map((i) => row(i))}
                   </List>
                 </section>
               )}

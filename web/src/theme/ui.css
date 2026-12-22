@@ -291,7 +291,8 @@
   background: var(--ui-line);
 }
 
-.ui-page [data-slot='list-header'][data-state='overdue']::before {
+.ui-page [data-slot='list-header'][data-state='overdue']::before,
+.ui-page [data-slot='list-header'][data-state='care']::before {
   background: var(--app-danger);
 }
 
