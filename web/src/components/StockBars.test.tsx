@@ -1,8 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { Category, Item, Location, StockGoal } from '../api/material'
-import StockChart from './StockChart'
+import { evaluateStock, vehicleLocations } from '../material/stock'
+import StockBars from './StockBars'
 
 const category: Category = {
   id: 'masken',
@@ -34,8 +34,21 @@ const goals: StockGoal[] = [
   { id: 'g4', categoryId: 'masken', locationId: 'last', variant: '2-Punkt', target: 3 },
 ]
 
-describe('StockChart', () => {
-  it('renders stacked filled, missing, and excess segments per car and excludes the default workshop without goals', () => {
+// The bars of every vehicle, as the Bestand view shows them.
+function renderBars(items: Item[], stockGoals: StockGoal[]) {
+  const evaluation = evaluateStock(items, locations, category.variants ?? [], stockGoals)
+  render(
+    <section aria-label="Bestand">
+      {vehicleLocations(evaluation).map((l) => (
+        <StockBars key={l.location.id} stock={l} />
+      ))}
+    </section>,
+  )
+  return screen.getByRole('region', { name: 'Bestand' })
+}
+
+describe('StockBars', () => {
+  it('renders stacked filled, missing, and excess segments per car', () => {
     const items: Item[] = [
       // RLF: 5/7 5-Punkt (2 missing), 7/7 2-Punkt (exact)
       ...Array.from({ length: 5 }, (_, i) => mask(`r5-${i}`, 'rlf', '5-Punkt')),
@@ -49,15 +62,7 @@ describe('StockChart', () => {
       mask('r-ret', 'rlf', '5-Punkt', 'retired'),
     ]
 
-    render(
-      <MemoryRouter>
-        <StockChart category={category} items={items} locations={locations} goals={goals} />
-      </MemoryRouter>,
-    )
-
-    const region = screen.getByRole('region', { name: 'Atemschutzmasken pro Fahrzeug' })
-    expect(within(region).getByRole('link', { name: 'Bestand' })).toHaveAttribute('href', '/material/kategorien/masken?ansicht=bestand')
-    expect(region.querySelector('[data-location="AS-Werkstatt"]')).toBeNull()
+    const region = renderBars(items, goals)
 
     // RLF 5-Punkt: 5 filled, 2 missing (out of shared scale 7)
     const rlf5 = region.querySelector('[data-location="RLF"] [data-variant="5-Punkt"]')!
@@ -96,14 +101,7 @@ describe('StockChart', () => {
 
   it('scales each car independently to its own max when there is no excess', () => {
     const items = [mask('l2-0', 'last', '2-Punkt'), mask('l2-1', 'last', '2-Punkt'), mask('r5-0', 'rlf', '5-Punkt')]
-    render(
-      <MemoryRouter>
-        <StockChart category={category} items={items} locations={locations} goals={goals} showLink={false} />
-      </MemoryRouter>,
-    )
-
-    const region = screen.getByRole('region', { name: 'Atemschutzmasken pro Fahrzeug' })
-    expect(within(region).queryByRole('link', { name: 'Bestand' })).toBeNull()
+    const region = renderBars(items, goals)
 
     // LAST has target 3 on both rows, so 0/3 fills 100% red independently of RLF's target 7.
     const last5 = region.querySelector('[data-location="LAST"] [data-variant="5-Punkt"]')!
@@ -115,22 +113,10 @@ describe('StockChart', () => {
 
   it('scales both rows of a car proportionally when one row has excess above the car target', () => {
     const items = Array.from({ length: 10 }, (_, i) => mask(`r5-${i}`, 'rlf', '5-Punkt'))
-    render(
-      <MemoryRouter>
-        <StockChart
-          category={category}
-          items={items}
-          locations={locations}
-          goals={[
-            { id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 7 },
-            { id: 'g2', categoryId: 'masken', locationId: 'rlf', variant: '2-Punkt', target: 7 },
-          ]}
-          showLink={false}
-        />
-      </MemoryRouter>,
-    )
-
-    const region = screen.getByRole('region', { name: 'Atemschutzmasken pro Fahrzeug' })
+    const region = renderBars(items, [
+        { id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 7 },
+        { id: 'g2', categoryId: 'masken', locationId: 'rlf', variant: '2-Punkt', target: 7 },
+      ])
     const rlf5 = region.querySelector('[data-location="RLF"] [data-variant="5-Punkt"]')!
     expect(rlf5.querySelector('[data-segment="filled"]')).toHaveStyle({ width: '70%' })
     expect(rlf5.querySelector('[data-segment="excess"]')).toHaveStyle({ width: '30%' })
@@ -139,17 +125,21 @@ describe('StockChart', () => {
     expect(rlf2.querySelector('[data-segment="missing"]')).toHaveStyle({ width: '70%' })
   })
 
-  it('returns nothing when there are no vehicle locations or variants', () => {
-    const { container } = render(
-      <MemoryRouter>
-        <StockChart
-          category={{ id: 'la', name: 'Lungenautomaten' }}
-          items={[]}
-          locations={locations}
-          goals={[]}
-        />
-      </MemoryRouter>,
-    )
-    expect(container).toBeEmptyDOMElement()
+  it('leaves out a variant with neither a goal nor an item', () => {
+    const region = renderBars([mask('r5', 'rlf', '5-Punkt')], [])
+    expect(region.querySelector('[data-location="RLF"] [data-variant="5-Punkt"]')).not.toBeNull()
+    expect(region.querySelector('[data-location="RLF"] [data-variant="2-Punkt"]')).toBeNull()
+  })
+
+  it('notes overdue and defective masks under their row, which count as missing', () => {
+    const items = [
+      mask('ok', 'rlf', '5-Punkt'),
+      { ...mask('over', 'rlf', '5-Punkt'), dueState: 'overdue' as const },
+      mask('def', 'rlf', '5-Punkt', 'defective'),
+    ]
+    const region = renderBars(items, goals)
+    const rlf5 = region.querySelector('[data-location="RLF"] [data-variant="5-Punkt"]') as HTMLElement
+    expect(within(rlf5).getByText('1 / 7')).toBeInTheDocument()
+    expect(within(rlf5).getByText('1 überfällig · 1 Mangel')).toBeInTheDocument()
   })
 })

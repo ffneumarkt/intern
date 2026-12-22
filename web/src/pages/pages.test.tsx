@@ -2293,3 +2293,95 @@ describe('material views', () => {
     expect(within(section).queryAllByText(/^im /)).toHaveLength(1)
   })
 })
+
+describe('Bestand', () => {
+  const goals = () => {
+    data.stockGoals = [
+      { id: 'g1', categoryId: 'masken', locationId: 'rlf', variant: '5-Punkt', target: 2 },
+      { id: 'g2', categoryId: 'masken', locationId: 'rlf', variant: '2-Punkt', target: 1 },
+      { id: 'g3', categoryId: 'masken', locationId: 'last', variant: '2-Punkt', target: 1 },
+    ]
+  }
+  const card = (name: string) => screen.findByRole('region', { name })
+
+  it('shows one card per vehicle, by name, with its gaps or that it is complete', async () => {
+    goals()
+    renderAt(paths.materialStock, 'check')
+    const rlf = await card('RLF')
+    expect(within(rlf).getByText('1 fehlt')).toBeInTheDocument()
+    expect(within(await card('LAST')).getByText('Vollständig')).toBeInTheDocument()
+    const names = [...document.querySelectorAll('.vehicle-card')].map((c) => c.getAttribute('aria-label'))
+    expect(names).toEqual(['LAST', 'RLF'])
+    expect(within(rlf).getByText('Atemschutzmasken')).toBeInTheDocument()
+    expect(within(rlf).getByRole('link', { name: 'RLF' })).toHaveAttribute('href', paths.vehicleStock('rlf'))
+  })
+
+  it('warns about an overdue mask on a vehicle before its gaps', async () => {
+    goals()
+    data.items[0] = { ...data.items[0], locationId: 'rlf' }
+    renderAt(paths.materialStock, 'check')
+    const rlf = await card('RLF')
+    const warning = within(rlf).getByText('1 überfällig oder defekt im Fahrzeug – nicht verwenden')
+    expect(warning.compareDocumentPosition(within(rlf).getByText('1 fehlt')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(rlf).toHaveAttribute('data-tone', 'danger')
+    expect(within(rlf).getByText('1 überfällig')).toBeInTheDocument()
+  })
+
+  it('counts the vehicles that need attention on the Bestand switch', async () => {
+    goals()
+    renderAt(paths.materialStock, 'check')
+    await card('RLF')
+    expect(ionSegmentButton('Bestand')).toHaveAttribute('data-count', '1')
+  })
+
+  it('says when a vehicle has items but no goal', async () => {
+    renderAt(paths.materialStock, 'check')
+    expect(within(await card('RLF')).getByText('Kein Soll')).toBeInTheDocument()
+  })
+
+  it('lists stock items without a location separately', async () => {
+    data.items[3] = { ...data.items[3], locationId: undefined }
+    renderAt(paths.materialStock, 'check')
+    expect(within(await card('Ohne Standort')).getByText('1 Gerät ohne Standort')).toBeInTheDocument()
+  })
+
+  it('has no card for items without a location when every item has one', async () => {
+    renderAt(paths.materialStock, 'check')
+    await card('RLF')
+    expect(screen.queryByRole('region', { name: 'Ohne Standort' })).not.toBeInTheDocument()
+  })
+
+  it('lists the categories below the vehicles', async () => {
+    renderAt(paths.materialStock, 'check')
+    await card('RLF')
+    expect(screen.getByText('Kategorien')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Lungenautomaten' })).toHaveAttribute('href', paths.category('lungenautomaten'))
+  })
+
+  it('explains an empty Bestand and offers Verwalten to managers', async () => {
+    data.categories = data.categories.map(({ variants: _, ...c }) => c)
+    renderAt(paths.materialStock, 'manage')
+    expect(await screen.findByText('Noch kein Bestand eingerichtet.')).toBeInTheDocument()
+    expect(ionButton('Verwalten')).not.toBeNull()
+  })
+
+  it('offers no Verwalten on an empty Bestand to others', async () => {
+    data.categories = data.categories.map(({ variants: _, ...c }) => c)
+    renderAt(paths.materialStock, 'check')
+    await screen.findByText('Noch kein Bestand eingerichtet.')
+    expect(ionButton('Verwalten')).toBeNull()
+  })
+
+  it('starts with recording a use for members who only record uses', async () => {
+    renderAt(paths.materialStock, 'use')
+    await card('RLF')
+    fireEvent.click(ionButton('Verwendung erfassen')!)
+    expect(await screen.findByRole('heading', { name: 'Verwendung erfassen' })).toBeInTheDocument()
+  })
+
+  it('has no record-use card for a Gerätewart', async () => {
+    renderAt(paths.materialStock, 'check')
+    await card('RLF')
+    expect(ionButton('Verwendung erfassen')).toBeNull()
+  })
+})

@@ -53,7 +53,6 @@
     "allOkBody": "Alle Prüfungen sind aktuell.",
     "dueItemsSectionAria": "Fällige Geräte",
     "upcomingHeading": "Demnächst",
-    "categoriesHeading": "Kategorien",
     "timelineSectionAria": "Zeitplan: {name}",
     "timelineEmpty": "Keine Fälligkeiten.",
     "onVehicle": "im {name}"
@@ -66,7 +65,20 @@
     "withCount": "{name}, {count}"
   },
   "stockView": {
-    "title": "Bestand"
+    "title": "Bestand",
+    "missingOne": "1 fehlt",
+    "missingMany": "{count} fehlen",
+    "complete": "Vollständig",
+    "noGoal": "Kein Soll",
+    "unusableWarning": "{count} überfällig oder defekt im Fahrzeug – nicht verwenden",
+    "noLocationTitle": "Ohne Standort",
+    "noLocationOne": "1 Gerät ohne Standort",
+    "noLocationMany": "{count} Geräte ohne Standort",
+    "categoriesHeading": "Kategorien",
+    "empty": "Noch kein Bestand eingerichtet.",
+    "manage": "Verwalten",
+    "recordUseHint": "Gerät verwendet? Hier erfassen, dann geht es zur Prüfung in die Werkstatt.",
+    "recordUse": "Verwendung erfassen"
   },
   "itemRow": {
     "checkAction": "Prüfen",
@@ -98,6 +110,7 @@
     "missingCount": "Fehlt: {missing}",
     "excessCount": "Überbestand: +{excess}",
     "defectiveNote": "{count} Mangel",
+    "overdueNote": "{count} überfällig",
     "unassignedNote": "{count} ohne Zuordnung",
     "noGoalsHint": "Noch kein Sollbestand hinterlegt.",
     "emptyCategory": "Noch keine aktiven Geräte in dieser Kategorie.",
