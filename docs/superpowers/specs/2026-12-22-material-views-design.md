@@ -27,8 +27,8 @@ scope now. Extends §8 (screens) of `2026-10-29-intern-platform-design.md`.
   Bestand. Its query is kept, so a delivered notification link `/material?geraete=…` opens Fällig with the filter.
   `paths.dueListOf` points to `/material/faellig?geraete=…` from now on.
 - A **switcher** directly under the page header, sticky while scrolling: „Fällig · Zeitplan · Bestand“, the same
-  order for everyone. Fällig shows the number of overdue and due-today items, Bestand the number of vehicles with a
-  gap or an unusable item; Zeitplan has no count. Switching navigates with `replace`, so Back leaves the tab.
+  order for everyone. Fällig shows the number of overdue and due-today items, Bestand the number of missing
+  items plus the unusable ones on vehicles; Zeitplan has no count. Switching navigates with `replace`, so Back leaves the tab.
 - The three views are tab roots (no slide animation). Tapping the Material tab again goes to `/material`, i.e. the
   start view. The tab covers every `/material/*` address, as today.
 - The scan action stays in the header of all three views. For a `use`-only user, Bestand starts with a large

@@ -25,9 +25,9 @@ export async function loadMaterial(): Promise<MaterialData> {
 export const dueNowCount = (items: Item[]) =>
   items.filter((i) => i.status !== 'retired' && ['overdue', 'dueToday', 'care', 'toCheck'].includes(i.dueState)).length
 
-// Vehicles with a gap or an unusable item.
-export const vehiclesNeedingAttention = ({ categories, items, locations, stockGoals }: MaterialData) =>
-  stockByLocation(categories, items, locations, stockGoals).vehicles.filter((v) => v.missing > 0 || (v.unusable > 0 && !v.location.isDefault)).length
+// Everything Bestand asks to put right: items missing to the goals, and unusable ones that are still on a vehicle.
+export const stockProblemCount = ({ categories, items, locations, stockGoals }: MaterialData) =>
+  stockByLocation(categories, items, locations, stockGoals).vehicles.reduce((n, v) => n + v.missing + (v.location.isDefault ? 0 : v.unusable), 0)
 
 const copy = content.material.views
 const targets: Record<MaterialView, string> = { due: paths.materialDue, timeline: paths.materialTimeline, stock: paths.materialStock }
@@ -38,7 +38,7 @@ export default function MaterialViews({ active, data }: { active: MaterialView; 
   const navigate = useNavigate()
   const { canAnywhere } = useSession()
   const views = (['due', 'timeline', 'stock'] as const).filter((view) => view !== 'timeline' || canAnywhere('check'))
-  const counts: Partial<Record<MaterialView, number>> = data ? { due: dueNowCount(data.items), stock: vehiclesNeedingAttention(data) } : {}
+  const counts: Partial<Record<MaterialView, number>> = data ? { due: dueNowCount(data.items), stock: stockProblemCount(data) } : {}
   return (
     <div className="material-views">
       <Segment value={active} aria-label={copy.ariaLabel}>
