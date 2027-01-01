@@ -19,12 +19,12 @@ func TestBootstrapCommand(t *testing.T) {
 		t.Fatalf("%v: %s", err, out.String())
 	}
 	text := out.String()
-	for _, want := range []string{"2 categories", "3 check types", "2 locations", "chef@example.com", "password:"} {
+	for _, want := range []string{"3 categories", "4 check types", "2 locations", "chef@example.com", "password:"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("output lacks %q:\n%s", want, text)
 		}
 	}
-	if n, _ := app.CountRecords("categories"); n != 2 {
+	if n, _ := app.CountRecords("categories"); n != 3 {
 		t.Fatalf("categories: %d", n)
 	}
 }

@@ -134,7 +134,7 @@ Last updated: 2026-11-05. Read this first, then the spec
   PWA scanning offline.
 - **Mask measurements done** (branch `feature/mask-measurements`; spec `specs/2026-11-24-mask-measurements-design.md`,
   plan `plans/2026-11-24-mask-measurements.md`): the paper „AS-Masken Betriebsnachweis“ columns as values. A check
-  type has a switch „Messwerte erfassen“ (`check_types.measurements`, on for the seeded Maskenprüfung); recording
+  type has an „Ablauf“ (`check_types.procedure`, `mask` for the seeded Maskenprüfung); recording
   such a check shows the Dichtprüfung (always from −10 mbar, a 15 s countdown from a start timestamp with
   wake lock and vibration where supported, the pressure after 15 s, which may drop to −8 mbar) and the
   Öffnungsdruck (4,2–8 mbar) with the steps
@@ -146,14 +146,17 @@ Last updated: 2026-11-05. Read this first, then the spec
   `web/e2e/measurements.spec.ts`. Run in Chromium locally; Firefox and WebKit run in CI. Not observed: the
   countdown to zero in a real browser (the e2e only starts it), wake lock and vibration on a real phone, the
   negative sign on iOS keyboards (the fields use the normal keyboard because the number pad has no minus).
+- **Sammelprüfung:** a check type with the Ablauf „Sammelprüfung“ (`procedure` = `bulk`, meant for the Dynamische
+  Hochdruckdichtprüfung of the Trägerplatten by an outside company) can be recorded for many items at once, from the category
+  page: items by location, ticked one by one, all of a location, or by scanning (`pages/BulkCheckPage.tsx`). It records passed
+  checks only and leaves every item where it is; an item with a Mangel is recorded on its own.
 - **Search in Bestand:** a search bar above the locations (`components/ItemSearch.tsx`) finds items by name or code, or by
   scanning with the barcode button, and opens the item; it replaces the „Scannen“ pill there (Fällig and Zeitplan keep
   it). „Umlagern“ is one of the main actions on the Übersicht of an item.
 - **Check from the due list:** a „Prüfen“ button on every due row (for users who may check that category) opens the
   check form of the item directly (`/material/geraete/<id>/pruefung?von=liste`); back and saving return to the list,
   with its filter. The rest of the row still opens the item page. The measurement fields only show for check types
-  with „Messwerte erfassen“ switched on in Verwaltung → Prüfarten; a database that was not created by `make seed` has it off
-  everywhere.
+  whose „Ablauf“ in Verwaltung → Prüfarten is „Maske mit Messwerten“.
 - **Locations done** (branch `feature/locations`, PR pending; spec `specs/2026-11-25-locations-design.md`, plan
   `plans/2026-11-25-locations.md`): every item has a current location from a managed list (`locations`: AS-Werkstatt
   is the default and created by the migration; trucks such as RLF and LAST are added in Verwaltung → Standorte,

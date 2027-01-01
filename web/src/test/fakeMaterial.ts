@@ -11,6 +11,7 @@ export let data = freshData()
 export const failing = {
   reads: false,
   check: false,
+  checkFor: new Set<string>(),
   useFor: new Set<string>(),
   barcode: false,
   initialChecks: false,
@@ -70,6 +71,7 @@ export function resetMaterial() {
   calls.updatedCheckTypes = []
   calls.savedStockGoals = []
   failing.useFor.clear()
+  failing.checkFor.clear()
   calls.uses = []
   calls.checks = []
   calls.retired = []
@@ -156,7 +158,7 @@ export async function recordUse(itemId: string, input: UseInput) {
 const resultLabels = { passed: 'bestanden', defect: 'Mangel', retired: 'ausgeschieden' }
 
 export async function recordCheck(itemId: string, input: CheckInput) {
-  if (failing.check) throw new TypeError('Failed to fetch')
+  if (failing.check || failing.checkFor.has(itemId)) throw new TypeError('Failed to fetch')
   calls.checks.push({ itemId, input })
   const type = data.checkTypes.find((t) => t.id === input.checkTypeId)
   // Like the server: a check with a location moves the item there, without one it notes where the item is.

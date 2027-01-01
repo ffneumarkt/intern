@@ -2,10 +2,10 @@ import { Plus } from 'lucide-react'
 import { List } from '@/components/ui/list'
 import { useState } from 'react'
 import { CheckTypeInUseError } from '../api/errors'
-import { createCheckType, deleteCheckType, updateCheckType, type CheckType } from '../api/material'
+import { createCheckType, deleteCheckType, updateCheckType, type CheckProcedure, type CheckType } from '../api/material'
 import { content, format } from '../content'
 import { useBusy } from '../useBusy'
-import { CheckboxField, Field } from './Field'
+import { CheckboxField, Field, SelectField } from './Field'
 import { requiredMessage, showFirstInvalid } from './required'
 import { useDialogs } from './useDialogs'
 import { ActionBar, BlockButton, ErrorText } from './ui'
@@ -22,7 +22,7 @@ export default function CheckTypeForm({ categoryId, checkType, others, onDone }:
   const [months, setMonths] = useState(checkType?.intervalMonths ? String(checkType.intervalMonths) : '')
   const [afterUse, setAfterUse] = useState(checkType?.afterUse ?? false)
   const [isDefault, setIsDefault] = useState(checkType?.isDefault ?? false)
-  const [measurements, setMeasurements] = useState(checkType?.measurements ?? false)
+  const [procedure, setProcedure] = useState<CheckProcedure>(checkType?.procedure ?? '')
   const [alsoSatisfies, setAlsoSatisfies] = useState(checkType?.alsoSatisfies ?? [])
   const [error, setError] = useState<string | null>(null)
   const [tried, setTried] = useState(false)
@@ -44,7 +44,7 @@ export default function CheckTypeForm({ categoryId, checkType, others, onDone }:
       return
     }
     setError(null)
-    const input = { name, intervalMonths, afterUse, isDefault, measurements, alsoSatisfies }
+    const input = { name, intervalMonths, afterUse, isDefault, procedure, alsoSatisfies }
     try {
       if (checkType) await updateCheckType(checkType.id, input)
       else await createCheckType({ ...input, categoryId })
@@ -72,7 +72,11 @@ export default function CheckTypeForm({ categoryId, checkType, others, onDone }:
         <Field label={copy.intervalLabel} type="number" value={months} onChange={setMonths} />
         <CheckboxField label={copy.afterUseLabel} checked={afterUse} onChange={setAfterUse} />
         <CheckboxField label={copy.isDefaultLabel} checked={isDefault} onChange={setIsDefault} />
-        <CheckboxField label={copy.measurementsLabel} checked={measurements} onChange={setMeasurements} />
+        <SelectField label={copy.procedureLabel} value={procedure} onChange={(value) => setProcedure(value as CheckProcedure)}>
+          <option value="">{copy.procedures.plain}</option>
+          <option value="mask">{copy.procedures.mask}</option>
+          <option value="bulk">{copy.procedures.bulk}</option>
+        </SelectField>
         {others
           .filter((t) => t.id !== checkType?.id)
           .map((t) => (

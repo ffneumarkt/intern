@@ -16,7 +16,7 @@ func TestApplyCreatesTheStationSetup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if summary.Categories != 2 || summary.CheckTypes != 3 || summary.Locations != 2 {
+	if summary.Categories != 3 || summary.CheckTypes != 4 || summary.Locations != 2 {
 		t.Fatalf("summary %+v", summary)
 	}
 	masks, err := app.FindFirstRecordByData("categories", "name", "Atemschutzmasken")
@@ -40,8 +40,15 @@ func TestApplyCreatesTheStationSetup(t *testing.T) {
 	if got := five.GetStringSlice("also_satisfies"); len(got) != 1 || got[0] != standard.Id {
 		t.Fatalf("the 5-year check should also satisfy the mask check: %v", got)
 	}
-	if !standard.GetBool("is_default") || !standard.GetBool("measurements") {
+	if !standard.GetBool("is_default") || standard.GetString("procedure") != "mask" {
 		t.Fatal("the mask check is the default and records measurements")
+	}
+	plates, err := app.FindFirstRecordByData("check_types", "name", "Dynamische Hochdruckdichtprüfung")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plates.GetString("procedure") != "bulk" || plates.GetInt("interval_months") != 12 || plates.GetBool("after_use") {
+		t.Fatalf("the plates are checked together every year: %v", plates.PublicExport())
 	}
 	for _, name := range []string{"RLF", "LAST"} {
 		if _, err := app.FindFirstRecordByData("locations", "name", name); err != nil {
@@ -78,7 +85,7 @@ func TestApplyTwiceChangesNothing(t *testing.T) {
 	if summary.Categories+summary.CheckTypes+summary.Locations != 0 {
 		t.Fatalf("second run created %+v", summary)
 	}
-	if n, _ := app.CountRecords("categories"); n != 2 {
+	if n, _ := app.CountRecords("categories"); n != 3 {
 		t.Fatalf("categories: %d", n)
 	}
 }
@@ -93,7 +100,7 @@ func TestApplyKeepsWhatIsThereAndAddsWhatIsMissing(t *testing.T) {
 	if masks.GetInt("max_service_life_years") != 10 {
 		t.Fatal("an existing category is left as it is")
 	}
-	if n, _ := app.CountRecords("check_types"); n != 3 {
+	if n, _ := app.CountRecords("check_types"); n != 4 {
 		t.Fatalf("the check types of an existing category are still added: %d", n)
 	}
 }
@@ -122,8 +129,8 @@ func TestCreateAdminMakesAnAdminOfEverything(t *testing.T) {
 		t.Fatalf("holders %+v", holders)
 	}
 	permissions, _ := app.FindAllRecords("permissions")
-	if len(permissions) != 2 {
-		t.Fatalf("manage on both categories expected, got %d", len(permissions))
+	if len(permissions) != 3 {
+		t.Fatalf("manage on every category expected, got %d", len(permissions))
 	}
 	for _, p := range permissions {
 		if p.GetString("level") != "manage" {
@@ -165,7 +172,7 @@ func TestApplyIfEmptyAppliesOnAnEmptyDatabase(t *testing.T) {
 	if err != nil || !applied {
 		t.Fatalf("applied %v, err %v", applied, err)
 	}
-	if summary.Categories != 2 {
+	if summary.Categories != 3 {
 		t.Fatalf("summary %+v", summary)
 	}
 }

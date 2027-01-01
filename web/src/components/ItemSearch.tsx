@@ -1,16 +1,13 @@
-import { ScanBarcode, X } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { List } from '@/components/ui/list'
 import { content, format } from '../content'
-import { findByBarcode, searchItems } from '../material/items'
+import { findByBarcode, findOne, searchItems } from '../material/items'
 import { locationName } from '../material/locations'
 import { paths } from '../routes'
-import { Field } from './Field'
 import ItemRow from './ItemRow'
 import type { MaterialData } from './MaterialViews'
-import Scanner from './Scanner'
-import { AppButton, Card } from './ui'
+import SearchBar from './SearchBar'
 
 const copy = content.material.search
 
@@ -20,49 +17,23 @@ export default function ItemSearch({ data, children }: { data: MaterialData; chi
   const { categories, items, locations } = data
   const navigate = useNavigate()
   const [text, setText] = useState('')
-  const [scanning, setScanning] = useState(false)
   const query = text.trim()
   const matches = searchItems(items, query, [])
 
   const scanned = (code: string) => {
-    setScanning(false)
     const item = findByBarcode(items, code)
     if (item) navigate(paths.item(item.id))
     else setText(code)
   }
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    const item = findByBarcode(items, query) ?? (matches.length === 1 ? matches[0] : undefined)
+  const submit = () => {
+    const item = findOne(items, query)
     if (item) navigate(paths.item(item.id))
   }
 
   return (
     <>
-      <form role="search" onSubmit={submit}>
-        <List>
-          <Field
-            label={copy.label}
-            placeholderOnly
-            clearable
-            autoComplete="off"
-            autoCapitalize="off"
-            enterKeyHint="search"
-            value={text}
-            onChange={setText}
-            end={
-              <AppButton fill="clear" className="-mr-2 w-11 px-0" aria-label={scanning ? copy.closeCamera : copy.scan} onClick={() => setScanning(!scanning)}>
-                {scanning ? <X className="size-6" aria-hidden="true" /> : <ScanBarcode className="size-6" aria-hidden="true" />}
-              </AppButton>
-            }
-          />
-        </List>
-      </form>
-      {scanning && (
-        <Card>
-          <Scanner onCode={scanned} />
-        </Card>
-      )}
+      <SearchBar text={text} onText={setText} onSubmit={submit} onCode={scanned} />
       {!query && children}
       {query && matches.length === 0 && <p className="ui-empty">{format(copy.notFound, { text: query })}</p>}
       {matches.length > 0 && (

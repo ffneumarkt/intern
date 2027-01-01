@@ -50,22 +50,25 @@ func (s *seeder) run() {
 		"care_steps": material.MaskCareSteps(),
 	})
 	regulators := s.create("categories", map[string]any{"name": "Lungenautomaten"})
+	plates := s.create("categories", map[string]any{"name": "Trägerplatten"})
 
 	s.user("keine", "Keine Berechtigung", "")
-	s.user("verwendung", "Stationsrechner", "use", masks, regulators)
-	s.user("pruefung", "Prüfer", "check", masks, regulators)
-	s.checker = s.user("verwaltung", "Verwalter", "manage", masks, regulators)
+	s.user("verwendung", "Stationsrechner", "use", masks, regulators, plates)
+	s.user("pruefung", "Prüfer", "check", masks, regulators, plates)
+	s.checker = s.user("verwaltung", "Verwalter", "manage", masks, regulators, plates)
 	// The dev manager administers the app, so the admin screens can be tried with make seed.
 	for _, area := range admin.Areas {
 		s.create("admin_rights", map[string]any{"user": s.id(s.checker), "area": area})
 	}
 
 	maskCheck := s.create("check_types", map[string]any{"category": s.id(masks), "name": "Maskenprüfung",
-		"interval_months": 12, "after_use": true, "is_default": true, "measurements": true})
+		"interval_months": 12, "after_use": true, "is_default": true, "procedure": "mask"})
 	fiveYear := s.create("check_types", map[string]any{"category": s.id(masks), "name": "5-Jahres-Prüfung",
 		"interval_months": 60, "also_satisfies": []string{s.id(maskCheck)}})
 	regulatorCheck := s.create("check_types", map[string]any{"category": s.id(regulators), "name": "Jahresprüfung",
 		"interval_months": 12, "after_use": true})
+	plateCheck := s.create("check_types", map[string]any{"category": s.id(plates), "name": "Dynamische Hochdruckdichtprüfung",
+		"interval_months": 12, "is_default": true, "procedure": "bulk"})
 
 	// The migration created the workshop; the trucks are added here.
 	workshop, err := s.app.FindFirstRecordByData("locations", "is_default", true)
@@ -126,6 +129,13 @@ func (s *seeder) run() {
 
 	regulator := s.create("items", map[string]any{"category": s.id(regulators), "name": "LA 01", "barcode": "L-001", "status": "active", "location": s.id(rlf)})
 	s.check(regulator, regulatorCheck, s.day(-1, 6), "passed", "")
+
+	// An outside company checks the plates of all trucks together.
+	for number, place := range map[string]*core.Record{"01": rlf, "02": rlf, "03": last} {
+		plate := s.create("items", map[string]any{"category": s.id(plates), "name": "Trägerplatte " + number, "barcode": "T-0" + number,
+			"status": "active", "location": s.id(place)})
+		s.check(plate, plateCheck, s.day(-1, 120), "passed", "")
+	}
 }
 
 func (s *seeder) day(years, days int) string {

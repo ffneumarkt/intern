@@ -626,7 +626,7 @@ describe('saving a use', () => {
 
 describe('recording a check with measurements', () => {
   async function open() {
-    data.checkTypes[0].measurements = true
+    data.checkTypes[0].procedure = 'mask'
     renderAt(paths.recordCheck('m01'), 'check')
     await findIon(() => ionSelect('Prüfart'))
   }
@@ -1132,7 +1132,7 @@ describe('required fields', () => {
 
   describe('readings of a check', () => {
     const open = async () => {
-      data.checkTypes = data.checkTypes.map((t, i) => (i === 0 ? { ...t, measurements: true } : t))
+      data.checkTypes = data.checkTypes.map((t, i) => (i === 0 ? { ...t, procedure: 'mask' as const } : t))
       renderAt(paths.recordCheck('m01'), 'check')
       await findIon(() => ionSelect('Prüfart'))
     }
@@ -1279,7 +1279,7 @@ describe('locations in the forms', () => {
     })
 
     it('follows the suggested result of the readings', async () => {
-      data.checkTypes = data.checkTypes.map((t, i) => (i === 0 ? { ...t, measurements: true } : t))
+      data.checkTypes = data.checkTypes.map((t, i) => (i === 0 ? { ...t, procedure: 'mask' as const } : t))
       await open()
       typeInto(screen.getByLabelText('Druck nach 15 s (mbar)'), '-5')
       typeInto(screen.getByLabelText('Öffnungsdruck (mbar)'), '5')
@@ -1622,7 +1622,7 @@ describe('manage', () => {
       intervalMonths: 6,
       afterUse: true,
       isDefault: true,
-      measurements: false,
+      procedure: '',
       alsoSatisfies: ['maskenpruefung'],
     })
   })
@@ -1631,22 +1631,22 @@ describe('manage', () => {
     await openNewCheckType()
     set('Name', 'Dichtheitsprüfung')
     set('Intervall in Monaten', '12')
-    fireEvent.click(screen.getByLabelText('Messwerte erfassen'))
+    expect([...ionSelect('Ablauf')!.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Ohne Messwerte', 'Maske mit Messwerten', 'Sammelprüfung'])
+    choose(ionSelect('Ablauf')!, 'mask')
     fireEvent.click(ionButton('Prüfart anlegen')!)
     await waitFor(() => expect(calls.createdCheckTypes).toHaveLength(1))
-    expect(calls.createdCheckTypes[0].measurements).toBe(true)
+    expect(calls.createdCheckTypes[0].procedure).toBe('mask')
   })
 
-  it('shows the measurements switch of an existing check type and saves a change', async () => {
-    data.checkTypes[0].measurements = true
+  it('shows the procedure of an existing check type and saves a change', async () => {
+    data.checkTypes[0].procedure = 'mask'
     await openCheckTypes()
     fireEvent.click(await findIon(() => ionItem('Maskenprüfung')))
-    const toggle = await screen.findByLabelText('Messwerte erfassen')
-    expect(toggle).toBeChecked()
-    fireEvent.click(toggle)
+    expect(await findIon(() => ionSelect('Ablauf'))).toHaveValue('mask')
+    choose(ionSelect('Ablauf')!, '')
     fireEvent.click(ionButton('Speichern')!)
     await waitFor(() => expect(calls.updatedCheckTypes).toHaveLength(1))
-    expect(calls.updatedCheckTypes[0].input.measurements).toBe(false)
+    expect(calls.updatedCheckTypes[0].input.procedure).toBe('')
   })
 
   it('edits a check type, offering only others of its category', async () => {
@@ -2956,6 +2956,122 @@ describe('vehicle stock', () => {
     expect(await screen.findByRole('heading', { name: 'RLF' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Zurück' }))
     expect(await screen.findByRole('heading', { name: 'Bestand' })).toBeInTheDocument()
+  })
+})
+
+describe('Sammelprüfung', () => {
+  const setUp = (level: Level = 'check') => {
+    data.categories = [...data.categories, { id: 'platten', name: 'Trägerplatten' }]
+    data.checkTypes = [...data.checkTypes, { id: 'hochdruck', categoryId: 'platten', name: 'Hochdruckprüfung', intervalMonths: 12, afterUse: false, isDefault: true, procedure: 'bulk', alsoSatisfies: [] }]
+    const plate = (n: string, locationId: string, extra = {}) => ({ id: `p${n}`, categoryId: 'platten', name: `Platte ${n}`, barcode: `P-${n}`, locationId, status: 'active' as const, dueState: 'dueSoon' as const, dues: [], ...extra })
+    data.items = [...data.items, plate('1', 'rlf'), plate('2', 'rlf'), plate('3', 'last'), plate('4', 'last', { status: 'retired' })]
+    signInAs(level, { platten: level })
+  }
+  const open = async () => {
+    setUp()
+    render(<App initialPath={paths.bulkCheck('platten')} />)
+    await screen.findByRole('region', { name: 'RLF' })
+  }
+  const box = (name: string) => screen.getByRole('checkbox', { name: new RegExp(name) })
+  const save = (count: string) => fireEvent.click(ionButton(`${count} als bestanden speichern`)!)
+  const saved = () => calls.checks.map((c) => c.itemId)
+
+  it('opens from the category of such a check type only', async () => {
+    setUp()
+    render(<App initialPath={paths.category('platten')} />)
+    fireEvent.click(await findIon(() => ionButton('Sammelprüfung')))
+    expect(await screen.findByRole('heading', { name: 'Sammelprüfung' })).toBeInTheDocument()
+    cleanup()
+    renderAt(paths.category('masken'), 'check')
+    await screen.findByText('Maske 01')
+    expect(ionButton('Sammelprüfung')).toBeNull()
+  })
+
+  it('is only for those who may check the category', async () => {
+    setUp('use')
+    render(<App initialPath={paths.category('platten')} />)
+    await screen.findByText('Platte 1')
+    expect(ionButton('Sammelprüfung')).toBeNull()
+    cleanup()
+    render(<App initialPath={paths.bulkCheck('platten')} />)
+    expect(await screen.findByText('Keine Berechtigung.')).toBeInTheDocument()
+  })
+
+  it('lists the items by location, without retired ones, nothing ticked', async () => {
+    await open()
+    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['LAST', 'RLF'])
+    expect(within(screen.getByRole('region', { name: 'RLF' })).getAllByRole('checkbox')).toHaveLength(2)
+    expect(within(screen.getByRole('region', { name: 'LAST' })).getAllByRole('checkbox')).toHaveLength(1)
+    expect(screen.getAllByRole('checkbox').some((b) => (b as HTMLInputElement).checked)).toBe(false)
+    expect(ionButton('Geräte auswählen')).toBeDisabled()
+  })
+
+  it('ticks a whole location at once and unticks it again', async () => {
+    await open()
+    const rlf = within(screen.getByRole('region', { name: 'RLF' }))
+    fireEvent.click(rlf.getByRole('button', { name: 'Alle in RLF auswählen' }))
+    expect([box('Platte 1'), box('Platte 2')].every((b) => (b as HTMLInputElement).checked)).toBe(true)
+    expect(box('Platte 3')).not.toBeChecked()
+    fireEvent.click(rlf.getByRole('button', { name: 'Alle in RLF abwählen' }))
+    expect(box('Platte 1')).not.toBeChecked()
+  })
+
+  it('records one passed check per ticked item, leaving each where it is', async () => {
+    await open()
+    typeInto(screen.getByLabelText('Datum'), '2026-10-20')
+    typeInto(screen.getByLabelText('Notiz'), 'Firma Test')
+    fireEvent.click(screen.getByRole('button', { name: 'Alle in RLF auswählen' }))
+    save('2 Geräte')
+    await waitFor(() => expect(saved()).toEqual(['p1', 'p2']))
+    expect(calls.checks[0].input).toEqual({ checkTypeId: 'hochdruck', date: '2026-10-20', result: 'passed', note: 'Firma Test' })
+    expect(await screen.findByRole('heading', { name: 'Trägerplatten' })).toBeInTheDocument()
+  })
+
+  it('ticks scanned items one after the other, the camera stays on', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Code scannen' }))
+    scanCode('P-1')
+    scanCode('P-3')
+    expect(box('Platte 1')).toBeChecked()
+    expect(box('Platte 3')).toBeChecked()
+    expect(scannerActive()).toBe(true)
+    // A device of another category does not belong here.
+    scanCode('M-001')
+    expect(await screen.findByText('Nicht gefunden: M-001')).toBeInTheDocument()
+  })
+
+  it('narrows the list while typing and keeps what is ticked', async () => {
+    await open()
+    fireEvent.click(box('Platte 1'))
+    const search = screen.getByLabelText('Gerät suchen')
+    typeInto(search, 'platte 3')
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+    fireEvent.submit(search.closest('form')!)
+    expect(search).toHaveValue('')
+    expect(box('Platte 1')).toBeChecked()
+    expect(box('Platte 3')).toBeChecked()
+  })
+
+  it('keeps only the unsaved ones ticked when saving stops halfway', async () => {
+    await open()
+    failing.checkFor.add('p2')
+    for (const name of ['Platte 1', 'Platte 2']) fireEvent.click(box(name))
+    save('2 Geräte')
+    expect(await screen.findByText('Speichern fehlgeschlagen.')).toBeInTheDocument()
+    expect(box('Platte 1')).not.toBeChecked()
+    expect(box('Platte 2')).toBeChecked()
+    failing.checkFor.clear()
+    save('1 Gerät')
+    await waitFor(() => expect(saved()).toEqual(['p1', 'p2']))
+  })
+
+  it('refuses a date in the future', async () => {
+    await open()
+    typeInto(screen.getByLabelText('Datum'), '2999-01-01')
+    fireEvent.click(box('Platte 1'))
+    save('1 Gerät')
+    await waitFor(() => expect(screen.getByText(/Zukunft/)).toBeInTheDocument())
+    expect(calls.checks).toEqual([])
   })
 })
 

@@ -38,6 +38,10 @@ export interface OpenCare {
   until?: string
 }
 
+// How a check is done: 'mask' asks for the readings of the mask test, 'bulk' is done by an outside company for many
+// items at once and can be recorded together (BulkCheckPage); '' is a plain check.
+export type CheckProcedure = '' | 'mask' | 'bulk'
+
 export interface CheckType {
   id: string
   categoryId: string
@@ -45,8 +49,7 @@ export interface CheckType {
   intervalMonths?: number
   afterUse: boolean
   isDefault: boolean
-  // Asks for the Dichtprüfung and Öffnungsdruck readings when a check is recorded.
-  measurements: boolean
+  procedure: CheckProcedure
   alsoSatisfies: string[]
 }
 
@@ -248,7 +251,7 @@ export async function listCheckTypes(): Promise<CheckType[]> {
     intervalMonths: r.interval_months || undefined,
     afterUse: r.after_use,
     isDefault: r.is_default,
-    measurements: !!r.measurements,
+    procedure: r.procedure ?? '',
     alsoSatisfies: r.also_satisfies ?? [],
   }))
 }
@@ -416,7 +419,7 @@ export interface CheckTypeInput {
   intervalMonths: number
   afterUse: boolean
   isDefault: boolean
-  measurements: boolean
+  procedure: CheckProcedure
   alsoSatisfies: string[]
 }
 
@@ -435,7 +438,7 @@ const checkTypeFields = (input: Omit<CheckTypeInput, 'categoryId'>) => ({
   interval_months: input.intervalMonths,
   after_use: input.afterUse,
   is_default: input.isDefault,
-  measurements: input.measurements,
+  procedure: input.procedure,
   also_satisfies: input.alsoSatisfies,
 })
 

@@ -28,7 +28,7 @@ type checkType struct {
 	IntervalMonths int      `json:"intervalMonths"`
 	AfterUse       bool     `json:"afterUse"`
 	IsDefault      bool     `json:"isDefault"`
-	Measurements   bool     `json:"measurements"`
+	Procedure      string   `json:"procedure"`
 	AlsoSatisfies  []string `json:"alsoSatisfies"`
 }
 
@@ -83,7 +83,7 @@ func Apply(app core.App) (Summary, error) {
 					r.Set("interval_months", t.IntervalMonths)
 					r.Set("after_use", t.AfterUse)
 					r.Set("is_default", t.IsDefault)
-					r.Set("measurements", t.Measurements)
+					r.Set("procedure", t.Procedure)
 					r.Set("also_satisfies", satisfies)
 				})
 				if err != nil {
