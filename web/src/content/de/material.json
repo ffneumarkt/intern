@@ -235,6 +235,23 @@
     "unchangedConfirm": "Werte unverändert übernehmen?",
     "unchangedConfirmButton": "Übernehmen"
   },
+  "bulkCheck": {
+    "title": "Sammelprüfung",
+    "checkTypeLabel": "Prüfart",
+    "dateLabel": "Datum",
+    "noteLabel": "Notiz",
+    "hint": "Nur bestandene Geräte auswählen. Ein Gerät mit Mangel wird einzeln erfasst.",
+    "noLocation": "Ohne Standort",
+    "empty": "Keine Geräte in dieser Kategorie.",
+    "groupHeader": "{name} · {count}/{total}",
+    "tickAll": "Alle",
+    "untickAll": "Keine",
+    "tickAllAria": "Alle in {name} auswählen",
+    "untickAllAria": "Alle in {name} abwählen",
+    "saveNone": "Geräte auswählen",
+    "saveOne": "1 Gerät als bestanden speichern",
+    "saveMany": "{count} Geräte als bestanden speichern"
+  },
   "measurements": {
     "readings": {
       "header": "Messwerte",
@@ -303,7 +320,12 @@
       "intervalLabel": "Intervall in Monaten",
       "afterUseLabel": "nach Verwendung",
       "isDefaultLabel": "Standardprüfung",
-      "measurementsLabel": "Messwerte erfassen",
+      "procedureLabel": "Ablauf",
+      "procedures": {
+        "plain": "Ohne Messwerte",
+        "mask": "Maske mit Messwerten",
+        "bulk": "Sammelprüfung"
+      },
       "alsoSatisfiesLabel": "gilt auch als {name}",
       "triggerRequired": "Intervall oder „nach Verwendung“ angeben.",
       "createSubmit": "Prüfart anlegen",

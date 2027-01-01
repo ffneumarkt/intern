@@ -10,14 +10,6 @@ func TestChecksStoreMeasurements(t *testing.T) {
 	app := testenv.New(t)
 	w := testenv.Seed(t, app)
 
-	checkTypes, err := app.FindCollectionByNameOrId("check_types")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if checkTypes.Fields.GetByName("measurements") == nil {
-		t.Fatal("check_types has no measurements field")
-	}
-
 	checks, err := app.FindCollectionByNameOrId("checks")
 	if err != nil {
 		t.Fatal(err)

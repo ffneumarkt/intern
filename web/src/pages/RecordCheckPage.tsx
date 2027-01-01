@@ -57,7 +57,7 @@ export default function RecordCheckPage() {
           const item = items.find((i) => i.id === itemId)
           const types = checkTypes.filter((t) => t.categoryId === item?.categoryId)
           const checkTypeId = selectedType || (types.find((t) => t.isDefault) ?? types[0])?.id || ''
-          const measured = types.find((t) => t.id === checkTypeId)?.measurements ?? false
+          const measured = types.find((t) => t.id === checkTypeId)?.procedure === 'mask'
           // With readings the result is suggested from them until the user picks one.
           const passes = measured ? measurementsPass(readings.end, readings.opening) : null
           const shownResult: CheckInput['result'] = !resultPicked && passes !== null ? (passes ? 'passed' : 'defect') : result

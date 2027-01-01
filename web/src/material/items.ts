@@ -13,3 +13,9 @@ export function searchItems(items: Item[], text: string, excludeIds: string[]) {
       (i.barcode?.toLowerCase().includes(q) || i.name.toLowerCase().includes(q)),
   )
 }
+
+// The one item a typed text means: the one with exactly this code, or the only match.
+export function findOne(items: Item[], text: string): Item | undefined {
+  const matches = searchItems(items, text, [])
+  return findByBarcode(items, text.trim()) ?? (matches.length === 1 ? matches[0] : undefined)
+}

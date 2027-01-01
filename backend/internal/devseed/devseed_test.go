@@ -81,7 +81,7 @@ func TestSeedGivesEachUserItsLevel(t *testing.T) {
 		}
 		permissions, err := app.FindRecordsByFilter("permissions", "user = {:user} && level = {:level}", "", 0, 0,
 			map[string]any{"user": user.Id, "level": level})
-		if err != nil || len(permissions) != 2 {
+		if err != nil || len(permissions) != 3 {
 			t.Errorf("%s: %d permissions, err %v", email, len(permissions), err)
 		}
 		if !user.ValidatePassword(devseed.Password) {

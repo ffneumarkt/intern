@@ -6,6 +6,7 @@ import AdminUseKindsPage from './pages/AdminUseKindsPage'
 import AdminPage from './pages/AdminPage'
 import CategoriesPage from './pages/CategoriesPage'
 import CategoryEditPage from './pages/CategoryEditPage'
+import BulkCheckPage from './pages/BulkCheckPage'
 import CategoryPage from './pages/CategoryPage'
 import CorrectionPage from './pages/CorrectionPage'
 import DuePage from './pages/DuePage'
@@ -268,6 +269,7 @@ function Shell() {
           {material(paths.materialStock, <StockPage />)}
           {material(paths.vehicleStock(), <VehicleStockPage />)}
           {material(paths.category(), <CategoryPage />)}
+          {material(paths.bulkCheck(), <BulkCheckPage />)}
           {material(paths.item(), <ItemPage />)}
           {material(paths.itemEdit(), <ItemEditPage />)}
           {material(paths.itemNew(), <ItemEditPage />)}
