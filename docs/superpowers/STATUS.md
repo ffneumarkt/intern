@@ -146,6 +146,9 @@ Last updated: 2026-11-05. Read this first, then the spec
   `web/e2e/measurements.spec.ts`. Run in Chromium locally; Firefox and WebKit run in CI. Not observed: the
   countdown to zero in a real browser (the e2e only starts it), wake lock and vibration on a real phone, the
   negative sign on iOS keyboards (the fields use the normal keyboard because the number pad has no minus).
+- **Search in Bestand:** a search bar above the locations (`components/ItemSearch.tsx`) finds items by name or code, or by
+  scanning with the barcode button, and opens the item; it replaces the „Scannen“ pill there (Fällig and Zeitplan keep
+  it). „Umlagern“ is one of the main actions on the Übersicht of an item.
 - **Check from the due list:** a „Prüfen“ button on every due row (for users who may check that category) opens the
   check form of the item directly (`/material/geraete/<id>/pruefung?von=liste`); back and saving return to the list,
   with its filter. The rest of the row still opens the item page. The measurement fields only show for check types

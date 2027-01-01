@@ -44,6 +44,14 @@ async function markDefective(request: APIRequestContext, itemId: string) {
 test.describe('as verwendung', () => {
   test.use({ storageState: authState('verwendung') })
 
+  test('finds an item in Bestand by typing', async ({ page }) => {
+    await page.goto('/material/bestand')
+    await page.getByLabel('Gerät suchen').fill('M-002')
+    await expect(page.getByRole('region', { name: 'Suchergebnisse' }).getByRole('heading')).toHaveText(['Maske 02'])
+    await page.getByLabel('Gerät suchen').press('Enter')
+    await expect(page.getByText('Fälligkeiten')).toBeVisible()
+  })
+
   test('opens Fällig from a notification link', async ({ page, request }) => {
     const name = `E2E Link ${randomBytes(3).toString('hex')}`
     const id = await maskOnRlf(request, name)

@@ -305,7 +305,7 @@ describe('item', () => {
       expect(screen.queryByText('Seriennummer: DR-4711-01')).not.toBeInTheDocument()
       expect(button('Bearbeiten')).not.toBeInTheDocument()
       expect(button('Ausscheiden')).not.toBeInTheDocument()
-      expect(button('Umlagern')).not.toBeInTheDocument()
+      expect(button('Umlagern')).toBeInTheDocument()
     })
 
     it('holds the facts and the rare actions under Einstellungen', async () => {
@@ -313,7 +313,7 @@ describe('item', () => {
       fireEvent.click(await findIon(() => ionSegmentButton('Einstellungen')))
       expect(await screen.findByText('Seriennummer: DR-4711-01')).toBeInTheDocument()
       expect(screen.getByText('Code: M-001')).toBeInTheDocument()
-      for (const name of ['Bearbeiten', 'Umlagern', 'Ausscheiden']) expect(button(name)).toBeInTheDocument()
+      for (const name of ['Bearbeiten', 'Ausscheiden']) expect(button(name)).toBeInTheDocument()
       expect(screen.queryByText('Lebensdauer')).not.toBeInTheDocument()
       expect(button('Verwendung erfassen')).not.toBeInTheDocument()
     })
@@ -2959,9 +2959,77 @@ describe('vehicle stock', () => {
   })
 })
 
+describe('searching in Bestand', () => {
+  const open = async () => {
+    renderAt(paths.materialStock, 'use')
+    return await screen.findByLabelText('Gerät suchen')
+  }
+  const results = () => screen.queryByRole('region', { name: 'Suchergebnisse' })
+
+  it('has a search bar above the locations instead of the Scannen pill', async () => {
+    const input = await open()
+    expect(screen.getByRole('tablist', { name: 'Ansicht' }).compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(input.compareDocumentPosition(screen.getByRole('region', { name: 'RLF' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.querySelector('.scan-action')).toBeNull()
+  })
+
+  it('shows the matching items in place of the locations while typing, and opens one', async () => {
+    typeInto(await open(), 'maske 02')
+    expect(within(results()!).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Maske 02'])
+    expect(screen.queryByRole('region', { name: 'RLF' })).toBeNull()
+    fireEvent.click(within(results()!).getByText('Maske 02'))
+    expect(await screen.findByText('Fälligkeiten')).toBeInTheDocument()
+  })
+
+  it('brings the locations back when the text is cleared', async () => {
+    const input = await open()
+    typeInto(input, 'maske')
+    typeInto(input, '')
+    expect(results()).toBeNull()
+    expect(screen.getByRole('region', { name: 'RLF' })).toBeInTheDocument()
+  })
+
+  it('says when nothing matches', async () => {
+    typeInto(await open(), 'xyz')
+    expect(screen.getByText('Nicht gefunden: xyz')).toBeInTheDocument()
+  })
+
+  it('starts the camera only on the barcode button and opens the scanned item', async () => {
+    await open()
+    expect(scannerStarted()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Code scannen' }))
+    expect(scannerActive()).toBe(true)
+    scanCode('M-002')
+    expect(await screen.findByRole('heading', { name: 'Maske 02' })).toBeInTheDocument()
+    expect(await screen.findByText('Fälligkeiten')).toBeInTheDocument()
+  })
+
+  it('stops the camera with the same button', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Code scannen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Kamera schließen' }))
+    expect(screen.queryByTestId('scanner')).toBeNull()
+    expect(scannerActive()).toBe(false)
+  })
+
+  it('reports an unknown code and stays', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Code scannen' }))
+    scanCode('UNKNOWN-1')
+    expect(await screen.findByText('Nicht gefunden: UNKNOWN-1')).toBeInTheDocument()
+  })
+
+  it('opens the item of a typed code with Enter', async () => {
+    const input = await open()
+    typeInto(input, 'M-002')
+    fireEvent.submit(input.closest('form')!)
+    expect(await screen.findByText('Fälligkeiten')).toBeInTheDocument()
+  })
+})
+
 describe('moving an item from its page', () => {
   it('moves the item to another location after asking', async () => {
-    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'use')
+    renderAt(paths.item('m01'), 'use')
     fireEvent.click(await findIon(() => ionButton('Umlagern')))
     const target = await findIon(() => ionSelect('Nach'))
     expect([...target.querySelectorAll('option')].filter((o) => o.value).map((o) => o.textContent)).toEqual(['LAST', 'RLF'])
@@ -2975,8 +3043,24 @@ describe('moving an item from its page', () => {
     expect(await screen.findByText('Umgelagert: AS-Werkstatt → RLF')).toBeInTheDocument()
   })
 
+  it('hides the other actions while a location is chosen, and brings them back on Abbrechen', async () => {
+    renderAt(paths.item('m01'), 'check')
+    fireEvent.click(await findIon(() => ionButton('Umlagern')))
+    await findIon(() => ionSelect('Nach'))
+    expect(ionButton('Prüfung erfassen')).toBeNull()
+    fireEvent.click(ionButton('Abbrechen')!)
+    expect(await findIon(() => ionButton('Prüfung erfassen'))).toBeInTheDocument()
+    expect(ionSelect('Nach')).toBeNull()
+  })
+
+  it('is no longer under Einstellungen', async () => {
+    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'manage')
+    await findIon(() => ionButton('Bearbeiten'))
+    expect(ionButton('Umlagern')).toBeNull()
+  })
+
   it('asks for a location before moving', async () => {
-    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'use')
+    renderAt(paths.item('m01'), 'use')
     fireEvent.click(await findIon(() => ionButton('Umlagern')))
     fireEvent.click(await findIon(() => ionButton('Verschieben')))
     expect(await screen.findByText('Bitte ausfüllen.')).toBeInTheDocument()
@@ -2992,7 +3076,7 @@ describe('moving an item from its page', () => {
 
   it('announces a failed move', async () => {
     failing.move = true
-    renderAt(`${paths.item('m01')}?ansicht=einstellungen`, 'use')
+    renderAt(paths.item('m01'), 'use')
     fireEvent.click(await findIon(() => ionButton('Umlagern')))
     choose(await findIon(() => ionSelect('Nach')), 'rlf')
     fireEvent.click(ionButton('Verschieben')!)

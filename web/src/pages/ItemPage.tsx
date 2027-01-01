@@ -186,11 +186,6 @@ export default function ItemPage() {
                       {common.actions.edit}
                     </AppButton>
                   )}
-                  {active && can(item.categoryId, 'use') && !moving && locations.some((l) => l.id !== item.locationId) && (
-                    <AppButton color="medium" fill="outline" onClick={() => setMoving(true)}>
-                      {copy.move}
-                    </AppButton>
-                  )}
                   {active && can(item.categoryId, 'check') && (
                     <AppButton color="danger" fill="outline" onClick={() => retire(item)}>
                       {copy.retire}
@@ -198,7 +193,7 @@ export default function ItemPage() {
                   )}
                 </div>
               )}
-              {tab === 'einstellungen' && moving && active && (
+              {tab === 'uebersicht' && moving && active && (
                 <section aria-label={copy.move}>
                   <List>
                     <SelectField
@@ -271,8 +266,8 @@ export default function ItemPage() {
                   ))}
                 </List>
               )}
-              {tab === 'uebersicht' && active && (
-                // The two main actions, one above the other and equally prominent; the check in its own green, the use in the red of the app.
+              {tab === 'uebersicht' && active && !moving && (
+                // The main actions, one above the other: the check in its own green, the use in the red of the app, and moving in grey.
                 <ActionBar>
                   {can(item.categoryId, 'check') && (
                     <BlockButton color="check" routerLink={paths.recordCheck(item.id)}>
@@ -280,6 +275,11 @@ export default function ItemPage() {
                     </BlockButton>
                   )}
                   <BlockButton routerLink={paths.recordUseFor(item.id)}>{copy.recordUse}</BlockButton>
+                  {can(item.categoryId, 'use') && locations.some((l) => l.id !== item.locationId) && (
+                    <BlockButton color="medium" fill="outline" onClick={() => setMoving(true)}>
+                      {copy.move}
+                    </BlockButton>
+                  )}
                 </ActionBar>
               )}
             </>

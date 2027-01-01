@@ -63,6 +63,13 @@
     "stock": "Bestand",
     "withCount": "{name}, {count}"
   },
+  "search": {
+    "label": "Gerät suchen",
+    "scan": "Code scannen",
+    "closeCamera": "Kamera schließen",
+    "resultsAria": "Suchergebnisse",
+    "notFound": "Nicht gefunden: {text}"
+  },
   "stockView": {
     "title": "Bestand",
     "missingOne": "1 fehlt",
