@@ -1,4 +1,5 @@
-import { AppButton } from './ui'
+import { Pause, Play, Square, type LucideIcon } from 'lucide-react'
+import { AppButton, Checklist } from './ui'
 import { List, ListHeader } from '@/components/ui/list'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { content, format } from '../content'
@@ -6,12 +7,13 @@ import {
   formatMbar,
   formatStep,
   leakLimitMbar,
-  leakLoss,
   leakOk,
   leakReadingProblem,
   leakSeconds,
   leakStartMbar,
   openingHint,
+  openingMaxMbar,
+  openingMinMbar,
   parseMbar,
   stepMbar,
   stepsDown,
@@ -23,27 +25,21 @@ import ListNote from './ListNote'
 import { requiredMessage } from './required'
 
 export interface Readings {
-  start: number | null
   end: number | null
   opening: number | null
   // Whether the user changed any of the defaults.
   touched: boolean
 }
 
-// The two readings of the mask test, as on the paper sheet: the Dichtprüfung with a 60 second
-// countdown and the Öffnungsdruck of the exhalation valve. Reports the parsed numbers (null while a
-// field is empty or not a number); the page decides what they mean for the result. All three start with
-// a default: a tight mask at −10 mbar, and the Öffnungsdruck the page passes.
+// The two readings of the mask test: the Dichtprüfung with a 15 second countdown (it always starts at −10
+// mbar, so only the pressure at the end is entered) and the Öffnungsdruck of the exhalation valve. Reports
+// the parsed numbers (null while a field is empty or not a number); the page decides what they mean for the
+// result. Both start with a default: a tight mask, and the Öffnungsdruck the page passes.
 export default function Measurements({ openingDefault, onChange, showErrors }: { openingDefault: number; onChange(readings: Readings): void; showErrors?: boolean }) {
-  const [startText, setStartText] = useState(formatMbar(leakStartMbar))
-  // null follows the start pressure, until the user changes it.
-  const [ownEndText, setOwnEndText] = useState<string | null>(null)
-  const endText = ownEndText ?? startText
+  const [endText, setEndText] = useState(formatMbar(leakStartMbar))
   const [openingText, setOpeningText] = useState(formatMbar(openingDefault))
   const [touched, setTouched] = useState(false)
-  const countdown = useCountdown(leakSeconds)
 
-  const start = parseMbar(startText)
   const end = parseMbar(endText)
   const opening = parseMbar(openingText)
 
@@ -53,8 +49,8 @@ export default function Measurements({ openingDefault, onChange, showErrors }: {
     report.current = onChange
   })
   useLayoutEffect(() => {
-    report.current({ start, end, opening, touched })
-  }, [start, end, opening, touched])
+    report.current({ end, opening, touched })
+  }, [end, opening, touched])
 
   const copy = content.material.measurements
 
@@ -63,8 +59,7 @@ export default function Measurements({ openingDefault, onChange, showErrors }: {
     !showErrors || value !== null ? undefined : text.trim() === '' ? requiredMessage : content.site.common.validation.numberRequired
 
   // A reading no mask could give is refused at once, not only after Speichern.
-  const impossible = start !== null && end !== null ? leakReadingProblem(start, end) : null
-  const loss = start !== null && end !== null && !impossible ? leakLoss(start, end) : null
+  const impossible = end !== null ? leakReadingProblem(end) : null
   const openingMessage = opening !== null ? openingHint(opening) : null
 
   const change = (set: (text: string) => void) => (text: string) => {
@@ -76,54 +71,84 @@ export default function Measurements({ openingDefault, onChange, showErrors }: {
     <>
       <List>
         <ListHeader>{copy.leakHeader}</ListHeader>
-        <QuickField name={copy.readings.start} label={copy.startPressureLabel} text={startText} value={start} onChange={change(setStartText)} error={problem(startText, start)} />
-        <div className="ui-countdown">
-          {(countdown.running || countdown.done) && (
-            <div role="timer" className="ui-countdown-time" data-done={countdown.done}>
-              {format(copy.remainingSeconds, { seconds: countdown.remaining })}
-            </div>
-          )}
-          {countdown.done && <ListNote>{copy.countdownDone}</ListNote>}
-          {countdown.running || countdown.done ? (
-            <div className="ui-countdown-buttons">
-              <AppButton expand="block" fill="outline" onClick={countdown.start}>
-                {copy.restartCountdown}
-              </AppButton>
-              <AppButton expand="block" fill="outline" color="medium" onClick={countdown.reset}>
-                {copy.stopCountdown}
-              </AppButton>
-            </div>
-          ) : (
-            <AppButton expand="block" fill="outline" disabled={start === null} onClick={countdown.start}>
-              {format(copy.startCountdown, { seconds: leakSeconds })}
-            </AppButton>
-          )}
-        </div>
+        <Steps texts={copy.steps.leak} />
+        <Countdown />
         <QuickField
           name={format(copy.readings.end, { seconds: leakSeconds })}
           label={format(copy.endPressureLabel, { seconds: leakSeconds })}
           text={endText}
           value={end}
-          onChange={change(setOwnEndText)}
+          onChange={change(setEndText)}
           error={problem(endText, end) ?? impossible ?? undefined}
         />
-        <Verdict
-          spec={format(copy.leakSpec, { limit: leakLimitMbar, seconds: leakSeconds })}
-          ok={loss !== null && leakOk(loss) ? format(copy.leakOk, { loss: formatMbar(loss) }) : undefined}
-          bad={loss !== null && !leakOk(loss) ? format(copy.leakTooHigh, { loss: formatMbar(loss), limit: leakLimitMbar }) : undefined}
-        />
+        {end !== null && !impossible && (
+          <ListNote tone={leakOk(end) ? 'ok' : 'bad'}>
+            {format(leakOk(end) ? copy.leakOk : copy.leakTooHigh, { seconds: leakSeconds, end: formatMbar(end), limit: formatMbar(leakLimitMbar) })}
+          </ListNote>
+        )}
+        <Steps texts={copy.steps.afterLeak} />
       </List>
 
       <List>
         <ListHeader>{copy.openingHeader}</ListHeader>
+        <Steps texts={copy.steps.opening} />
         <QuickField name={copy.readings.opening} label={copy.openingPressureLabel} text={openingText} value={opening} onChange={change(setOpeningText)} error={problem(openingText, opening)} />
-        <Verdict
-          spec={copy.openingSpec}
-          ok={opening !== null && openingMessage === null ? format(copy.openingOk, { value: formatMbar(opening) }) : undefined}
-          bad={opening !== null && openingMessage !== null ? format(copy.openingBad, { value: formatMbar(opening), reason: openingMessage }) : undefined}
-        />
+        {opening !== null && (
+          <ListNote tone={openingMessage === null ? 'ok' : 'bad'}>
+            {openingMessage === null
+              ? format(copy.openingOk, { value: formatMbar(opening) })
+              : format(copy.openingBad, { value: formatMbar(opening), reason: openingMessage })}
+          </ListNote>
+        )}
+        <Steps texts={copy.steps.afterOpening} />
       </List>
     </>
+  )
+}
+
+function IconButton({ icon: Icon, label, className, color, onClick }: { icon: LucideIcon; label: string; className: string; color?: 'medium'; onClick(): void }) {
+  return (
+    <AppButton fill="outline" color={color} className={`size-14 px-0 ${className}`} aria-label={label} onClick={onClick}>
+      <Icon className="size-6" aria-hidden="true" />
+    </AppButton>
+  )
+}
+
+// The seconds to wait in the Dichtprüfung before the pressure is read.
+function Countdown() {
+  const copy = content.material.measurements
+  const countdown = useCountdown(leakSeconds)
+  const started = countdown.running || countdown.paused || countdown.done
+  return (
+    <div className="ui-countdown">
+      {/* Always shown, so nothing moves on a click. */}
+      <div role="timer" className="ui-countdown-time" data-running={countdown.running} data-done={countdown.done}>
+        {format(copy.remainingSeconds, { seconds: countdown.remaining })}
+      </div>
+      <div className="ui-countdown-buttons">
+        {!countdown.running && !countdown.paused && <IconButton icon={Play} label={format(copy.startCountdown, { seconds: leakSeconds })} className="col-start-2" onClick={countdown.start} />}
+        {countdown.running && <IconButton icon={Pause} label={copy.pauseCountdown} className="col-start-2" onClick={countdown.pause} />}
+        {countdown.paused && <IconButton icon={Play} label={copy.resumeCountdown} className="col-start-2" onClick={countdown.resume} />}
+        {started && <IconButton icon={Square} label={copy.stopCountdown} className="col-start-3" color="medium" onClick={countdown.reset} />}
+      </div>
+    </div>
+  )
+}
+
+const stepValues = {
+  start: formatMbar(leakStartMbar),
+  limit: formatMbar(leakLimitMbar),
+  seconds: leakSeconds,
+  min: formatMbar(openingMinMbar),
+  max: formatMbar(openingMaxMbar),
+}
+
+// What to do before or after the controls next to it: a guide for beginners, only read.
+function Steps({ texts }: { texts: string[] }) {
+  return (
+    <div className="ui-steps">
+      <Checklist items={texts.map((text) => format(text, stepValues))} />
+    </div>
   )
 }
 
@@ -143,15 +168,4 @@ function QuickField({ name, label, text, value, onChange, error }: { name: strin
     </AppButton>
   )
   return <StepField label={label} value={text} onChange={onChange} required error={error} before={stepsDown.map(button)} after={stepsUp.map(button)} />
-}
-
-// One line per test: the verdict with the limit behind it. A missed limit is named by the verdict itself.
-function Verdict({ spec, ok, bad }: { spec: string; ok?: string; bad?: string }) {
-  if (bad) return <ListNote tone="bad">{bad}</ListNote>
-  if (!ok) return <ListNote>{spec}</ListNote>
-  return (
-    <ListNote tone="ok">
-      <span>{ok}</span> <span className="font-normal text-muted-foreground">({spec})</span>
-    </ListNote>
-  )
 }

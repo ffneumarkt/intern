@@ -135,15 +135,20 @@ Last updated: 2026-11-05. Read this first, then the spec
 - **Mask measurements done** (branch `feature/mask-measurements`; spec `specs/2026-11-24-mask-measurements-design.md`,
   plan `plans/2026-11-24-mask-measurements.md`): the paper „AS-Masken Betriebsnachweis“ columns as values. A check
   type has a switch „Messwerte erfassen“ (`check_types.measurements`, on for the seeded Maskenprüfung); recording
-  such a check shows the Dichtprüfung (start pressure −10 prefilled, a 60 s countdown from a start timestamp with
-  wake lock and vibration where supported, the pressure after 60 s, the loss with its 1 mbar limit) and the
-  Öffnungsdruck (4,2–6,0 mbar). The readings suggest Bestanden or Mangel until the user picks one, and all three
+  such a check shows the Dichtprüfung (always from −10 mbar, a 15 s countdown from a start timestamp with
+  wake lock and vibration where supported, the pressure after 15 s, which may drop to −8 mbar) and the
+  Öffnungsdruck (4,2–8 mbar) with the steps
+  between the controls as a read-only guide for beginners. These limits are the user's and
+  replace those of the paper sheet (1 mbar in 60 s, 4,2–6,0 mbar) that the spec names. The readings suggest Bestanden or Mangel until the user picks one, and both
   are required (client side). Stored on `checks` as `leak_start_mbar`, `leak_end_mbar`, `opening_pressure_mbar`
   (PocketBase stores an empty number as 0, so a check with all three at 0 has no readings); the history shows
   them. Logic in `material/measurements.ts`, `material/useCountdown.ts`, `components/Measurements.tsx`; e2e in
   `web/e2e/measurements.spec.ts`. Run in Chromium locally; Firefox and WebKit run in CI. Not observed: the
   countdown to zero in a real browser (the e2e only starts it), wake lock and vibration on a real phone, the
   negative sign on iOS keyboards (the fields use the normal keyboard because the number pad has no minus).
+- **Search in Bestand:** a search bar above the locations (`components/ItemSearch.tsx`) finds items by name or code, or by
+  scanning with the barcode button, and opens the item; it replaces the „Scannen“ pill there (Fällig and Zeitplan keep
+  it). „Umlagern“ is one of the main actions on the Übersicht of an item.
 - **Check from the due list:** a „Prüfen“ button on every due row (for users who may check that category) opens the
   check form of the item directly (`/material/geraete/<id>/pruefung?von=liste`); back and saving return to the list,
   with its filter. The rest of the row still opens the item page. The measurement fields only show for check types

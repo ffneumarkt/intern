@@ -4,9 +4,13 @@ export interface Countdown {
   // Whole seconds left, rounded up.
   remaining: number
   running: boolean
+  // Stopped on the way; resume goes on from there.
+  paused: boolean
   done: boolean
   // Starts, or starts over.
   start(): void
+  pause(): void
+  resume(): void
   reset(): void
 }
 
@@ -17,6 +21,7 @@ export function useCountdown(seconds: number): Countdown {
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [done, setDone] = useState(false)
+  const [paused, setPaused] = useState(false)
   const lock = useRef<WakeLockSentinel | null>(null)
   // Guards a wake lock that resolves after the countdown was reset or the component left.
   const generation = useRef(0)
@@ -28,7 +33,7 @@ export function useCountdown(seconds: number): Countdown {
     held?.release().catch(() => undefined)
   }, [])
 
-  const running = startedAt !== null && !done
+  const running = startedAt !== null && !done && !paused
   const remaining = startedAt === null ? seconds : Math.max(0, Math.ceil(seconds - (now - startedAt) / 1000))
 
   useEffect(() => {
@@ -51,13 +56,14 @@ export function useCountdown(seconds: number): Countdown {
 
   useEffect(() => releaseLock, [releaseLock])
 
-  const start = useCallback(() => {
+  // Runs as if it had started at `from`.
+  const run = useCallback((from: number, at: number) => {
     releaseLock()
     const mine = generation.current
-    const at = Date.now()
-    setStartedAt(at)
+    setStartedAt(from)
     setNow(at)
     setDone(false)
+    setPaused(false)
     navigator.wakeLock
       ?.request('screen')
       .then((sentinel) => {
@@ -67,11 +73,30 @@ export function useCountdown(seconds: number): Countdown {
       .catch(() => undefined)
   }, [releaseLock])
 
+  const start = useCallback(() => {
+    const at = Date.now()
+    run(at, at)
+  }, [run])
+
+  // `now` stays at the last tick while paused, so what was shown is what is left.
+  const pause = useCallback(() => {
+    if (!running) return
+    releaseLock()
+    setPaused(true)
+  }, [running, releaseLock])
+
+  const resume = useCallback(() => {
+    if (!paused || startedAt === null) return
+    const at = Date.now()
+    run(at - (now - startedAt), at)
+  }, [paused, startedAt, now, run])
+
   const reset = useCallback(() => {
     releaseLock()
     setStartedAt(null)
     setDone(false)
+    setPaused(false)
   }, [releaseLock])
 
-  return { remaining, running, done, start, reset }
+  return { remaining, running, paused, done, start, pause, resume, reset }
 }

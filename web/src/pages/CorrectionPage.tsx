@@ -11,7 +11,7 @@ import { requiredMessage, showFirstInvalid } from '../components/required'
 import { useDialogs } from '../components/useDialogs'
 import { ActionBar, BlockButton, ErrorText, Hint, NoAccess } from '../components/ui'
 import { content, format } from '../content'
-import { formatMbar, leakLoss, leakSeconds, type CheckReadings } from '../material/measurements'
+import { formatMbar, leakLoss, type CheckReadings } from '../material/measurements'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { futureDateMessage, isFuture, today } from '../today'
@@ -141,12 +141,12 @@ function CorrectionForm({ entry, useKinds }: { entry: HistoryEntry; useKinds: Us
   )
 }
 
-// What was measured in the check, to look up; a correction does not change it.
+// What was measured in the check, to look up (older checks ran 60 seconds, so no duration is named); a correction does not change it.
 function ReadingsList({ readings }: { readings: CheckReadings }) {
   const labels = content.material.measurements.readings
   const rows: [string, number][] = [
     [labels.start, readings.start],
-    [format(labels.end, { seconds: leakSeconds }), readings.end],
+    [labels.recordedEnd, readings.end],
     [labels.loss, leakLoss(readings.start, readings.end)],
     [labels.opening, readings.opening],
   ]
