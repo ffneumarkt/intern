@@ -222,7 +222,7 @@
 }
 
 /* Standalone full-width buttons follow the same 16 px rhythm as cards and lists; stacked block buttons tighten to 8 px,
-   and containers that manage their own spacing (ActionBar, countdown, last child of a card) keep zero bottom margin. */
+   and containers that manage their own spacing (ActionBar, last child of a card) keep zero bottom margin. */
 .ui-page [data-slot='button'][data-block='true'] {
   margin-bottom: 16px;
 }
@@ -233,8 +233,7 @@
 
 .ui-actions [data-slot='button'][data-block='true'],
 .ui-card [data-slot='button'][data-block='true']:last-child,
-[data-slot='card'] [data-slot='button'][data-block='true']:last-child,
-.ui-countdown [data-slot='button'][data-block='true'] {
+[data-slot='card'] [data-slot='button'][data-block='true']:last-child {
   margin-bottom: 0;
 }
 
@@ -756,22 +755,59 @@ a.tile:active {
   font-size: 0.875rem;
 }
 
-/* The 60 second countdown of the Dichtprüfung. It lines up with the field boxes (14px in the list). */
+/* A checklist (Checklist in components/ui.tsx): read, not ticked. */
+.ui-checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-checklist li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  column-gap: 12px;
+  padding: 11px 0;
+  line-height: 1.35;
+}
+
+.ui-checklist li + li {
+  border-top: 1px solid var(--ui-line);
+}
+
+.ui-checklist svg {
+  margin-top: 1px;
+  width: 22px;
+  height: 22px;
+  color: var(--ui-ok);
+}
+
+.ui-checklist-title {
+  margin-bottom: 4px;
+}
+
+/* The steps of the mask test between its controls (components/Measurements.tsx). */
+.ui-steps {
+  padding: 4px 18px;
+}
+
+/* Grey, so that green is left to the verdicts. */
+.ui-steps .ui-checklist svg {
+  color: var(--ui-muted);
+}
+
+/* The countdown of the Dichtprüfung. It lines up with the field boxes (14px in the list). */
 .ui-countdown {
   display: grid;
   gap: 8px;
   margin: 8px 14px;
 }
 
-/* Neu starten and Beenden side by side while the countdown is on. */
+/* Start or Anhalten in the middle, Beenden to its right: start keeps its place when Beenden appears. */
 .ui-countdown-buttons {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.ui-countdown-buttons [data-slot='button'] {
-  margin: 0;
+  grid-template-columns: repeat(3, 56px);
+  justify-content: center;
+  gap: 16px;
 }
 
 .ui-countdown-time {
@@ -781,6 +817,10 @@ a.tile:active {
   text-align: center;
   font-variant-numeric: tabular-nums;
   color: var(--app-primary);
+}
+
+.ui-countdown-time[data-running='false'] {
+  color: var(--ui-muted);
 }
 
 .ui-countdown-time[data-done='true'] {

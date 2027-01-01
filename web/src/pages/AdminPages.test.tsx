@@ -445,7 +445,7 @@ describe('corrections', () => {
     const readings = await screen.findByRole('region', { name: 'Messwerte' })
     for (const [label, value] of [
       ['Startdruck', '-10 mbar'],
-      ['Druck nach 60 s', '-9,2 mbar'],
+      ['Enddruck', '-9,2 mbar'],
       ['Verlust', '0,8 mbar'],
       ['Öffnungsdruck', '5,1 mbar'],
     ]) expect(within(readings).getByText(label).closest('[data-slot="row"]')).toHaveTextContent(value)

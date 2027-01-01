@@ -631,21 +631,55 @@ describe('recording a check with measurements', () => {
     await findIon(() => ionSelect('Prüfart'))
   }
   const field = (label: string) => screen.getByLabelText(label)
-  const enter = (start: string, end: string, opening: string) => {
-    typeInto(field('Startdruck (mbar)'), start)
-    typeInto(field('Druck nach 60 s (mbar)'), end)
+  const enter = (end: string, opening: string) => {
+    typeInto(field('Druck nach 15 s (mbar)'), end)
     typeInto(field('Öffnungsdruck (mbar)'), opening)
   }
   const result = () => ionSelect('Ergebnis')!.getAttribute('value') ?? (ionSelect('Ergebnis') as HTMLInputElement).value
 
-  it('shows both tests with their printed criteria, the start pressure prefilled', async () => {
+  it('explains the mask test step by step, without anything to tick', async () => {
+    await open()
+    expect(screen.getAllByRole('listitem').map((step) => step.textContent)).toEqual([
+      'Dichtstopfen an die Maske anschließen',
+      'Gerät auf „Maske“ umstellen',
+      'Sauggebläse aufdrehen',
+      'Unterdruck auf etwas über -10 mbar erhöhen',
+      'Mit dem Ablasshahn auf -10 mbar annähern',
+      '15 Sekunden warten: Der Unterdruck darf höchstens auf -8 mbar absinken',
+      'Unterdruck auf 0 absenken',
+      'Hebel „10 l/min“ auf „Ein“ stellen',
+      'Druck ablesen: Er muss zwischen 4,2 und 8 mbar liegen',
+      'Hebel „10 l/min“ auf „Aus“ stellen',
+    ])
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('puts the controls between the steps they belong to', async () => {
+    await open()
+    const order = [
+      screen.getByText(/^15 Sekunden warten: /),
+      screen.getByRole('timer'),
+      field('Druck nach 15 s (mbar)'),
+      screen.getByText('Unterdruck auf 0 absenken'),
+      screen.getByText(/^Druck ablesen/),
+      field('Öffnungsdruck (mbar)'),
+      screen.getByText('Hebel „10 l/min“ auf „Aus“ stellen'),
+    ]
+    for (const [i, element] of order.slice(1).entries()) {
+      expect(order[i].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  })
+
+  it('has no field for the start pressure, which is always -10 mbar', async () => {
+    await open()
+    expect(screen.queryByLabelText(/Startdruck/)).toBeNull()
+  })
+
+  it('shows both tests with their values prefilled', async () => {
     await open()
     expect(screen.getByText('Dichtprüfung')).toBeInTheDocument()
-    expect(screen.getByText(/max. 1 mbar in 60 s/)).toBeInTheDocument()
-    expect(screen.getByText('Öffnungsdruck Ausatemventil')).toBeInTheDocument()
-    expect(screen.getByText(/4,2–6,0 mbar/)).toBeInTheDocument()
-    expect(field('Startdruck (mbar)')).toHaveValue('-10')
-    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-10')
+    expect(screen.getByText('Öffnungsdruck des Ausatemventils')).toBeInTheDocument()
+    expect(field('Druck nach 15 s (mbar)')).toHaveValue('-10')
     expect(field('Öffnungsdruck (mbar)')).toHaveValue('5')
   })
 
@@ -653,12 +687,9 @@ describe('recording a check with measurements', () => {
 
   it('changes each value in steps of 0,5 and 0,1', async () => {
     await open()
-    step('Druck nach 60 s +0,5')
-    step('Druck nach 60 s +0,1')
-    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-9,4')
-    step('Startdruck −0,5')
-    step('Startdruck −0,1')
-    expect(field('Startdruck (mbar)')).toHaveValue('-10,6')
+    step('Druck nach 15 s +0,5')
+    step('Druck nach 15 s +0,1')
+    expect(field('Druck nach 15 s (mbar)')).toHaveValue('-9,4')
     step('Öffnungsdruck +0,1')
     step('Öffnungsdruck +0,1')
     step('Öffnungsdruck +0,1')
@@ -669,15 +700,6 @@ describe('recording a check with measurements', () => {
     await open()
     typeInto(field('Öffnungsdruck (mbar)'), 'x')
     expect(screen.getByRole('button', { name: 'Öffnungsdruck +0,1' })).toBeDisabled()
-  })
-
-  it('lets the pressure after 60 s follow the start until it is changed', async () => {
-    await open()
-    step('Startdruck +0,5')
-    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-9,5')
-    step('Druck nach 60 s +0,1')
-    step('Startdruck −0,5')
-    expect(field('Druck nach 60 s (mbar)')).toHaveValue('-9,4')
   })
 
   it('starts the opening pressure at the latest check that has one', async () => {
@@ -706,21 +728,16 @@ describe('recording a check with measurements', () => {
 
   it('does not ask once a value was changed', async () => {
     await open()
-    step('Druck nach 60 s +0,1')
+    step('Druck nach 15 s +0,1')
     fireEvent.click(ionButton('Speichern')!)
     await waitFor(() => expect(calls.checks).toHaveLength(1))
     expect(screen.queryByText('Werte unverändert übernehmen?')).toBeNull()
   })
 
-  it('sets the criteria and verdicts as rows, so they follow the list padding like the header and fields', async () => {
+  it('sets the verdicts as rows, so they follow the list padding like the header and fields', async () => {
     await open()
-    const items = [
-      screen.getByText(/max. 1 mbar in 60 s/),
-      screen.getByText(/4,2–6,0 mbar/),
-    ].map((el) => el.closest('[data-slot="row"]'))
-    expect(items.every(Boolean)).toBe(true)
-    enter('-10', '-9,5', '5,1')
-    expect(screen.getByText('Verlust 0,5 mbar ✓').closest('[data-slot="row"]')).not.toBeNull()
+    enter('-9,5', '5,1')
+    expect(screen.getByText('Nach 15 s noch -9,5 mbar ✓').closest('[data-slot="row"]')).not.toBeNull()
     expect(screen.getByText('Öffnungsdruck 5,1 mbar ✓').closest('[data-slot="row"]')).not.toBeNull()
   })
 
@@ -731,33 +748,33 @@ describe('recording a check with measurements', () => {
     expect(screen.queryByLabelText('Öffnungsdruck (mbar)')).not.toBeInTheDocument()
   })
 
-  it('shows the loss and suggests Bestanden when both readings are within the limits', async () => {
+  it('shows both verdicts and suggests Bestanden when both readings are within the limits', async () => {
     await open()
-    enter('-10', '-9,5', '5,1')
-    expect(screen.getByText('Verlust 0,5 mbar ✓')).toBeInTheDocument()
+    enter('-9,5', '5,1')
+    expect(screen.getByText('Nach 15 s noch -9,5 mbar ✓')).toBeInTheDocument()
     expect(screen.getByText('Öffnungsdruck 5,1 mbar ✓')).toBeInTheDocument()
     expect(result()).toBe('passed')
   })
 
   it('names the leak limit that was missed and suggests Mangel', async () => {
     await open()
-    enter('-10', '-5', '5')
-    expect(screen.getByText('Verlust 5 mbar: mehr als 1 mbar')).toBeInTheDocument()
+    enter('-5', '5')
+    expect(screen.getByText('Nach 15 s nur noch -5 mbar: undicht (höchstens auf -8 mbar)')).toBeInTheDocument()
     expect(result()).toBe('defect')
   })
 
   it('refuses a pressure that is further from 0 than the start, instead of calling it a loss', async () => {
     await open()
-    enter('-10', '-11', '5')
-    expect(screen.queryByText(/Verlust/)).toBeNull()
-    const end = screen.getByLabelText('Druck nach 60 s (mbar)')
-    await waitFor(() => expect(end).toHaveAccessibleDescription('Nach 60 s kann der Druck nicht weiter von 0 entfernt sein als am Start.'))
+    enter('-11', '5')
+    expect(screen.queryByText(/^Nach 15 s (nur )?noch/)).toBeNull()
+    const end = screen.getByLabelText('Druck nach 15 s (mbar)')
+    await waitFor(() => expect(end).toHaveAccessibleDescription('Der Druck muss zwischen -10 und 0 mbar liegen.'))
     expect(end).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('does not save such a reading', async () => {
     await open()
-    enter('-10', '-11', '5')
+    enter('-11', '5')
     fireEvent.click(ionButton('Speichern')!)
     expect(await screen.findByText('Bitte die Messwerte prüfen.')).toBeInTheDocument()
     expect(calls.checks).toEqual([])
@@ -765,33 +782,25 @@ describe('recording a check with measurements', () => {
 
   it('refuses a reading on the other side of 0', async () => {
     await open()
-    enter('-10', '2', '5')
-    const end = screen.getByLabelText('Druck nach 60 s (mbar)')
+    enter('2', '5')
+    const end = screen.getByLabelText('Druck nach 15 s (mbar)')
     await waitFor(() => expect(end).toHaveAttribute('aria-invalid', 'true'))
   })
 
   it('takes the error away when the reading is corrected', async () => {
     await open()
-    enter('-10', '-11', '5')
-    const end = screen.getByLabelText('Druck nach 60 s (mbar)')
+    enter('-11', '5')
+    const end = screen.getByLabelText('Druck nach 15 s (mbar)')
     await waitFor(() => expect(end).toHaveAttribute('aria-invalid', 'true'))
-    typeInto(screen.getByLabelText('Druck nach 60 s (mbar)'), '-9')
+    typeInto(screen.getByLabelText('Druck nach 15 s (mbar)'), '-9')
     await waitFor(() => expect(end).not.toHaveAttribute('aria-invalid'))
-    expect(screen.getByText('Verlust 1 mbar ✓')).toBeInTheDocument()
-  })
-
-  it('works the same for an overpressure test', async () => {
-    await open()
-    enter('10', '9', '5')
-    expect(screen.getByText('Verlust 1 mbar ✓')).toBeInTheDocument()
-    typeInto(screen.getByLabelText('Druck nach 60 s (mbar)'), '11')
-    await waitFor(() => expect(screen.getByLabelText('Druck nach 60 s (mbar)')).toHaveAttribute('aria-invalid', 'true'))
+    expect(screen.getByText('Nach 15 s noch -9 mbar ✓')).toBeInTheDocument()
   })
 
   it('names the opening pressure limit that was missed and suggests Mangel', async () => {
     await open()
-    enter('-10', '-9', '6,5')
-    expect(screen.getByText('Öffnungsdruck 6,5 mbar: zu hoch (höchstens 6,0 mbar)')).toBeInTheDocument()
+    enter('-9', '8,1')
+    expect(screen.getByText('Öffnungsdruck 8,1 mbar: zu hoch (höchstens 8 mbar)')).toBeInTheDocument()
     expect(result()).toBe('defect')
     typeInto(field('Öffnungsdruck (mbar)'), '3,9')
     expect(screen.getByText('Öffnungsdruck 3,9 mbar: zu niedrig (mindestens 4,2 mbar)')).toBeInTheDocument()
@@ -799,18 +808,18 @@ describe('recording a check with measurements', () => {
 
   it('follows the readings until the user picks a result, then keeps the choice', async () => {
     await open()
-    enter('-10', '-5', '5')
+    enter('-5', '5')
     expect(result()).toBe('defect')
-    typeInto(field('Druck nach 60 s (mbar)'), '-9,5')
+    typeInto(field('Druck nach 15 s (mbar)'), '-9,5')
     expect(result()).toBe('passed')
     choose(ionSelect('Ergebnis')!, 'defect')
-    typeInto(field('Druck nach 60 s (mbar)'), '-9,8')
+    typeInto(field('Druck nach 15 s (mbar)'), '-9,8')
     expect(result()).toBe('defect')
   })
 
   it('saves the readings as numbers, accepting a comma or a dot', async () => {
     await open()
-    enter('-10', '-9,5', '5.1')
+    enter('-9,5', '5.1')
     fireEvent.click(ionButton('Speichern')!)
     await waitFor(() => expect(calls.checks).toHaveLength(1))
     expect(calls.checks[0].input).toMatchObject({
@@ -824,7 +833,7 @@ describe('recording a check with measurements', () => {
 
   it('saves a Mangel the user keeps although the readings pass', async () => {
     await open()
-    enter('-10', '-9,5', '5,1')
+    enter('-9,5', '5,1')
     choose(ionSelect('Ergebnis')!, 'defect')
     fireEvent.click(ionButton('Speichern')!)
     await waitFor(() => expect(calls.checks).toHaveLength(1))
@@ -833,7 +842,7 @@ describe('recording a check with measurements', () => {
 
   it('shows the readings in the history after saving', async () => {
     await open()
-    enter('-10', '-9', '5,1')
+    enter('-9', '5,1')
     fireEvent.click(ionButton('Speichern')!)
     // Straight to the material list, ready for the next item.
     expect(await screen.findByRole('heading', { name: 'Fällig' })).toBeInTheDocument()
@@ -843,52 +852,60 @@ describe('recording a check with measurements', () => {
   })
 
   it.each([
-    ['all three readings are missing', '', '', ''],
-    ['the pressure after 60 s is missing', '-10', '', '5'],
-    ['the opening pressure is missing', '-10', '-9', ''],
-    ['a reading is not a number', '-10', 'neun', '5'],
-  ])('does not save when %s', async (_name, start, end, opening) => {
+    ['both readings are missing', '', ''],
+    ['the pressure after 15 s is missing', '', '5'],
+    ['the opening pressure is missing', '-9', ''],
+    ['a reading is not a number', 'neun', '5'],
+  ])('does not save when %s', async (_name, end, opening) => {
     await open()
-    enter(start, end, opening)
+    enter(end, opening)
     fireEvent.click(ionButton('Speichern')!)
     expect(await screen.findByText('Bitte alle Messwerte eintragen.')).toBeInTheDocument()
     expect(calls.checks).toEqual([])
   })
 
-  it('needs a start pressure before the countdown can start', async () => {
-    await open()
-    typeInto(field('Startdruck (mbar)'), '')
-    expect(ionButton('60 s starten')).toHaveProperty('disabled', true)
-  })
+  describe('the countdown', () => {
+    // Only the Dichtprüfung has one.
+    const countdown = () => within(screen.getByRole('timer').parentElement!)
+    const press = (text: string) => fireEvent.click(countdown().getByRole('button', { name: text }))
+    const buttons = () => countdown().getAllByRole('button').map((button) => button.getAttribute('aria-label'))
 
-  it('runs the countdown and can start it over', async () => {
-    await open()
-    fireEvent.click(ionButton('60 s starten')!)
-    expect(await screen.findByRole('timer')).toHaveTextContent('60 s')
-    expect(ionButton('Neu starten')).not.toBeNull()
-    expect(ionButton('60 s starten')).toBeNull()
-  })
+    it('shows the seconds and one button before it starts', async () => {
+      await open()
+      expect(countdown().getByRole('timer')).toHaveTextContent('15 s')
+      expect(buttons()).toEqual(['15 s starten'])
+    })
 
-  it('offers Beenden next to Neu starten only while the countdown is on', async () => {
-    await open()
-    expect(ionButton('Beenden')).toBeNull()
-    fireEvent.click(ionButton('60 s starten')!)
-    await screen.findByRole('timer')
-    expect(ionButton('Neu starten')).not.toBeNull()
-    expect(ionButton('Beenden')).not.toBeNull()
-  })
+    it('has icons for buttons, named for screen readers', async () => {
+      await open()
+      const iconsOnly = () => countdown().getAllByRole('button').every((button) => button.textContent === '' && button.querySelector('svg'))
+      expect(iconsOnly()).toBe(true)
+      press('15 s starten')
+      expect(iconsOnly()).toBe(true)
+    })
 
-  it('ends the countdown with Beenden and is ready to start again', async () => {
-    await open()
-    fireEvent.click(ionButton('60 s starten')!)
-    await screen.findByRole('timer')
-    fireEvent.click(ionButton('Beenden')!)
-    await waitFor(() => expect(screen.queryByRole('timer')).not.toBeInTheDocument())
-    expect(ionButton('Beenden')).toBeNull()
-    expect(ionButton('Neu starten')).toBeNull()
-    expect(ionButton('60 s starten')).not.toBeNull()
-    // What was typed stays.
-    expect(field('Startdruck (mbar)')).toHaveValue('-10')
+    it('can be paused or ended while it is on', async () => {
+      await open()
+      press('15 s starten')
+      expect(buttons()).toEqual(['Anhalten', 'Beenden'])
+    })
+
+    it('can be paused and goes on', async () => {
+      await open()
+      press('15 s starten')
+      press('Anhalten')
+      expect(buttons()).toEqual(['Fortsetzen', 'Beenden'])
+      press('Fortsetzen')
+      expect(buttons()).toEqual(['Anhalten', 'Beenden'])
+    })
+
+    it('ends with Beenden and is ready to start again', async () => {
+      await open()
+      press('15 s starten')
+      press('Beenden')
+      expect(countdown().getByRole('timer')).toHaveTextContent('15 s')
+      expect(buttons()).toEqual(['15 s starten'])
+    })
   })
 
   it('offers the other check types of the item without measurements', async () => {
@@ -1119,21 +1136,19 @@ describe('required fields', () => {
       renderAt(paths.recordCheck('m01'), 'check')
       await findIon(() => ionSelect('Prüfart'))
     }
-    const readings = ['Startdruck (mbar)', 'Druck nach 60 s (mbar)', 'Öffnungsdruck (mbar)']
+    const readings = ['Druck nach 15 s (mbar)', 'Öffnungsdruck (mbar)']
 
-    it('marks the three readings as required', async () => {
+    it('marks both readings as required', async () => {
       await open()
       for (const label of readings) expect(field(label)).toBeRequired()
     })
 
-    it('marks every empty reading when Speichern is pressed, keeps the filled one clean and saves nothing', async () => {
+    it('marks every empty reading when Speichern is pressed and saves nothing', async () => {
       await open()
-      for (const label of readings.slice(1)) set(label, '')
+      for (const label of readings) set(label, '')
       fireEvent.click(ionButton('Speichern')!)
       expect(await screen.findByText('Bitte alle Messwerte eintragen.')).toBeInTheDocument()
-      // The start pressure has its default value of -10.
-      expect(field('Startdruck (mbar)')).not.toHaveAttribute('aria-invalid')
-      for (const label of readings.slice(1)) {
+      for (const label of readings) {
         await waitFor(() => expect(field(label)).toHaveAttribute('aria-invalid', 'true'))
         expect(field(label)).toHaveAccessibleDescription(message)
       }
@@ -1142,21 +1157,21 @@ describe('required fields', () => {
 
     it('says that a reading is not a number', async () => {
       await open()
-      set('Druck nach 60 s (mbar)', 'neun')
+      set('Druck nach 15 s (mbar)', 'neun')
       set('Öffnungsdruck (mbar)', '5')
       fireEvent.click(ionButton('Speichern')!)
-      await waitFor(() => expect(field('Druck nach 60 s (mbar)')).toHaveAccessibleDescription('Bitte eine Zahl eintragen.'))
+      await waitFor(() => expect(field('Druck nach 15 s (mbar)')).toHaveAccessibleDescription('Bitte eine Zahl eintragen.'))
     })
 
     it('shows no errors before Speichern, and takes each away as it is filled in', async () => {
       await open()
       for (const label of readings) expect(field(label)).not.toHaveAttribute('aria-invalid')
-      for (const label of readings.slice(1)) set(label, '')
+      for (const label of readings) set(label, '')
       fireEvent.click(ionButton('Speichern')!)
       await waitFor(() => expect(field('Öffnungsdruck (mbar)')).toHaveAttribute('aria-invalid', 'true'))
       set('Öffnungsdruck (mbar)', '5,1')
       await waitFor(() => expect(field('Öffnungsdruck (mbar)')).not.toHaveAttribute('aria-invalid'))
-      expect(field('Druck nach 60 s (mbar)')).toHaveAttribute('aria-invalid', 'true')
+      expect(field('Druck nach 15 s (mbar)')).toHaveAttribute('aria-invalid', 'true')
     })
 
     it('has no star on a check type without readings', async () => {
@@ -1266,10 +1281,10 @@ describe('locations in the forms', () => {
     it('follows the suggested result of the readings', async () => {
       data.checkTypes = data.checkTypes.map((t, i) => (i === 0 ? { ...t, measurements: true } : t))
       await open()
-      typeInto(screen.getByLabelText('Druck nach 60 s (mbar)'), '-5')
+      typeInto(screen.getByLabelText('Druck nach 15 s (mbar)'), '-5')
       typeInto(screen.getByLabelText('Öffnungsdruck (mbar)'), '5')
       await waitFor(() => expect(ionSelect('Standort')).toBeNull())
-      typeInto(screen.getByLabelText('Druck nach 60 s (mbar)'), '-9,5')
+      typeInto(screen.getByLabelText('Druck nach 15 s (mbar)'), '-9,5')
       expect(await findIon(() => ionSelect('Standort'))).toBeInTheDocument()
     })
   })

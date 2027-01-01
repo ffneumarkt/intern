@@ -47,6 +47,36 @@ describe('useCountdown', () => {
     expect(release).toHaveBeenCalledTimes(1)
   })
 
+  it('stands still while paused, lets the screen sleep, and goes on from there', async () => {
+    const { result } = renderHook(() => useCountdown(60))
+    act(() => result.current.start())
+    await tick(10_000)
+    act(() => result.current.pause())
+    await tick(30_000)
+    expect(result.current).toMatchObject({ remaining: 50, running: false, paused: true, done: false })
+    expect(release).toHaveBeenCalledTimes(1)
+
+    act(() => result.current.resume())
+    expect(result.current).toMatchObject({ remaining: 50, running: true, paused: false })
+    expect(request).toHaveBeenCalledTimes(2)
+    await tick(49_000)
+    expect(result.current.done).toBe(false)
+    await tick(1000)
+    expect(result.current.done).toBe(true)
+  })
+
+  it('is no longer paused after a restart or a reset', async () => {
+    const { result } = renderHook(() => useCountdown(60))
+    act(() => result.current.start())
+    await tick(10_000)
+    act(() => result.current.pause())
+    act(() => result.current.start())
+    expect(result.current).toMatchObject({ remaining: 60, running: true, paused: false })
+    act(() => result.current.pause())
+    act(() => result.current.reset())
+    expect(result.current).toMatchObject({ remaining: 60, running: false, paused: false })
+  })
+
   it('keeps true time when the timers were throttled', async () => {
     const { result } = renderHook(() => useCountdown(60))
     act(() => result.current.start())

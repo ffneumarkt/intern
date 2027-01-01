@@ -29,7 +29,7 @@ describe('formatMbar', () => {
 })
 
 describe('leak test', () => {
-  it('is how far the pressure moved toward 0 in the 60 seconds', () => {
+  it('is how far the pressure moved toward 0 during the test', () => {
     expect(leakLoss(-10, -9)).toBe(1)
     expect(leakLoss(-10, -9.5)).toBe(0.5)
     expect(leakLoss(10, 9)).toBe(1)
@@ -43,69 +43,56 @@ describe('leak test', () => {
 
   it('does not drift on decimals', () => {
     expect(leakLoss(-9.9, -8.9)).toBe(1)
-    expect(leakOk(leakLoss(-9.9, -8.9))).toBe(true)
   })
 
-  it('passes up to 1 mbar and fails above', () => {
-    expect(leakOk(0)).toBe(true)
-    expect(leakOk(1)).toBe(true)
-    expect(leakOk(1.1)).toBe(false)
-    expect(leakOk(5)).toBe(false)
+  it('passes while at least 8 mbar of underpressure are left', () => {
+    expect(leakOk(-10)).toBe(true)
+    expect(leakOk(-8)).toBe(true)
+    expect(leakOk(-7.9)).toBe(false)
+    expect(leakOk(0)).toBe(false)
   })
 })
 
 describe('leakReadingProblem', () => {
-  it('accepts a pressure that moved toward 0, or did not move', () => {
-    expect(leakReadingProblem(-10, -9)).toBeNull()
-    expect(leakReadingProblem(-10, -10)).toBeNull()
-    expect(leakReadingProblem(-10, -5)).toBeNull()
-    expect(leakReadingProblem(-10, 0)).toBeNull()
-    expect(leakReadingProblem(10, 9)).toBeNull()
+  it.each([-10, -9, -5, 0])('accepts %d, from the start pressure up to 0', (end) => {
+    expect(leakReadingProblem(end)).toBeNull()
   })
 
-  it.each([
-    ['more negative than the start', -10, -11],
-    ['slightly further from 0', -10, -10.3],
-    ['on the other side of 0', -10, 2],
-    ['an overpressure that rose', 10, 11],
-    ['an overpressure that went below 0', 10, -1],
-    ['a start of 0 that moved', 0, -1],
-  ])('refuses a reading %s', (_name, start, end) => {
-    expect(leakReadingProblem(start, end)).toBe('Nach 60 s kann der Druck nicht weiter von 0 entfernt sein als am Start.')
+  it.each([-11, -10.1, 2, 9])('refuses %d', (end) => {
+    expect(leakReadingProblem(end)).toBe('Der Druck muss zwischen -10 und 0 mbar liegen.')
   })
 })
 
 describe('opening pressure', () => {
-  it('passes from 4,2 to 6,0 mbar inclusive', () => {
+  it('passes from 4,2 to 8 mbar inclusive', () => {
     expect(openingOk(4.2)).toBe(true)
     expect(openingOk(5)).toBe(true)
-    expect(openingOk(6)).toBe(true)
+    expect(openingOk(8)).toBe(true)
     expect(openingOk(4.1)).toBe(false)
-    expect(openingOk(6.1)).toBe(false)
+    expect(openingOk(8.1)).toBe(false)
   })
 
   it('names the missed limit', () => {
     expect(openingHint(5)).toBeNull()
     expect(openingHint(3.9)).toBe('zu niedrig (mindestens 4,2 mbar)')
-    expect(openingHint(6.5)).toBe('zu hoch (höchstens 6,0 mbar)')
+    expect(openingHint(8.5)).toBe('zu hoch (höchstens 8 mbar)')
   })
 })
 
 describe('measurementsPass', () => {
-  it('needs all three values', () => {
-    expect(measurementsPass(-10, null, 5)).toBeNull()
-    expect(measurementsPass(null, -9, 5)).toBeNull()
-    expect(measurementsPass(-10, -9, null)).toBeNull()
+  it('needs both values', () => {
+    expect(measurementsPass(null, 5)).toBeNull()
+    expect(measurementsPass(-9, null)).toBeNull()
   })
 
   it('cannot judge readings that are not possible', () => {
-    expect(measurementsPass(-10, -11, 5.1)).toBeNull()
+    expect(measurementsPass(-11, 5.1)).toBeNull()
   })
 
   it('is true only when both tests are within their limits', () => {
-    expect(measurementsPass(-10, -9.5, 5.1)).toBe(true)
-    expect(measurementsPass(-10, -5, 5.1)).toBe(false)
-    expect(measurementsPass(-10, -9.5, 7)).toBe(false)
+    expect(measurementsPass(-9.5, 5.1)).toBe(true)
+    expect(measurementsPass(-5, 5.1)).toBe(false)
+    expect(measurementsPass(-9.5, 8.5)).toBe(false)
   })
 })
 

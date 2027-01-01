@@ -1,5 +1,5 @@
-import { BlockButton } from '../components/ui'
-import { ChevronRight, CircleAlert, CircleCheck, FileText, Minus, Plus, Repeat, Share } from 'lucide-react'
+import { BlockButton, Checklist } from '../components/ui'
+import { ChevronRight, CircleAlert, FileText, Minus, Plus, Repeat, Share } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { List } from '@/components/ui/list'
@@ -323,15 +323,8 @@ export default function TransportDocumentForm({ settings }: { settings: Transpor
       )}
 
       <section className="ui-card" aria-label={copy.checklist.heading}>
-        <h2 className="td-checklist-title">{copy.checklist.heading}</h2>
-        <ul className="td-checklist">
-          {checklist.map((item) => (
-            <li key={item}>
-              <CircleCheck aria-hidden="true" />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
+        <h2 className="ui-checklist-title">{copy.checklist.heading}</h2>
+        <Checklist items={checklist} />
       </section>
 
       <p className="ui-hint">{copy.disclaimer}</p>

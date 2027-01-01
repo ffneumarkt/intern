@@ -10,7 +10,7 @@ import Page from '../components/Page'
 import { useDialogs } from '../components/useDialogs'
 import { useGoBack } from '../components/useGoBack'
 import { content } from '../content'
-import { latestOpening, leakReadingProblem, measurementsPass } from '../material/measurements'
+import { latestOpening, leakReadingProblem, leakStartMbar, measurementsPass } from '../material/measurements'
 import { paths } from '../routes'
 import { futureDateMessage, isFuture, today } from '../today'
 import { useBusy } from '../useBusy'
@@ -37,7 +37,7 @@ export default function RecordCheckPage() {
   const [resultPicked, setResultPicked] = useState(false)
   // The truck picked after a passed check; null means the default location.
   const [locationId, setLocationId] = useState<string | null>(null)
-  const [readings, setReadings] = useState<Readings>({ start: null, end: null, opening: null, touched: false })
+  const [readings, setReadings] = useState<Readings>({ end: null, opening: null, touched: false })
   // A new key starts the readings (fields, countdown) over.
   const [readingsKey, setReadingsKey] = useState(0)
   // Set by a Speichern with readings missing: only then do the empty ones show their error.
@@ -59,7 +59,7 @@ export default function RecordCheckPage() {
           const checkTypeId = selectedType || (types.find((t) => t.isDefault) ?? types[0])?.id || ''
           const measured = types.find((t) => t.id === checkTypeId)?.measurements ?? false
           // With readings the result is suggested from them until the user picks one.
-          const passes = measured ? measurementsPass(readings.start, readings.end, readings.opening) : null
+          const passes = measured ? measurementsPass(readings.end, readings.opening) : null
           const shownResult: CheckInput['result'] = !resultPicked && passes !== null ? (passes ? 'passed' : 'defect') : result
           // After a passed check the item is in the workshop, or on the truck that is picked. With a defect it stays where it is.
           const chosenLocation = locationId ?? locations.find((l) => l.isDefault)?.id ?? ''
@@ -69,14 +69,14 @@ export default function RecordCheckPage() {
               setError(futureDateMessage)
               return
             }
-            if (measured && (readings.start === null || readings.end === null || readings.opening === null)) {
+            if (measured && (readings.end === null || readings.opening === null)) {
               setTriedSave(true)
               setError(copy.missingReadings)
               showFirstInvalid()
               return
             }
-            // A reading no mask could give (the pressure further from 0 after 60 s than at the start).
-            if (measured && readings.start !== null && readings.end !== null && leakReadingProblem(readings.start, readings.end)) {
+            // A reading no mask could give (an overpressure, or more underpressure than at the start).
+            if (measured && readings.end !== null && leakReadingProblem(readings.end)) {
               setTriedSave(true)
               setError(copy.invalidReadings)
               showFirstInvalid()
@@ -93,7 +93,7 @@ export default function RecordCheckPage() {
                 ...(shownResult === 'passed' && chosenLocation && { locationId: chosenLocation }),
                 note,
                 ...(measured && {
-                  leakStartMbar: readings.start ?? undefined,
+                  leakStartMbar,
                   leakEndMbar: readings.end ?? undefined,
                   openingPressureMbar: readings.opening ?? undefined,
                 }),
