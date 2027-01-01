@@ -5,6 +5,7 @@ import { pb } from './client'
 import { today } from '../today'
 import { place } from '../material/locations'
 import { checkReadings, measurementDetail, type CheckReadings } from '../material/measurements'
+import { regulatorDetail, regulatorReadings, type RegulatorReadings } from '../material/regulator'
 import { BarcodeTakenError, CheckTypeInUseError, ItemHasHistoryError, ItemPartlySavedError, InUseError, NameTakenError } from './errors'
 
 export interface Category {
@@ -38,9 +39,9 @@ export interface OpenCare {
   until?: string
 }
 
-// How a check is done: 'mask' asks for the readings of the mask test, 'bulk' is done by an outside company for many
+// How a check is done: 'mask' and 'regulator' ask for the readings of the mask or Lungenautomat test, 'bulk' is done by an outside company for many
 // items at once and can be recorded together (BulkCheckPage); '' is a plain check.
-export type CheckProcedure = '' | 'mask' | 'bulk'
+export type CheckProcedure = '' | 'mask' | 'regulator' | 'bulk'
 
 export interface CheckType {
   id: string
@@ -115,7 +116,7 @@ export interface HistoryEntry {
   detail: string
   // What a correction can change.
   use?: { kind: string; recordedByName: string; note: string }
-  check?: { result: CheckInput['result']; note: string; readings?: CheckReadings }
+  check?: { result: CheckInput['result']; note: string; readings?: CheckReadings; regulator?: RegulatorReadings }
 }
 
 interface DueResponse {
@@ -303,6 +304,7 @@ export async function listHistory(itemId: string): Promise<HistoryEntry[]> {
         result: c.result as CheckInput['result'],
         note: c.note ?? '',
         readings: checkReadings(c.leak_start_mbar, c.leak_end_mbar, c.opening_pressure_mbar),
+        regulator: regulatorReadings(c.readings),
       },
       itemId,
       created: c.created,
@@ -313,6 +315,7 @@ export async function listHistory(itemId: string): Promise<HistoryEntry[]> {
         c.expand?.performed_by?.name,
         place(c.expand?.location?.name),
         measurementDetail(c.leak_start_mbar, c.leak_end_mbar, c.opening_pressure_mbar) ?? undefined,
+        regulatorDetail(regulatorReadings(c.readings)),
         c.note,
       ),
     })),
@@ -354,10 +357,12 @@ export interface CheckInput {
   date: string
   result: 'passed' | 'defect' | 'retired'
   note: string
-  // The readings of a check type with measurements, in mbar.
+  // The readings of the mask test, in mbar.
   leakStartMbar?: number
   leakEndMbar?: number
   openingPressureMbar?: number
+  // Those of the Lungenautomat test.
+  readings?: RegulatorReadings
   // Where the item is after the check; the server keeps the current one when it is missing.
   locationId?: string
 }
@@ -384,6 +389,7 @@ export async function recordCheck(itemId: string, input: CheckInput): Promise<vo
     ...(input.leakStartMbar !== undefined && { leak_start_mbar: input.leakStartMbar }),
     ...(input.leakEndMbar !== undefined && { leak_end_mbar: input.leakEndMbar }),
     ...(input.openingPressureMbar !== undefined && { opening_pressure_mbar: input.openingPressureMbar }),
+    ...(input.readings && { readings: input.readings }),
     ...(input.locationId && { location: input.locationId }),
   })
 }

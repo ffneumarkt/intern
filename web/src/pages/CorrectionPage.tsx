@@ -11,7 +11,8 @@ import { requiredMessage, showFirstInvalid } from '../components/required'
 import { useDialogs } from '../components/useDialogs'
 import { ActionBar, BlockButton, ErrorText, Hint, NoAccess } from '../components/ui'
 import { content, format } from '../content'
-import { formatMbar, leakLoss, type CheckReadings } from '../material/measurements'
+import { formatMbar, leakLoss } from '../material/measurements'
+import { pressureSeconds, staticSeconds } from '../material/regulator'
 import { paths } from '../routes'
 import { useSession } from '../session'
 import { futureDateMessage, isFuture, today } from '../today'
@@ -127,7 +128,7 @@ function CorrectionForm({ entry, useKinds }: { entry: HistoryEntry; useKinds: Us
         )}
         <TextAreaField label={copy.noteLabel} value={note} onChange={setNote} />
       </List>
-      {entry.check?.readings && <ReadingsList readings={entry.check.readings} />}
+      {entry.check && <ReadingsList check={entry.check} />}
       <ErrorText>{error}</ErrorText>
       <ActionBar>
         <BlockButton disabled={busy} onClick={save}>
@@ -142,14 +143,23 @@ function CorrectionForm({ entry, useKinds }: { entry: HistoryEntry; useKinds: Us
 }
 
 // What was measured in the check, to look up (older checks ran 60 seconds, so no duration is named); a correction does not change it.
-function ReadingsList({ readings }: { readings: CheckReadings }) {
+function ReadingsList({ check }: { check: NonNullable<HistoryEntry['check']> }) {
   const labels = content.material.measurements.readings
-  const rows: [string, number][] = [
-    [labels.start, readings.start],
-    [labels.recordedEnd, readings.end],
-    [labels.loss, leakLoss(readings.start, readings.end)],
-    [labels.opening, readings.opening],
-  ]
+  const regulator = content.material.regulator.readings
+  const rows: [string, number][] = []
+  if (check.readings) {
+    const { start, end, opening } = check.readings
+    rows.push([labels.start, start], [labels.recordedEnd, end], [labels.loss, leakLoss(start, end)], [labels.opening, opening])
+  }
+  if (check.regulator) {
+    rows.push(
+      [format(regulator.lowEnd, { seconds: pressureSeconds }), check.regulator.lowEnd],
+      [format(regulator.mediumEnd, { seconds: pressureSeconds }), check.regulator.mediumEnd],
+      [regulator.staticStart, check.regulator.staticStart],
+      [format(regulator.staticEnd, { staticSeconds }), check.regulator.staticEnd],
+    )
+  }
+  if (rows.length === 0) return null
   return (
     <section aria-label={labels.header}>
       <List>

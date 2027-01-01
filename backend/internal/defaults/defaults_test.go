@@ -43,6 +43,13 @@ func TestApplyCreatesTheStationSetup(t *testing.T) {
 	if !standard.GetBool("is_default") || standard.GetString("procedure") != "mask" {
 		t.Fatal("the mask check is the default and records measurements")
 	}
+	regulators, err := app.FindFirstRecordByData("check_types", "name", "Jahresprüfung")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := regulators.GetString("procedure"); got != "regulator" {
+		t.Fatalf("procedure of the Lungenautomaten = %q", got)
+	}
 	plates, err := app.FindFirstRecordByData("check_types", "name", "Dynamische Hochdruckdichtprüfung")
 	if err != nil {
 		t.Fatal(err)

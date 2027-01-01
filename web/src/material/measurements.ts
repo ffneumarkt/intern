@@ -11,7 +11,7 @@ export const openingStartMbar = 5
 export const openingMinMbar = 4.2
 export const openingMaxMbar = 8
 
-const round = (value: number) => Math.round(value * 100) / 100
+export const round = (value: number) => Math.round(value * 100) / 100
 
 // A decimal number typed with a comma or a dot, with an optional sign. Anything else is not a value.
 export function parseMbar(text: string): number | null {

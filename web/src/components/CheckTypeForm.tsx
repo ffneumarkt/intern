@@ -75,6 +75,7 @@ export default function CheckTypeForm({ categoryId, checkType, others, onDone }:
         <SelectField label={copy.procedureLabel} value={procedure} onChange={(value) => setProcedure(value as CheckProcedure)}>
           <option value="">{copy.procedures.plain}</option>
           <option value="mask">{copy.procedures.mask}</option>
+          <option value="regulator">{copy.procedures.regulator}</option>
           <option value="bulk">{copy.procedures.bulk}</option>
         </SelectField>
         {others

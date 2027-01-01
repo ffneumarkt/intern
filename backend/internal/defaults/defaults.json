@@ -12,7 +12,7 @@
     {
       "name": "Lungenautomaten",
       "checkTypes": [
-        { "name": "Jahresprüfung", "intervalMonths": 12, "afterUse": true }
+        { "name": "Jahresprüfung", "intervalMonths": 12, "afterUse": true, "procedure": "regulator" }
       ]
     },
     {
