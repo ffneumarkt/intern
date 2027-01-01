@@ -150,6 +150,10 @@ Last updated: 2026-11-05. Read this first, then the spec
   Hochdruckdichtprüfung of the Trägerplatten by an outside company) can be recorded for many items at once, from the category
   page: items by location, ticked one by one, all of a location, or by scanning (`pages/BulkCheckPage.tsx`). It records passed
   checks only and leaves every item where it is; an item with a Mangel is recorded on its own.
+- **Lungenautomat test:** the Ablauf „Lungenautomat mit Messwerten“ (`procedure` = `regulator`) guides through three parts
+  (ohne Mitteldruck, mit Mitteldruck, statischer Überdruck), each with its steps, countdown and limits
+  (`material/regulator.ts`, `components/RegulatorMeasurements.tsx`; both tests share `components/TestParts.tsx`). Its readings
+  are stored by name in `checks.readings` (JSON); the mask test keeps its three number fields.
 - **Search in Bestand:** a search bar above the locations (`components/ItemSearch.tsx`) finds items by name or code, or by
   scanning with the barcode button, and opens the item; it replaces the „Scannen“ pill there (Fällig and Zeitplan keep
   it). „Umlagern“ is one of the main actions on the Übersicht of an item.

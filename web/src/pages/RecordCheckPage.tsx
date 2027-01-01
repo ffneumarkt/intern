@@ -4,13 +4,16 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { listCheckTypes, listHistory, listItems, listLocations, recordCheck, type CheckInput } from '../api/material'
 import { Field, SelectField, TextAreaField } from '../components/Field'
 import Loaded from '../components/Loaded'
-import Measurements, { type Readings } from '../components/Measurements'
+import { notMeasured, type Measured } from '../components/measured'
+import Measurements from '../components/Measurements'
+import RegulatorMeasurements from '../components/RegulatorMeasurements'
 import { showFirstInvalid } from '../components/required'
 import Page from '../components/Page'
 import { useDialogs } from '../components/useDialogs'
 import { useGoBack } from '../components/useGoBack'
 import { content } from '../content'
-import { latestOpening, leakReadingProblem, leakStartMbar, measurementsPass } from '../material/measurements'
+import { latestOpening } from '../material/measurements'
+import { latestStatic } from '../material/regulator'
 import { paths } from '../routes'
 import { futureDateMessage, isFuture, today } from '../today'
 import { useBusy } from '../useBusy'
@@ -19,7 +22,7 @@ import { ActionBar, BlockButton, ErrorText, Hint } from '../components/ui'
 
 const load = async (itemId: string) => {
   const [items, checkTypes, locations, history] = await Promise.all([listItems(), listCheckTypes(), listLocations(), listHistory(itemId)])
-  return { items, checkTypes, locations, openingDefault: latestOpening(history) }
+  return { items, checkTypes, locations, openingDefault: latestOpening(history), staticDefault: latestStatic(history) }
 }
 
 export default function RecordCheckPage() {
@@ -37,7 +40,7 @@ export default function RecordCheckPage() {
   const [resultPicked, setResultPicked] = useState(false)
   // The truck picked after a passed check; null means the default location.
   const [locationId, setLocationId] = useState<string | null>(null)
-  const [readings, setReadings] = useState<Readings>({ end: null, opening: null, touched: false })
+  const [readings, setReadings] = useState<Measured>(notMeasured)
   // A new key starts the readings (fields, countdown) over.
   const [readingsKey, setReadingsKey] = useState(0)
   // Set by a Speichern with readings missing: only then do the empty ones show their error.
@@ -53,13 +56,14 @@ export default function RecordCheckPage() {
   return (
     <Page title={copy.title} back={fromList ? paths.materialDue : paths.item(itemId)}>
       <Loaded resource={resource}>
-        {({ items, checkTypes, locations, openingDefault }) => {
+        {({ items, checkTypes, locations, openingDefault, staticDefault }) => {
           const item = items.find((i) => i.id === itemId)
           const types = checkTypes.filter((t) => t.categoryId === item?.categoryId)
           const checkTypeId = selectedType || (types.find((t) => t.isDefault) ?? types[0])?.id || ''
-          const measured = types.find((t) => t.id === checkTypeId)?.procedure === 'mask'
+          const procedure = types.find((t) => t.id === checkTypeId)?.procedure
+          const measured = procedure === 'mask' || procedure === 'regulator'
           // With readings the result is suggested from them until the user picks one.
-          const passes = measured ? measurementsPass(readings.end, readings.opening) : null
+          const passes = measured ? readings.passes : null
           const shownResult: CheckInput['result'] = !resultPicked && passes !== null ? (passes ? 'passed' : 'defect') : result
           // After a passed check the item is in the workshop, or on the truck that is picked. With a defect it stays where it is.
           const chosenLocation = locationId ?? locations.find((l) => l.isDefault)?.id ?? ''
@@ -69,14 +73,14 @@ export default function RecordCheckPage() {
               setError(futureDateMessage)
               return
             }
-            if (measured && (readings.end === null || readings.opening === null)) {
+            if (measured && readings.problem === 'missing') {
               setTriedSave(true)
               setError(copy.missingReadings)
               showFirstInvalid()
               return
             }
-            // A reading no mask could give (an overpressure, or more underpressure than at the start).
-            if (measured && readings.end !== null && leakReadingProblem(readings.end)) {
+            // A reading that is not possible, such as more underpressure than at the start.
+            if (measured && readings.problem === 'impossible') {
               setTriedSave(true)
               setError(copy.invalidReadings)
               showFirstInvalid()
@@ -92,11 +96,7 @@ export default function RecordCheckPage() {
                 result: shownResult,
                 ...(shownResult === 'passed' && chosenLocation && { locationId: chosenLocation }),
                 note,
-                ...(measured && {
-                  leakStartMbar,
-                  leakEndMbar: readings.end ?? undefined,
-                  openingPressureMbar: readings.opening ?? undefined,
-                }),
+                ...(measured && readings.input),
               })
               setNote('')
               setResult('passed')
@@ -125,7 +125,8 @@ export default function RecordCheckPage() {
                 </SelectField>
                 <Field label={copy.dateLabel} type="date" max={today()} value={date} onChange={setDate} />
               </List>
-              {measured && <Measurements key={`${checkTypeId}:${readingsKey}`} openingDefault={openingDefault} onChange={setReadings} showErrors={triedSave} />}
+              {procedure === 'regulator' && <RegulatorMeasurements key={`${checkTypeId}:${readingsKey}`} staticDefault={staticDefault} onChange={setReadings} showErrors={triedSave} />}
+              {procedure === 'mask' && <Measurements key={`${checkTypeId}:${readingsKey}`} openingDefault={openingDefault} onChange={setReadings} showErrors={triedSave} />}
               <List>
                 <SelectField
                   label={copy.resultLabel}

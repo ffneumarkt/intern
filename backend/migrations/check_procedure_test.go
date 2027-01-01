@@ -11,7 +11,7 @@ import (
 func TestCheckTypesTakeOnlyKnownProcedures(t *testing.T) {
 	app := testenv.New(t)
 	w := testenv.Seed(t, app)
-	for procedure, valid := range map[string]bool{"": true, "mask": true, "bulk": true, "other": false} {
+	for procedure, valid := range map[string]bool{"": true, "mask": true, "bulk": true, "regulator": true, "other": false} {
 		err := save(t, app, "check_types", map[string]any{
 			"category": w.CategoryA.Id, "name": "Prüfung " + procedure, "interval_months": 12, "procedure": procedure,
 		})

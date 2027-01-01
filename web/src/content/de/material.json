@@ -37,7 +37,8 @@
     "recordedBy": "Erfasst von {name}",
     "location": "Standort: {name}",
     "moved": "Umgelagert: {from} → {to}",
-    "measurementDetail": "Dichtheit {start} → {end} mbar (Verlust {loss}), Öffnungsdruck {opening} mbar"
+    "measurementDetail": "Dichtheit {start} → {end} mbar (Verlust {loss}), Öffnungsdruck {opening} mbar",
+    "regulatorDetail": "Ohne Mitteldruck {lowStart} → {lowEnd} mbar, mit Mitteldruck 0 → {mediumEnd} mbar, Überdruck {staticStart} → {staticEnd} mbar"
   },
   "dueList": {
     "titleDue": "Fällig",
@@ -252,6 +253,56 @@
     "saveOne": "1 Gerät als bestanden speichern",
     "saveMany": "{count} Geräte als bestanden speichern"
   },
+  "regulator": {
+    "lowHeader": "Ohne Mitteldruck",
+    "mediumHeader": "Mit Mitteldruck",
+    "staticHeader": "Statischer Überdruck",
+    "countdownAria": "Countdown: {name}",
+    "fieldLabel": "{name} (mbar)",
+    "readings": {
+      "lowEnd": "Druck nach {seconds} s",
+      "mediumEnd": "Niederdruck nach {seconds} s",
+      "staticStart": "Überdruck",
+      "staticEnd": "Überdruck nach {staticSeconds} s"
+    },
+    "steps": {
+      "low": [
+        "Gerät auf „Lungenautomat“ umstellen",
+        "Ablasshahn etwas öffnen",
+        "Lungenautomat an das Prüfgerät anschließen",
+        "Lungenautomat schließen",
+        "Ablasshahn schließen",
+        "Druckgebläse kurz aufdrehen, bis der Niederdruck über {lowStart} mbar liegt",
+        "Mit dem Ablasshahn auf {lowStart} mbar annähern",
+        "{seconds} Sekunden warten: Der Druck darf sich um höchstens {lowChange} mbar ändern"
+      ],
+      "afterLow": ["Ablasshahn öffnen, bis der Druck wieder auf 0 ist", "Ablasshahn schließen"],
+      "medium": [
+        "Lungenautomat schließen",
+        "Schlauch an das Prüfgerät anschließen",
+        "Lungenautomat an das Prüfgerät anschließen",
+        "Der Niederdruck muss 0 sein",
+        "{seconds} Sekunden warten: Der Niederdruck darf um höchstens {mediumMax} mbar steigen"
+      ],
+      "static": [
+        "Gerät auf „Maske“ umstellen",
+        "Lungenautomat an die Maske anschließen",
+        "Sauggebläse aufdrehen, bis der Lungenautomat öffnet",
+        "Sauggebläse schließen",
+        "Druck ablesen: Er muss zwischen {staticMin} und {staticMax} mbar liegen"
+      ],
+      "staticWait": ["{staticSeconds} Sekunden warten: Der Druck darf sich um höchstens {staticChange} mbar ändern"]
+    },
+    "belowZero": "Der Druck kann nicht unter 0 liegen.",
+    "lowOk": "Druck {value} mbar ✓",
+    "lowBad": "Druck {value} mbar: nicht dicht (erlaubt {lowMin} bis {lowMax} mbar)",
+    "mediumOk": "Niederdruck {value} mbar ✓",
+    "mediumBad": "Niederdruck {value} mbar: nicht dicht (höchstens {mediumMax} mbar)",
+    "staticOk": "Überdruck {value} mbar ✓",
+    "staticBad": "Überdruck {value} mbar: außerhalb von {staticMin} bis {staticMax} mbar",
+    "changeOk": "Änderung {value} mbar ✓",
+    "changeBad": "Änderung {value} mbar: mehr als {staticChange} mbar"
+  },
   "measurements": {
     "readings": {
       "header": "Messwerte",
@@ -324,6 +375,7 @@
       "procedures": {
         "plain": "Ohne Messwerte",
         "mask": "Maske mit Messwerten",
+        "regulator": "Lungenautomat mit Messwerten",
         "bulk": "Sammelprüfung"
       },
       "alsoSatisfiesLabel": "gilt auch als {name}",

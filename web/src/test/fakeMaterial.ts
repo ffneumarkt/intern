@@ -3,6 +3,7 @@ import { BarcodeTakenError, CheckTypeInUseError, ItemHasHistoryError, ItemPartly
 import type { CheckInput, CheckTypeInput, ItemInput, StockGoalInput, UseInput } from '../api/material'
 import { place } from '../material/locations'
 import { checkReadings, measurementDetail } from '../material/measurements'
+import { regulatorDetail } from '../material/regulator'
 import { freshData } from './fixtures'
 
 export type * from '../api/material'
@@ -170,12 +171,13 @@ export async function recordCheck(itemId: string, input: CheckInput) {
       result: input.result,
       note: input.note ?? '',
       readings: checkReadings(input.leakStartMbar, input.leakEndMbar, input.openingPressureMbar),
+      regulator: input.readings,
     },
     itemId,
     date: input.date,
     kind: 'check',
     title: `${type?.name}: ${resultLabels[input.result]}`,
-    detail: [place(where?.name), measurementDetail(input.leakStartMbar, input.leakEndMbar, input.openingPressureMbar), input.note].filter(Boolean).join(' · '),
+    detail: [place(where?.name), measurementDetail(input.leakStartMbar, input.leakEndMbar, input.openingPressureMbar), regulatorDetail(input.readings), input.note].filter(Boolean).join(' · '),
   })
 }
 

@@ -451,6 +451,22 @@ describe('corrections', () => {
     ]) expect(within(readings).getByText(label).closest('[data-slot="row"]')).toHaveTextContent(value)
   })
 
+  it('shows the readings of a Lungenautomat', async () => {
+    data.history = data.history.map((h) =>
+      h.id === 'check1' ? { ...h, check: { ...h.check!, regulator: { lowEnd: 7.1, mediumEnd: 3, staticStart: 2.5, staticEnd: 2.4 } } } : h,
+    )
+    openAs(paths.correction('m01', 'check', 'check1'))
+    const readings = await screen.findByRole('region', { name: 'Messwerte' })
+    for (const [label, value] of [
+      ['Druck nach 60 s', '7,1 mbar'],
+      ['Niederdruck nach 60 s', '3 mbar'],
+      ['Überdruck', '2,5 mbar'],
+      ['Überdruck nach 15 s', '2,4 mbar'],
+    ]) {
+      expect(within(readings).getByText(label).closest('[data-slot="row"]')).toHaveTextContent(value)
+    }
+  })
+
   it('shows no readings for a check without them', async () => {
     openAs(paths.correction('m01', 'check', 'check1'))
     await findIon(() => ionSelect('Ergebnis'))
